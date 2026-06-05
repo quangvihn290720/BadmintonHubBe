@@ -1,0 +1,7 @@
+badmintonhub:
+  seed:
+    enabled: true
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html

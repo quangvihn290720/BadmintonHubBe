@@ -1,0 +1,65 @@
+spring:
+  application:
+    name: badmintonhub
+
+  datasource:
+    url: jdbc:postgresql://localhost:5432/badmintonhub
+    username: badmintonhub
+    password: badmintonhub
+
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        format_sql: true
+
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+
+  data:
+    redis:
+      host: localhost
+      port: 6379
+
+  kafka:
+    bootstrap-servers: localhost:9092
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+
+badmintonhub:
+  kafka:
+    booking-events-topic: badmintonhub.booking.events
+  outbox:
+    relay:
+      enabled: true
+      fixed-delay: 5000
+      batch-size: 25
+  security:
+    jwt:
+      secret: "badmintonhub-local-dev-secret-change-me-32-bytes-minimum"
+      expires-in: PT1H
+
+server:
+  port: 8080
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  info:
+    env:
+      enabled: true
+
+info:
+  app:
+    name: BadmintonHub
+    version: 0.0.1-SNAPSHOT
+
+logging:
+  pattern:
+    console: "%d{yyyy-MM-dd'T'HH:mm:ss.SSSXXX} %-5level [%X{requestId:-no-request-id}] %logger{36} - %msg%n"
