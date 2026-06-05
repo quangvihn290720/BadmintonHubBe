@@ -8,22 +8,39 @@ import com.badmintonhub.application.admin.result.AdminEmployeeResult;
 import com.badmintonhub.application.admin.result.AdminPromotionResult;
 import com.badmintonhub.application.admin.result.AdminServiceItemResult;
 import com.badmintonhub.application.audit.port.out.AuditLogPort;
+import com.badmintonhub.domain.court.CourtStatus;
+import com.badmintonhub.domain.employee.Role;
+import com.badmintonhub.domain.promotion.DiscountType;
+import com.badmintonhub.domain.serviceitem.ServiceItemStatus;
+import com.badmintonhub.domain.serviceitem.ServiceItemType;
 import com.badmintonhub.domain.shared.BusinessException;
 import com.badmintonhub.domain.shared.ErrorCode;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 public class AdminManagementApplicationService implements AdminManagementUseCase {
 
-    private static final Set<String> COURT_STATUSES = Set.of("AVAILABLE", "MAINTENANCE", "INACTIVE");
-    private static final Set<String> ACTIVE_STATUSES = Set.of("ACTIVE", "INACTIVE");
-    private static final Set<String> SERVICE_TYPES = Set.of("DRINK", "RACKET_RENTAL", "STRING_REPAIR", "SHUTTLECOCK");
-    private static final Set<String> DISCOUNT_TYPES = Set.of("PERCENTAGE", "FIXED_AMOUNT");
-    private static final Set<String> EMPLOYEE_ROLES = Set.of("ADMIN", "MANAGER", "CASHIER");
+    private static final Set<String> COURT_STATUSES = Arrays.stream(CourtStatus.values())
+            .map(Enum::name)
+            .collect(Collectors.toSet());
+    private static final Set<String> ACTIVE_STATUSES = Arrays.stream(ServiceItemStatus.values())
+            .map(Enum::name)
+            .collect(Collectors.toSet());
+    private static final Set<String> SERVICE_TYPES = Arrays.stream(ServiceItemType.values())
+            .map(Enum::name)
+            .collect(Collectors.toSet());
+    private static final Set<String> DISCOUNT_TYPES = Arrays.stream(DiscountType.values())
+            .map(Enum::name)
+            .collect(Collectors.toSet());
+    private static final Set<String> EMPLOYEE_ROLES = Arrays.stream(Role.values())
+            .map(Enum::name)
+            .collect(Collectors.toSet());
 
     private final AdminManagementRepository repository;
     private final PasswordHashPort passwordHashPort;

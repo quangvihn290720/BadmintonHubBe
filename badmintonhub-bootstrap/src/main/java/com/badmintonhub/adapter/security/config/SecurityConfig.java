@@ -1,5 +1,6 @@
 package com.badmintonhub.adapter.security.config;
 
+import com.badmintonhub.domain.employee.Role;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.convert.converter.Converter;
@@ -7,18 +8,23 @@ import org.springframework.core.env.Environment;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.AbstractAuthenticationToken;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
 import org.springframework.security.web.SecurityFilterChain;
 
-import java.util.Collection;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.List;
 
 @Configuration
 class SecurityConfig {
+
+    private static final String ROLE_ADMIN = Role.ADMIN.name();
+    private static final String ROLE_MANAGER = Role.MANAGER.name();
+    private static final String ROLE_CASHIER = Role.CASHIER.name();
 
     private final Environment environment;
 
@@ -27,42 +33,32 @@ class SecurityConfig {
     }
 
     @Bean
-    SecurityFilterChain securityFilterChain(final HttpSecurity http) throws Exception {
+    SecurityFilterChain securityFilterChain(final HttpSecurity http) {
         return http
-                .csrf(csrf -> csrf.disable())
+                .csrf(AbstractHttpConfigurer::disable)
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(devOnlyPaths()).permitAll()
-                        .requestMatchers(
-                                "/api/v1/health",
-                                "/api/v1/auth/login",
-                                "/actuator/health"
-                        ).permitAll()
-                        .requestMatchers(HttpMethod.POST, "/api/v1/bookings")
-                        .hasAnyRole("ADMIN", "MANAGER", "CASHIER")
-                        .requestMatchers(HttpMethod.POST, "/api/v1/bookings/*/check-in")
-                        .hasAnyRole("ADMIN", "MANAGER", "CASHIER")
-                        .requestMatchers(HttpMethod.POST, "/api/v1/bookings/*/service-items")
-                        .hasAnyRole("ADMIN", "MANAGER", "CASHIER")
-                        .requestMatchers(HttpMethod.POST, "/api/v1/bookings/*/check-out")
-                        .hasAnyRole("ADMIN", "MANAGER", "CASHIER")
-                        .requestMatchers(HttpMethod.POST, "/api/v1/bookings/*/promotion")
-                        .hasAnyRole("ADMIN", "MANAGER", "CASHIER")
-                        .requestMatchers(HttpMethod.POST, "/api/v1/bookings/*/cancel")
-                        .hasAnyRole("ADMIN", "MANAGER", "CASHIER")
-                        .requestMatchers(HttpMethod.GET,
-                                "/api/v1/courts",
-                                "/api/v1/service-items",
-                                "/api/v1/promotions/available",
-                                "/api/v1/bookings/*",
-                                "/api/v1/schedules")
-                        .hasAnyRole("ADMIN", "MANAGER", "CASHIER")
-                        .requestMatchers(HttpMethod.GET, "/api/v1/reports/daily-revenue")
-                        .hasAnyRole("ADMIN", "MANAGER")
-                        .requestMatchers("/api/v1/admin/employees/**")
-                        .hasRole("ADMIN")
-                        .requestMatchers("/api/v1/admin/courts/**", "/api/v1/admin/service-items/**",
-                                "/api/v1/admin/promotions/**")
-                        .hasAnyRole("ADMIN", "MANAGER")
+                        .requestMatchers(SecurityConstants.PUBLIC_ENDPOINTS).permitAll()
+                        .requestMatchers(HttpMethod.POST, SecurityConstants.BOOKINGS_PATH)
+                        .hasAnyRole(ROLE_ADMIN, ROLE_MANAGER, ROLE_CASHIER)
+                        .requestMatchers(HttpMethod.POST, SecurityConstants.BOOKING_CHECK_IN_PATH)
+                        .hasAnyRole(ROLE_ADMIN, ROLE_MANAGER, ROLE_CASHIER)
+                        .requestMatchers(HttpMethod.POST, SecurityConstants.BOOKING_SERVICE_ITEMS_PATH)
+                        .hasAnyRole(ROLE_ADMIN, ROLE_MANAGER, ROLE_CASHIER)
+                        .requestMatchers(HttpMethod.POST, SecurityConstants.BOOKING_CHECK_OUT_PATH)
+                        .hasAnyRole(ROLE_ADMIN, ROLE_MANAGER, ROLE_CASHIER)
+                        .requestMatchers(HttpMethod.POST, SecurityConstants.BOOKING_PROMOTION_PATH)
+                        .hasAnyRole(ROLE_ADMIN, ROLE_MANAGER, ROLE_CASHIER)
+                        .requestMatchers(HttpMethod.POST, SecurityConstants.BOOKING_CANCEL_PATH)
+                        .hasAnyRole(ROLE_ADMIN, ROLE_MANAGER, ROLE_CASHIER)
+                        .requestMatchers(HttpMethod.GET, SecurityConstants.GENERAL_GET_ENDPOINTS)
+                        .hasAnyRole(ROLE_ADMIN, ROLE_MANAGER, ROLE_CASHIER)
+                        .requestMatchers(HttpMethod.GET, SecurityConstants.DAILY_REVENUE_REPORT_PATH)
+                        .hasAnyRole(ROLE_ADMIN, ROLE_MANAGER)
+                        .requestMatchers(SecurityConstants.ADMIN_EMPLOYEES_PATH)
+                        .hasRole(ROLE_ADMIN)
+                        .requestMatchers(SecurityConstants.ADMIN_AND_MANAGER_PATHS)
+                        .hasAnyRole(ROLE_ADMIN, ROLE_MANAGER)
                         .anyRequest().authenticated()
                 )
                 .oauth2ResourceServer(oauth2 -> oauth2.jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter())))
@@ -82,7 +78,7 @@ class SecurityConfig {
 
     private String[] devOnlyPaths() {
         return Arrays.asList(environment.getActiveProfiles()).contains("dev")
-                ? new String[]{"/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**"}
+                ? SecurityConstants.DEV_ONLY_ENDPOINTS
                 : new String[0];
     }
 }

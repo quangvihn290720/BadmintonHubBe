@@ -2,6 +2,8 @@ package com.badmintonhub.adapter.out.persistence.employee;
 
 import com.badmintonhub.application.auth.model.EmployeeCredential;
 import com.badmintonhub.application.auth.port.out.EmployeeCredentialRepository;
+import com.badmintonhub.domain.employee.EmployeeStatus;
+import com.badmintonhub.domain.employee.Role;
 import org.springframework.stereotype.Repository;
 
 import java.util.Optional;
@@ -22,8 +24,8 @@ class EmployeeCredentialRepositoryAdapter implements EmployeeCredentialRepositor
                         entity.getId(),
                         entity.getUsername(),
                         entity.getPasswordHash(),
-                        entity.getRole(),
-                        entity.getStatus()
+                        Role.valueOf(entity.getRole()),
+                        EmployeeStatus.valueOf(entity.getStatus())
                 ));
     }
 }

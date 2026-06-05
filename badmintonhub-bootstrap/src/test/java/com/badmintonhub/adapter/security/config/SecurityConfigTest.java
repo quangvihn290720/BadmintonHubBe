@@ -25,6 +25,7 @@ import com.badmintonhub.application.report.result.DailyRevenueReportResult;
 import com.badmintonhub.application.report.result.SignedAmount;
 import com.badmintonhub.domain.booking.BookingId;
 import com.badmintonhub.domain.booking.BookingStatus;
+import com.badmintonhub.domain.employee.Role;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.ImportAutoConfiguration;
@@ -64,6 +65,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @Import({BookingController.class, ReportController.class, FrontendQueryController.class,
         AdminManagementController.class, SecurityConfig.class})
 class SecurityConfigTest {
+
+    private static final String ROLE_ADMIN = Role.ADMIN.name();
+    private static final String ROLE_MANAGER = Role.MANAGER.name();
+    private static final String ROLE_CASHIER = Role.CASHIER.name();
 
     @Autowired
     private MockMvc mockMvc;
@@ -131,8 +136,8 @@ class SecurityConfigTest {
         ));
 
         mockMvc.perform(post("/api/v1/bookings")
-                        .with(jwt().jwt(token -> token.claim("role", "CASHIER"))
-                                .authorities(new SimpleGrantedAuthority("ROLE_CASHIER")))
+                        .with(jwt().jwt(token -> token.claim("role", ROLE_CASHIER))
+                                .authorities(new SimpleGrantedAuthority("ROLE_" + ROLE_CASHIER)))
                         .contentType(APPLICATION_JSON)
                         .content(validBookingRequest()))
                 .andExpect(status().isOk());
@@ -155,8 +160,8 @@ class SecurityConfigTest {
         mockMvc.perform(post("/api/v1/bookings/{bookingId}/check-in", UUID.randomUUID())
                         .with(jwt().jwt(token -> token
                                         .subject("11111111-1111-1111-1111-111111111111")
-                                        .claim("role", "CASHIER"))
-                                .authorities(new SimpleGrantedAuthority("ROLE_CASHIER"))))
+                                        .claim("role", ROLE_CASHIER))
+                                .authorities(new SimpleGrantedAuthority("ROLE_" + ROLE_CASHIER))))
                 .andExpect(status().isOk());
     }
 
@@ -165,8 +170,8 @@ class SecurityConfigTest {
         mockMvc.perform(get("/api/v1/reports/daily-revenue?date=2026-06-05")
                         .with(jwt().jwt(token -> token
                                         .subject("11111111-1111-1111-1111-111111111111")
-                                        .claim("role", "CASHIER"))
-                                .authorities(new SimpleGrantedAuthority("ROLE_CASHIER"))))
+                                        .claim("role", ROLE_CASHIER))
+                                .authorities(new SimpleGrantedAuthority("ROLE_" + ROLE_CASHIER))))
                 .andExpect(status().isForbidden());
     }
 
@@ -190,8 +195,8 @@ class SecurityConfigTest {
         mockMvc.perform(get("/api/v1/reports/daily-revenue?date=2026-06-05")
                         .with(jwt().jwt(token -> token
                                         .subject("11111111-1111-1111-1111-111111111111")
-                                        .claim("role", "MANAGER"))
-                                .authorities(new SimpleGrantedAuthority("ROLE_MANAGER"))))
+                                        .claim("role", ROLE_MANAGER))
+                                .authorities(new SimpleGrantedAuthority("ROLE_" + ROLE_MANAGER))))
                 .andExpect(status().isOk());
     }
 
@@ -208,8 +213,8 @@ class SecurityConfigTest {
         mockMvc.perform(get("/api/v1/courts")
                         .with(jwt().jwt(token -> token
                                         .subject("11111111-1111-1111-1111-111111111111")
-                                        .claim("role", "CASHIER"))
-                                .authorities(new SimpleGrantedAuthority("ROLE_CASHIER"))))
+                                        .claim("role", ROLE_CASHIER))
+                                .authorities(new SimpleGrantedAuthority("ROLE_" + ROLE_CASHIER))))
                 .andExpect(status().isOk());
     }
 
@@ -218,8 +223,8 @@ class SecurityConfigTest {
         mockMvc.perform(post("/api/v1/admin/courts")
                         .with(jwt().jwt(token -> token
                                         .subject("11111111-1111-1111-1111-111111111113")
-                                        .claim("role", "CASHIER"))
-                                .authorities(new SimpleGrantedAuthority("ROLE_CASHIER")))
+                                        .claim("role", ROLE_CASHIER))
+                                .authorities(new SimpleGrantedAuthority("ROLE_" + ROLE_CASHIER)))
                         .contentType(APPLICATION_JSON)
                         .content(courtRequest()))
                 .andExpect(status().isForbidden());
@@ -233,8 +238,8 @@ class SecurityConfigTest {
         mockMvc.perform(post("/api/v1/admin/courts")
                         .with(jwt().jwt(token -> token
                                         .subject("11111111-1111-1111-1111-111111111112")
-                                        .claim("role", "MANAGER"))
-                                .authorities(new SimpleGrantedAuthority("ROLE_MANAGER")))
+                                        .claim("role", ROLE_MANAGER))
+                                .authorities(new SimpleGrantedAuthority("ROLE_" + ROLE_MANAGER)))
                         .contentType(APPLICATION_JSON)
                         .content(courtRequest()))
                 .andExpect(status().isOk());
@@ -245,8 +250,8 @@ class SecurityConfigTest {
         mockMvc.perform(post("/api/v1/admin/employees")
                         .with(jwt().jwt(token -> token
                                         .subject("11111111-1111-1111-1111-111111111112")
-                                        .claim("role", "MANAGER"))
-                                .authorities(new SimpleGrantedAuthority("ROLE_MANAGER")))
+                                        .claim("role", ROLE_MANAGER))
+                                .authorities(new SimpleGrantedAuthority("ROLE_" + ROLE_MANAGER)))
                         .contentType(APPLICATION_JSON)
                         .content(employeeRequest()))
                 .andExpect(status().isForbidden());
@@ -261,8 +266,8 @@ class SecurityConfigTest {
         mockMvc.perform(post("/api/v1/admin/employees")
                         .with(jwt().jwt(token -> token
                                         .subject("11111111-1111-1111-1111-111111111111")
-                                        .claim("role", "ADMIN"))
-                                .authorities(new SimpleGrantedAuthority("ROLE_ADMIN")))
+                                        .claim("role", ROLE_ADMIN))
+                                .authorities(new SimpleGrantedAuthority("ROLE_" + ROLE_ADMIN)))
                         .contentType(APPLICATION_JSON)
                         .content(employeeRequest()))
                 .andExpect(status().isOk())

@@ -29,7 +29,7 @@ public class AuthApplicationService implements LoginUseCase {
         }
 
         final AccessToken token = tokenGenerator.generate(employee);
-        return new LoginResult(token.value(), "Bearer", token.expiresIn().toSeconds(), employee.id(), employee.username(), employee.role());
+        return new LoginResult(token.value(), "Bearer", token.expiresIn().toSeconds(), employee.id(), employee.username(), employee.role().name());
     }
 
     private BusinessException invalidCredentials() {

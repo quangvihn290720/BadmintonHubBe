@@ -29,7 +29,7 @@ class JwtAccessTokenGenerator implements AccessTokenGenerator {
   public AccessToken generate(final EmployeeCredential employee) {
     final Instant now = Instant.now();
     final JwtClaimsSet claims = JwtClaimsSet.builder().subject(employee.id().toString())
-        .claim("username", employee.username()).claim("role", employee.role()).issuedAt(now)
+        .claim("username", employee.username()).claim("role", employee.role().name()).issuedAt(now)
         .expiresAt(now.plus(expiresIn)).build();
     final JwsHeader header = JwsHeader.with(MacAlgorithm.HS256).build();
 

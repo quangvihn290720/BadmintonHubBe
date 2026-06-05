@@ -174,7 +174,7 @@ class BookingPromotionCancellationApplicationServiceTest {
 
     private Promotion activePromotion(final DiscountType type, final BigDecimal value) {
         return new Promotion(PROMOTION_ID, "SAVE50", type, Money.of(value), 3,
-                LocalDateTime.of(2026, 6, 6, 0, 0), PromotionStatus.ACTIVE);
+                LocalDateTime.now().plusDays(1), PromotionStatus.ACTIVE);
     }
 
     private Booking depositedBooking() {

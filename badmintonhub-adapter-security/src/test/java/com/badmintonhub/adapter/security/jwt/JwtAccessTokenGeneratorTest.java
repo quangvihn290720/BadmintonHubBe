@@ -2,6 +2,8 @@ package com.badmintonhub.adapter.security.jwt;
 
 import com.badmintonhub.application.auth.model.EmployeeCredential;
 import com.badmintonhub.application.auth.service.AccessToken;
+import com.badmintonhub.domain.employee.EmployeeStatus;
+import com.badmintonhub.domain.employee.Role;
 import com.nimbusds.jose.jwk.source.ImmutableSecret;
 import org.junit.jupiter.api.Test;
 import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
@@ -27,8 +29,8 @@ class JwtAccessTokenGeneratorTest {
                 UUID.randomUUID(),
                 "admin",
                 "hash",
-                "ADMIN",
-                "ACTIVE"
+                Role.ADMIN,
+                EmployeeStatus.ACTIVE
         ));
 
         assertFalse(token.value().isBlank());

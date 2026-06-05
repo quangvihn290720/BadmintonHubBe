@@ -4,6 +4,8 @@ import com.badmintonhub.application.auth.model.EmployeeCredential;
 import com.badmintonhub.application.auth.port.out.AccessTokenGenerator;
 import com.badmintonhub.application.auth.port.out.EmployeeCredentialRepository;
 import com.badmintonhub.application.auth.port.out.PasswordVerifier;
+import com.badmintonhub.domain.employee.EmployeeStatus;
+import com.badmintonhub.domain.employee.Role;
 import com.badmintonhub.domain.shared.BusinessException;
 import com.badmintonhub.domain.shared.ErrorCode;
 import org.junit.jupiter.api.Test;
@@ -54,7 +56,7 @@ class AuthApplicationServiceTest {
 
     @Test
     void loginRejectsInactiveEmployee() {
-        final EmployeeCredential inactive = new EmployeeCredential(UUID.randomUUID(), "admin", "hash", "ADMIN", "INACTIVE");
+        final EmployeeCredential inactive = new EmployeeCredential(UUID.randomUUID(), "admin", "hash", Role.ADMIN, EmployeeStatus.INACTIVE);
         when(repository.findByUsername("admin")).thenReturn(Optional.of(inactive));
 
         final BusinessException exception = assertThrows(BusinessException.class,
@@ -64,6 +66,6 @@ class AuthApplicationServiceTest {
     }
 
     private static EmployeeCredential activeEmployee() {
-        return new EmployeeCredential(UUID.randomUUID(), "admin", "hash", "ADMIN", "ACTIVE");
+        return new EmployeeCredential(UUID.randomUUID(), "admin", "hash", Role.ADMIN, EmployeeStatus.ACTIVE);
     }
 }
