@@ -1,0 +1,50 @@
+package com.badmintonhub.adapter.security.config;
+
+public final class SecurityConstants {
+
+    private SecurityConstants() {
+        // Prevent instantiation
+    }
+
+    public static final String[] PUBLIC_ENDPOINTS = {
+            "/api/v1/health",
+            "/api/v1/auth/login",
+            "/actuator/health"
+    };
+
+    public static final String[] DEV_ONLY_ENDPOINTS = {
+            "/swagger-ui.html",
+            "/swagger-ui/**",
+            "/v3/api-docs/**"
+    };
+
+    // Booking endpoints requiring ADMIN, MANAGER, CASHIER roles
+    public static final String BOOKINGS_PATH = "/api/v1/bookings";
+    public static final String BOOKING_DETAIL_PATH = "/api/v1/bookings/*";
+    public static final String BOOKING_CHECK_IN_PATH = "/api/v1/bookings/*/check-in";
+    public static final String BOOKING_SERVICE_ITEMS_PATH = "/api/v1/bookings/*/service-items";
+    public static final String BOOKING_CHECK_OUT_PATH = "/api/v1/bookings/*/check-out";
+    public static final String BOOKING_PROMOTION_PATH = "/api/v1/bookings/*/promotion";
+    public static final String BOOKING_CANCEL_PATH = "/api/v1/bookings/*/cancel";
+
+    // General read-only resource endpoints requiring ADMIN, MANAGER, CASHIER roles
+    public static final String[] GENERAL_GET_ENDPOINTS = {
+            "/api/v1/courts",
+            "/api/v1/service-items",
+            "/api/v1/promotions/available",
+            "/api/v1/bookings/*",
+            "/api/v1/schedules"
+    };
+
+    // Reports endpoint requiring ADMIN, MANAGER roles
+    public static final String DAILY_REVENUE_REPORT_PATH = "/api/v1/reports/daily-revenue";
+
+    // Admin endpoints
+    public static final String ADMIN_EMPLOYEES_PATH = "/api/v1/admin/employees/**";
+    
+    public static final String[] ADMIN_AND_MANAGER_PATHS = {
+            "/api/v1/admin/courts/**",
+            "/api/v1/admin/service-items/**",
+            "/api/v1/admin/promotions/**"
+    };
+}
