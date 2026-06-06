@@ -1,0 +1,28 @@
+services:
+  - type: web
+    name: badmintonhub-api
+    runtime: docker
+    plan: free
+    envVars:
+      - key: SPRING_PROFILES_ACTIVE
+        value: prod-free
+      - key: SPRING_DATASOURCE_URL
+        sync: false
+      - key: SPRING_DATASOURCE_USERNAME
+        sync: false
+      - key: SPRING_DATASOURCE_PASSWORD
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+      - key: JWT_EXPIRATION
+        value: PT24H
+      - key: APP_CORS_ALLOWED_ORIGINS
+        sync: false
+      - key: OUTBOX_RELAY_ENABLED
+        value: "false"
+      - key: KAFKA_ENABLED
+        value: "false"
+      - key: REDIS_ENABLED
+        value: "false"
+      - key: DEMO_SEED_ENABLED
+        value: "false"

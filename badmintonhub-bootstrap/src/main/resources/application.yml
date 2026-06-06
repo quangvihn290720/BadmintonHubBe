@@ -3,9 +3,9 @@ spring:
     name: badmintonhub
 
   datasource:
-    url: jdbc:postgresql://localhost:5432/badmintonhub
-    username: badmintonhub
-    password: badmintonhub
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/badmintonhub}
+    username: ${SPRING_DATASOURCE_USERNAME:badmintonhub}
+    password: ${SPRING_DATASOURCE_PASSWORD:badmintonhub}
 
   jpa:
     open-in-view: false
@@ -21,30 +21,39 @@ spring:
 
   data:
     redis:
-      host: localhost
-      port: 6379
+      host: ${SPRING_DATA_REDIS_HOST:localhost}
+      port: ${SPRING_DATA_REDIS_PORT:6379}
 
   kafka:
-    bootstrap-servers: localhost:9092
+    bootstrap-servers: ${SPRING_KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
     producer:
       key-serializer: org.apache.kafka.common.serialization.StringSerializer
       value-serializer: org.apache.kafka.common.serialization.StringSerializer
 
 badmintonhub:
+  redis:
+    enabled: ${REDIS_ENABLED:true}
   kafka:
+    enabled: ${KAFKA_ENABLED:true}
     booking-events-topic: badmintonhub.booking.events
+  seed:
+    enabled: ${BADMINTONHUB_SEED_ENABLED:false}
   outbox:
     relay:
-      enabled: true
+      enabled: ${OUTBOX_RELAY_ENABLED:true}
       fixed-delay: 5000
       batch-size: 25
   security:
     jwt:
-      secret: "badmintonhub-local-dev-secret-change-me-32-bytes-minimum"
-      expires-in: PT1H
+      secret: ${JWT_SECRET:badmintonhub-local-dev-secret-change-me-32-bytes-minimum}
+      expires-in: ${JWT_EXPIRATION:PT1H}
 
 server:
-  port: 8080
+  port: ${PORT:8080}
+
+app:
+  cors:
+    allowed-origins: ${APP_CORS_ALLOWED_ORIGINS:}
 
 management:
   endpoints:

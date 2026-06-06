@@ -33,11 +33,16 @@ public final class SecurityConstants {
             "/api/v1/service-items",
             "/api/v1/promotions/available",
             "/api/v1/bookings/*",
-            "/api/v1/schedules"
+            "/api/v1/schedules",
+            "/api/v1/customers",
+            "/api/v1/customers/**"
     };
 
     // Reports endpoint requiring ADMIN, MANAGER roles
-    public static final String DAILY_REVENUE_REPORT_PATH = "/api/v1/reports/daily-revenue";
+    public static final String[] REPORT_ENDPOINTS = {
+            "/api/v1/reports/daily-revenue",
+            "/api/v1/reports/revenue-range"
+    };
 
     // Admin endpoints
     public static final String ADMIN_EMPLOYEES_PATH = "/api/v1/admin/employees/**";
@@ -45,6 +50,7 @@ public final class SecurityConstants {
     public static final String[] ADMIN_AND_MANAGER_PATHS = {
             "/api/v1/admin/courts/**",
             "/api/v1/admin/service-items/**",
-            "/api/v1/admin/promotions/**"
+            "/api/v1/admin/promotions/**",
+            "/api/v1/admin/price-rules/**"
     };
 }

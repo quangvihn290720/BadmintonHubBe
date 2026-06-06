@@ -1,0 +1,14 @@
+.git
+.idea
+.mvn/wrapper/maven-wrapper.jar
+**/target
+**/.classpath
+**/.project
+**/.settings
+*.iml
+.env
+.env.*
+!.env.example
+docker-compose.override.yml
+logs
+tmp

@@ -14,7 +14,9 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 @RestController
@@ -31,6 +33,20 @@ public class ReportController {
     public ApiResponse<DailyRevenueReportResponse> dailyRevenue(
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) final LocalDate date) {
         return ApiResponse.success(toResponse(getDailyRevenueReportUseCase.getDailyRevenue(date)));
+    }
+
+    @GetMapping("/revenue-range")
+    public ApiResponse<List<DailyRevenueReportResponse>> revenueRange(
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) final LocalDate from,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) final LocalDate to) {
+        final LocalDate end = to.isBefore(from) ? from : to;
+        final List<DailyRevenueReportResponse> response = new ArrayList<>();
+        LocalDate cursor = from;
+        while (!cursor.isAfter(end)) {
+            response.add(toResponse(getDailyRevenueReportUseCase.getDailyRevenue(cursor)));
+            cursor = cursor.plusDays(1);
+        }
+        return ApiResponse.success(response);
     }
 
     private DailyRevenueReportResponse toResponse(final DailyRevenueReportResult result) {

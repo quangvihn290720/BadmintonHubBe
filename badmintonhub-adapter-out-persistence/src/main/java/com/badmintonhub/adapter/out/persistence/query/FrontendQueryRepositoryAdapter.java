@@ -116,9 +116,11 @@ class FrontendQueryRepositoryAdapter implements FrontendQueryRepository {
     public List<ScheduleBookingResult> schedule(final LocalDate date) {
         return jdbcTemplate.query("""
                 select b.id, b.booking_code, b.court_id, c.code as court_code,
-                       b.start_time, b.end_time, b.status
+                       b.start_time, b.end_time, b.status, b.deposit_amount, b.customer_id,
+                       cust.full_name as customer_name, cust.phone_number as customer_phone
                 from bookings b
                 join courts c on c.id = b.court_id
+                left join customers cust on cust.id = b.customer_id
                 where b.start_time < :endOfDay
                   and b.end_time >= :startOfDay
                   and b.status in ('PENDING_DEPOSIT', 'DEPOSITED', 'PLAYING', 'COMPLETED')
@@ -131,7 +133,11 @@ class FrontendQueryRepositoryAdapter implements FrontendQueryRepository {
                         rs.getString("court_code"),
                         rs.getTimestamp("start_time").toLocalDateTime(),
                         rs.getTimestamp("end_time").toLocalDateTime(),
-                        rs.getString("status")
+                        rs.getString("status"),
+                        rs.getBigDecimal("deposit_amount"),
+                        rs.getObject("customer_id", UUID.class),
+                        rs.getString("customer_name"),
+                        rs.getString("customer_phone")
                 ));
     }
 

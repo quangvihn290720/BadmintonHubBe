@@ -37,7 +37,15 @@ import com.badmintonhub.application.booking.service.BookingLifecycleApplicationS
 import com.badmintonhub.application.booking.service.BookingApplicationService;
 import com.badmintonhub.application.bookingserviceitem.port.out.BookingServiceItemRepository;
 import com.badmintonhub.application.court.port.out.CourtPricingPort;
+import com.badmintonhub.application.customer.port.in.CustomerManagementUseCase;
+import com.badmintonhub.application.customer.port.out.CustomerManagementRepository;
+import com.badmintonhub.application.customer.result.CustomerResult;
+import com.badmintonhub.application.customer.service.CustomerManagementApplicationService;
 import com.badmintonhub.application.payment.port.out.PaymentRepository;
+import com.badmintonhub.application.pricing.port.in.PriceRuleManagementUseCase;
+import com.badmintonhub.application.pricing.port.out.PriceRuleManagementRepository;
+import com.badmintonhub.application.pricing.result.PriceRuleResult;
+import com.badmintonhub.application.pricing.service.PriceRuleManagementApplicationService;
 import com.badmintonhub.application.promotion.port.out.PromotionRepository;
 import com.badmintonhub.application.query.port.in.GetBookingDetailUseCase;
 import com.badmintonhub.application.query.port.in.GetScheduleUseCase;
@@ -153,6 +161,20 @@ class BookingApplicationConfiguration {
     }
 
     @Bean
+    CustomerManagementApplicationService customerManagementApplicationService(
+            final CustomerManagementRepository repository
+    ) {
+        return new CustomerManagementApplicationService(repository);
+    }
+
+    @Bean
+    PriceRuleManagementApplicationService priceRuleManagementApplicationService(
+            final PriceRuleManagementRepository repository
+    ) {
+        return new PriceRuleManagementApplicationService(repository);
+    }
+
+    @Bean
     @Primary
     CreateBookingUseCase createBookingUseCase(final BookingApplicationService bookingApplicationService) {
         return new TransactionalCreateBookingUseCase(bookingApplicationService);
@@ -228,6 +250,18 @@ class BookingApplicationConfiguration {
     @Primary
     AdminManagementUseCase adminManagementUseCase(final AdminManagementApplicationService service) {
         return new TransactionalAdminManagementUseCase(service);
+    }
+
+    @Bean
+    @Primary
+    CustomerManagementUseCase customerManagementUseCase(final CustomerManagementApplicationService service) {
+        return new TransactionalCustomerManagementUseCase(service);
+    }
+
+    @Bean
+    @Primary
+    PriceRuleManagementUseCase priceRuleManagementUseCase(final PriceRuleManagementApplicationService service) {
+        return new TransactionalPriceRuleManagementUseCase(service);
     }
 
     @Bean
@@ -542,6 +576,88 @@ class BookingApplicationConfiguration {
         @Transactional(readOnly = true)
         public List<AdminEmployeeResult> listEmployees() {
             return delegate.listEmployees();
+        }
+    }
+
+    public static class TransactionalCustomerManagementUseCase implements CustomerManagementUseCase {
+
+        private final CustomerManagementUseCase delegate;
+
+        public TransactionalCustomerManagementUseCase(final CustomerManagementUseCase delegate) {
+            this.delegate = delegate;
+        }
+
+        @Override
+        @Transactional(readOnly = true)
+        public List<CustomerResult> listCustomers(final String keyword) {
+            return delegate.listCustomers(keyword);
+        }
+
+        @Override
+        @Transactional(readOnly = true)
+        public java.util.Optional<CustomerResult> findByPhone(final String phoneNumber) {
+            return delegate.findByPhone(phoneNumber);
+        }
+
+        @Override
+        @Transactional
+        public CustomerResult createCustomer(final String fullName, final String phoneNumber, final String email,
+                                             final String status) {
+            return delegate.createCustomer(fullName, phoneNumber, email, status);
+        }
+
+        @Override
+        @Transactional
+        public CustomerResult updateCustomer(final UUID customerId, final String fullName, final String phoneNumber,
+                                             final String email, final String status) {
+            return delegate.updateCustomer(customerId, fullName, phoneNumber, email, status);
+        }
+
+        @Override
+        @Transactional
+        public CustomerResult updateCustomerStatus(final UUID customerId, final String status) {
+            return delegate.updateCustomerStatus(customerId, status);
+        }
+    }
+
+    public static class TransactionalPriceRuleManagementUseCase implements PriceRuleManagementUseCase {
+
+        private final PriceRuleManagementUseCase delegate;
+
+        public TransactionalPriceRuleManagementUseCase(final PriceRuleManagementUseCase delegate) {
+            this.delegate = delegate;
+        }
+
+        @Override
+        @Transactional(readOnly = true)
+        public List<PriceRuleResult> listPriceRules() {
+            return delegate.listPriceRules();
+        }
+
+        @Override
+        @Transactional
+        public PriceRuleResult createPriceRule(final String name, final java.time.LocalTime startTime,
+                                               final java.time.LocalTime endTime, final BigDecimal multiplier,
+                                               final LocalDate effectiveFrom, final LocalDate effectiveTo,
+                                               final String status) {
+            return delegate.createPriceRule(name, startTime, endTime, multiplier, effectiveFrom, effectiveTo, status);
+        }
+
+        @Override
+        @Transactional
+        public PriceRuleResult updatePriceRule(final UUID priceRuleId, final String name,
+                                               final java.time.LocalTime startTime,
+                                               final java.time.LocalTime endTime, final BigDecimal multiplier,
+                                               final LocalDate effectiveFrom, final LocalDate effectiveTo,
+                                               final String status) {
+            return delegate.updatePriceRule(priceRuleId, name, startTime, endTime, multiplier, effectiveFrom,
+                    effectiveTo, status);
+        }
+
+        @Override
+        @Transactional
+        public PriceRuleResult updatePriceRuleStatus(final UUID priceRuleId, final String status) {
+            return delegate.updatePriceRuleStatus(priceRuleId, status);
         }
     }
 

@@ -3,12 +3,14 @@ package com.badmintonhub.adapter.out.redis.booking;
 import com.badmintonhub.application.booking.port.out.BookingSlotLockPort;
 import com.badmintonhub.domain.court.CourtId;
 import com.badmintonhub.domain.shared.TimeRange;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Component;
 
 import java.time.Duration;
 
 @Component
+@ConditionalOnProperty(prefix = "badmintonhub.redis", name = "enabled", havingValue = "true", matchIfMissing = true)
 class RedisBookingSlotLockAdapter implements BookingSlotLockPort {
 
     private static final Duration LOCK_TTL = Duration.ofMinutes(3);

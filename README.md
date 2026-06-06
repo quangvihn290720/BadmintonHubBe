@@ -1,244 +1,239 @@
 # BadmintonHub Backend
 
-Backend system for managing badminton court bookings with Clean Architecture, PostgreSQL, Redis, Kafka, and JWT security.
+BadmintonHub is a Spring Boot backend for badminton court booking, payment, promotion, service-item, report, audit, and outbox workflows. It is built as a Clean Architecture modular monolith for a university/course demo, with production-style deployment and operational basics.
+
+## Tech Stack
+
+- Java 25, Spring Boot 4, Maven multi-module
+- PostgreSQL with Flyway migrations
+- Redis for short-lived booking slot locks
+- Kafka with transactional outbox relay
+- JWT resource server security and BCrypt password hashing
+- OpenAPI/Swagger for dev profile
+- Docker Compose for local demo infrastructure
 
 ## Modules
 
-- `badmintonhub-domain`: domain model and business rules
-- `badmintonhub-application`: use cases and ports
-- `badmintonhub-adapter-in-web`: REST API adapter
-- `badmintonhub-adapter-out-persistence`: PostgreSQL/JPA adapter
-- `badmintonhub-adapter-out-redis`: Redis adapter
-- `badmintonhub-adapter-out-kafka`: Kafka adapter
-- `badmintonhub-adapter-security`: JWT and password security adapter
-- `badmintonhub-bootstrap`: Spring Boot application bootstrap
+- `badmintonhub-domain`: domain model, value objects, business exceptions
+- `badmintonhub-application`: use cases, commands, results, ports
+- `badmintonhub-adapter-in-web`: REST controllers and API DTOs
+- `badmintonhub-adapter-out-persistence`: JPA, PostgreSQL, Flyway, repository adapters
+- `badmintonhub-adapter-out-redis`: Redis slot lock adapter
+- `badmintonhub-adapter-out-kafka`: Kafka outbox publisher
+- `badmintonhub-adapter-security`: JWT and BCrypt adapters
+- `badmintonhub-bootstrap`: Spring Boot app and dependency wiring
 
-## Run Locally
+## Run Locally With IntelliJ
 
-Start infrastructure:
+Start dependencies:
 
 ```bash
 docker compose up -d
 ```
 
-Run the app from IntelliJ with `com.badmintonhub.BadmintonHubApplication`, or from the terminal:
+Run `com.badmintonhub.BadmintonHubApplication` from `badmintonhub-bootstrap` with the `dev` profile.
+
+Useful URLs:
+
+- Health: `http://localhost:8080/api/v1/health`
+- Swagger UI: `http://localhost:8080/swagger-ui.html`
+- OpenAPI JSON: `http://localhost:8080/v3/api-docs`
+
+## Run With Docker
+
+Copy `.env.example` to `.env` if you want to override defaults. Do not commit real secrets.
+
+Start infrastructure only:
 
 ```bash
-./mvnw.cmd clean package -DskipTests
-java -jar .\badmintonhub-bootstrap\target\badmintonhub-bootstrap-0.0.1-SNAPSHOT.jar
+docker compose up -d
 ```
 
-For local demo data and Swagger access, run with the `dev` profile:
+Start infrastructure and app container:
 
 ```bash
-./mvnw.cmd clean package -DskipTests
-java -jar .\badmintonhub-bootstrap\target\badmintonhub-bootstrap-0.0.1-SNAPSHOT.jar --spring.profiles.active=dev
+docker compose --profile app up -d --build
 ```
 
-Health check:
+The app container defaults to `SPRING_PROFILES_ACTIVE=docker,dev`, so it uses Docker service names and seeds demo data. Override `JWT_SECRET` for anything beyond a local demo.
 
-```bash
-curl http://localhost:8080/api/v1/health
-```
+## Render + Neon Deployment
 
-Swagger UI is available only in the `dev` profile:
+Recommended free-tier course/demo setup:
 
-- `http://localhost:8080/swagger-ui.html`
-- `http://localhost:8080/v3/api-docs`
+- Backend: Render Web Service using the included `Dockerfile` or `render.yaml`
+- Database: Neon PostgreSQL
+- Frontend: Vercel
+- Backend profile: `prod-free`
+
+Render environment variables:
+
+| Variable | Example | Notes |
+| --- | --- | --- |
+| `SPRING_PROFILES_ACTIVE` | `prod-free` | PostgreSQL-only free deployment profile. |
+| `PORT` | Render-provided | App binds to `${PORT:8080}`. |
+| `SPRING_DATASOURCE_URL` | `jdbc:postgresql://host/db?sslmode=require` | Use Neon JDBC URL with SSL required. |
+| `SPRING_DATASOURCE_USERNAME` | `<neon-user>` | From Neon connection details. |
+| `SPRING_DATASOURCE_PASSWORD` | `<neon-password>` | From Neon connection details. |
+| `JWT_SECRET` | long random secret | Required in production. |
+| `JWT_EXPIRATION` | `PT24H` | ISO-8601 duration. |
+| `APP_CORS_ALLOWED_ORIGINS` | `https://your-app.vercel.app` | Comma-separated frontend origins. |
+| `OUTBOX_RELAY_ENABLED` | `false` | Disable Kafka relay on free tier. |
+| `KAFKA_ENABLED` | `false` | Avoid requiring Kafka on Render free. |
+| `REDIS_ENABLED` | `false` | Use no-op lock; PostgreSQL overlap constraint remains authoritative. |
+| `DEMO_SEED_ENABLED` | `true` for demo seed | Idempotent. Leave `false` for real data. |
+| `SPRING_FLYWAY_ENABLED` | `true` | Let Flyway create/update schema. |
+| `SPRINGDOC_ENABLED` | `false` | Swagger disabled by default in prod. |
+
+Neon setup:
+
+1. Create a Neon project and database.
+2. Copy the JDBC connection string.
+3. Ensure the URL includes `?sslmode=require`.
+4. Put datasource URL, username, and password into Render environment variables.
+5. Let Flyway run on first deploy.
+6. For a seeded demo database, set `DEMO_SEED_ENABLED=true` for first deploy. Set it back to `false` if you do not want future seed updates.
+
+Render free limitations:
+
+- Service may sleep when idle, so first request can be slow.
+- Local filesystem is ephemeral.
+- `prod-free` runs without Redis/Kafka. Booking overlap safety still relies on PostgreSQL constraints. Outbox rows persist, but are not relayed until Kafka is enabled.
+- This is suitable for a course/demo deployment, not production operations.
+
+## Environment Variables
+
+- `SPRING_PROFILES_ACTIVE`
+- `SPRING_DATASOURCE_URL`
+- `SPRING_DATASOURCE_USERNAME`
+- `SPRING_DATASOURCE_PASSWORD`
+- `SPRING_DATA_REDIS_HOST`
+- `SPRING_DATA_REDIS_PORT`
+- `SPRING_KAFKA_BOOTSTRAP_SERVERS`
+- `JWT_SECRET`
+- `JWT_EXPIRATION`
+- `APP_CORS_ALLOWED_ORIGINS`
+- `REDIS_ENABLED`
+- `KAFKA_ENABLED`
+- `OUTBOX_RELAY_ENABLED`
+- `DEMO_SEED_ENABLED`
+- `SPRINGDOC_ENABLED`
+
+See `.env.example` for demo values.
 
 ## Seed Users
 
-The `dev` profile seeds demo users, courts, service items, and promotions when `badmintonhub.seed.enabled=true`:
+The `dev` profile seeds:
 
 - `admin` / `admin123` with role `ADMIN`
 - `manager` / `admin123` with role `MANAGER`
 - `cashier` / `admin123` with role `CASHIER`
 
-Without the `dev` profile, insert an admin manually. The example password is `admin123`.
+It also seeds courts, service items, and promotions, including active promotion code `DEV10`.
 
-```sql
-INSERT INTO employees (id, full_name, username, password_hash, role, status)
-VALUES (
-  '11111111-1111-1111-1111-111111111111',
-  'System Admin',
-  'admin',
-  '$2a$10$dDbEUaWK0E4E7xeTNuOKueql9Kuj4WpdV1smbE3r78w/ioDqjGKEG',
-  'ADMIN',
-  'ACTIVE'
-);
+Seed resources used by the HTTP demo:
+
+- Courts: `COURT-01` through `COURT-10`, including one `MAINTENANCE` and one `INACTIVE` demo court
+- Service items: water, sports drink, racket rental, shuttlecock tube, string repair
+- Promotions: `DEV10` active, `EXPIRED10` expired, `INACTIVE10` inactive
+
+## API Demo
+
+Use the IntelliJ HTTP Client collection:
+
+`http/badmintonhub-demo.http`
+
+It covers login, read endpoints, booking creation with idempotency replay, promotion, check-in, service item, checkout, cancellation, daily report, schedule, and admin CRUD examples.
+
+Frontend requests should pass JWT and idempotency headers like this:
+
+```http
+Authorization: Bearer <token>
+Idempotency-Key: <unique-key-for-this-write-request>
 ```
 
-## Login
+Configured local frontend origins:
 
-```bash
-curl -X POST http://localhost:8080/api/v1/auth/login ^
-  -H "Content-Type: application/json" ^
-  -d "{\"username\":\"admin\",\"password\":\"admin123\"}"
+- `http://localhost:4200`
+- `http://localhost:5173`
+- `http://localhost:3000`
+
+Security and validation errors use the same `ApiResponse` shape as successful controller responses:
+
+```json
+{
+  "success": false,
+  "code": "VALIDATION_ERROR",
+  "message": "field: readable message",
+  "data": null,
+  "timestamp": "2026-06-06T00:00:00Z"
+}
 ```
 
-The response includes `accessToken`, `tokenType`, `expiresIn`, `employeeId`, `username`, and `role`.
+## Key Endpoints
 
-## Create Booking
-
-`POST /api/v1/bookings` requires a bearer token with role `ADMIN`, `MANAGER`, or `CASHIER`.
-
-```bash
-curl -X POST http://localhost:8080/api/v1/bookings ^
-  -H "Content-Type: application/json" ^
-  -H "Authorization: Bearer %ACCESS_TOKEN%" ^
-  -d "{\"employeeId\":\"11111111-1111-1111-1111-111111111111\",\"courtId\":\"22222222-2222-2222-2222-222222222222\",\"startTime\":\"2026-06-05T18:00:00\",\"endTime\":\"2026-06-05T20:00:00\",\"depositAmount\":0}"
-```
-
-Unauthenticated booking requests return `401`.
-
-Critical write endpoints support `Idempotency-Key`. Reusing the same key and identical request replays the stored response; reusing a key with a different body returns `409 IDEMPOTENCY_CONFLICT`.
-
-```bash
-curl -X POST http://localhost:8080/api/v1/bookings ^
-  -H "Content-Type: application/json" ^
-  -H "Authorization: Bearer %ACCESS_TOKEN%" ^
-  -H "Idempotency-Key: create-booking-001" ^
-  -d "{\"employeeId\":\"11111111-1111-1111-1111-111111111111\",\"courtId\":\"22222222-2222-2222-2222-222222222222\",\"startTime\":\"2026-06-05T18:00:00\",\"endTime\":\"2026-06-05T20:00:00\",\"depositAmount\":0}"
-```
-
-## Frontend Read Endpoints
-
-Roles: `ADMIN`, `MANAGER`, `CASHIER`.
-
+- `POST /api/v1/auth/login`
 - `GET /api/v1/courts`
 - `GET /api/v1/service-items`
 - `GET /api/v1/promotions/available`
-- `GET /api/v1/bookings/{bookingId}`
-- `GET /api/v1/schedules?date=2026-06-05`
+- `POST /api/v1/bookings`
+- `POST /api/v1/bookings/{bookingId}/promotion`
+- `POST /api/v1/bookings/{bookingId}/check-in`
+- `POST /api/v1/bookings/{bookingId}/service-items`
+- `POST /api/v1/bookings/{bookingId}/check-out`
+- `POST /api/v1/bookings/{bookingId}/cancel`
+- `GET /api/v1/reports/daily-revenue?date=YYYY-MM-DD`
+- `GET /api/v1/schedules?date=YYYY-MM-DD`
+- `GET /api/v1/admin/courts`
+- `GET /api/v1/admin/service-items`
+- `GET /api/v1/admin/promotions`
+- `GET /api/v1/admin/employees`
 
-Example:
+## Documentation
 
-```bash
-curl "http://localhost:8080/api/v1/schedules?date=2026-06-05" ^
-  -H "Authorization: Bearer %ACCESS_TOKEN%"
-```
+- `docs/architecture.md`
+- `docs/business-flow.md`
+- `docs/race-condition-handling.md`
+- `docs/event-driven-outbox.md`
+- `docs/security.md`
+- `docs/demo-script.md`
+- `docs/technical-highlights.md`
 
-## Admin CRUD
+## Manual Smoke Checklist
 
-Admin endpoints require JWT. Courts, service items, and promotions allow `ADMIN` and `MANAGER`; employee management is `ADMIN` only.
+1. Start PostgreSQL, Redis, Kafka.
+2. Start app with `dev` or `docker,dev` profile.
+3. Health endpoint returns 200.
+4. Swagger opens.
+5. Login returns JWT.
+6. Create booking works.
+7. Replaying the same `Idempotency-Key` does not duplicate booking.
+8. Apply promotion decreases quantity once.
+9. Check-in changes status to `PLAYING`.
+10. Add service item decreases stock once.
+11. Check-out creates final payment.
+12. Daily report shows revenue.
+13. Kafka outbox rows become `PUBLISHED`.
+14. Audit rows exist.
+15. Cashier cannot access admin employee or report endpoints.
 
-```bash
-curl -X POST http://localhost:8080/api/v1/admin/courts ^
-  -H "Content-Type: application/json" ^
-  -H "Authorization: Bearer %ACCESS_TOKEN%" ^
-  -d "{\"code\":\"A09\",\"basePricePerHour\":100000,\"locationNote\":\"Demo court\",\"status\":\"AVAILABLE\"}"
-
-curl -X PATCH http://localhost:8080/api/v1/admin/service-items/%SERVICE_ITEM_ID%/stock ^
-  -H "Content-Type: application/json" ^
-  -H "Authorization: Bearer %ACCESS_TOKEN%" ^
-  -d "{\"adjustment\":10,\"reason\":\"restock\"}"
-
-curl -X POST http://localhost:8080/api/v1/admin/promotions ^
-  -H "Content-Type: application/json" ^
-  -H "Authorization: Bearer %ACCESS_TOKEN%" ^
-  -d "{\"code\":\"DEMO20\",\"discountType\":\"PERCENTAGE\",\"discountValue\":20,\"remainingQuantity\":10,\"expiredAt\":\"2026-07-01T00:00:00\",\"status\":\"ACTIVE\"}"
-
-curl -X POST http://localhost:8080/api/v1/admin/employees ^
-  -H "Content-Type: application/json" ^
-  -H "Authorization: Bearer %ACCESS_TOKEN%" ^
-  -d "{\"fullName\":\"New Cashier\",\"username\":\"newcashier\",\"password\":\"secret123\",\"role\":\"CASHIER\",\"status\":\"ACTIVE\"}"
-```
-
-No hard-delete endpoint is provided. Use status updates instead.
-
-## Promotion, Cancellation, And Reports
-
-Apply a promotion to an active booking. Roles: `ADMIN`, `MANAGER`, `CASHIER`.
-
-```bash
-curl -X POST http://localhost:8080/api/v1/bookings/%BOOKING_ID%/promotion ^
-  -H "Content-Type: application/json" ^
-  -H "Authorization: Bearer %ACCESS_TOKEN%" ^
-  -d "{\"promotionCode\":\"SAVE50\"}"
-```
-
-Cancel a booking and optionally record a refund. Roles: `ADMIN`, `MANAGER`, `CASHIER`.
+## Build
 
 ```bash
-curl -X POST http://localhost:8080/api/v1/bookings/%BOOKING_ID%/cancel ^
-  -H "Content-Type: application/json" ^
-  -H "Authorization: Bearer %ACCESS_TOKEN%" ^
-  -d "{\"reason\":\"customer requested\",\"refundAmount\":50000,\"refundPaymentMethod\":\"CASH\",\"transactionCode\":\"RF-001\"}"
+.\mvnw.cmd clean package -DskipTests
 ```
 
-Daily revenue report. Roles: `ADMIN`, `MANAGER`; `CASHIER` receives `403`.
+CI is defined in `.github/workflows/ci.yml` and runs existing tests plus a package build.
 
-```bash
-curl "http://localhost:8080/api/v1/reports/daily-revenue?date=2026-06-05" ^
-  -H "Authorization: Bearer %ACCESS_TOKEN%"
-```
+## Known Limitations
 
-Manual lifecycle verification:
-
-1. Start PostgreSQL, Redis, Kafka with `docker compose up -d`.
-2. Login as `admin`.
-3. Seed an active promotion with `remaining_quantity > 0`.
-4. Create a booking with deposit.
-5. Apply the promotion and confirm `promotions.remaining_quantity` decreases.
-6. Cancel the booking with a refund and confirm the booking is `CANCELLED`.
-7. Confirm the refund payment row exists.
-8. Create another booking for the same court/time to confirm cancelled bookings no longer block overlap.
-9. Create and complete another booking, including service items and final payment.
-10. Call the daily revenue report and inspect totals.
-11. Confirm outbox rows become `PUBLISHED` and audit rows exist.
-
-## Kafka Outbox
-
-Booking creation writes an outbox row in the same transaction. It does not publish directly to Kafka.
-
-The scheduled relay reads `PENDING` and retryable `FAILED` rows from `outbox_events`, publishes each event to `badmintonhub.booking.events` using the aggregate id as the key, then marks the row `PUBLISHED`. Publish failures mark the row `FAILED` for retry; rows are not deleted.
-
-Configuration lives in `badmintonhub-bootstrap/src/main/resources/application.yml`:
-
-```yaml
-badmintonhub:
-  kafka:
-    booking-events-topic: badmintonhub.booking.events
-  outbox:
-    relay:
-      enabled: true
-      fixed-delay: 5000
-      batch-size: 25
-```
-
-Manual verification:
-
-```bash
-docker compose up -d
-./mvnw.cmd -pl badmintonhub-bootstrap -am spring-boot:run
-curl http://localhost:8080/api/v1/health
-# login, create booking with Bearer token, then inspect outbox_events for PUBLISHED
-```
-
-Kafka topic:
-
-```bash
-docker exec -it badmintonhub-kafka /opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --list
-```
-
-## Verification
-
-Live E2E smoke checklist:
-
-1. `docker compose up -d`
-2. Start the packaged jar with `--spring.profiles.active=dev`.
-3. Verify health, Swagger, login, unauthenticated booking `401`, read endpoints, booking idempotency, promotion idempotency, check-in, service-item idempotency, check-out idempotency, daily report role rules, schedule, outbox, audit, and `X-Request-Id`.
-
-```bash
-./mvnw.cmd -pl badmintonhub-application,badmintonhub-adapter-in-web,badmintonhub-adapter-out-persistence,badmintonhub-adapter-out-redis,badmintonhub-adapter-out-kafka,badmintonhub-adapter-security,badmintonhub-bootstrap -am test
-./mvnw.cmd -pl badmintonhub-adapter-out-persistence -am -Dtest=BookingSchemaPostgresIT "-Dsurefire.failIfNoSpecifiedTests=false" test
-./mvnw.cmd clean package -DskipTests
-```
-
-Each HTTP response includes `X-Request-Id`; logs include the same request id for correlation.
-
-Known limitations:
-
-- Courts, service items, promotions, and employees are not hard-deleted.
-- Admin stock changes are adjustment-based and audited, but do not yet expose full audit history through an API.
-- Swagger is intended for `dev`; production access remains JWT-protected unless explicitly opened by profile configuration.
+- No hard delete for courts, service items, promotions, or employees; use status changes.
+- Audit history is stored but not exposed through a dedicated read API.
+- Payment gateway behavior is simulated; there is no real bank, card, or MoMo integration.
+- Kafka is used for outbox/event relay and demo integration, not as a full distributed microservices platform.
+- Pricing rules are still simplified for a course demo and may not cover every real venue pricing edge case.
+- No real email, SMS, or Zalo notification integration yet.
+- Authentication uses access tokens only; there is no production-grade refresh-token flow yet.
+- There is no real cloud deployment configuration yet, only local Docker/demo setup.
+- This is a modular monolith by design, not a distributed microservices system.
+- Docker defaults are demo-friendly. Set strong secrets and review profile exposure for production.
