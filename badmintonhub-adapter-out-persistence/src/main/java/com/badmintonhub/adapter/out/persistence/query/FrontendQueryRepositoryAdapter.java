@@ -117,7 +117,9 @@ class FrontendQueryRepositoryAdapter implements FrontendQueryRepository {
         return jdbcTemplate.query("""
                 select b.id, b.booking_code, b.court_id, c.code as court_code,
                        b.start_time, b.end_time, b.status, b.deposit_amount, b.customer_id,
-                       cust.full_name as customer_name, cust.phone_number as customer_phone
+                       cust.full_name as customer_name, cust.phone_number as customer_phone,
+                       b.actual_end_time, b.court_amount, b.overtime_amount, b.service_amount,
+                       b.discount_amount, b.final_amount
                 from bookings b
                 join courts c on c.id = b.court_id
                 left join customers cust on cust.id = b.customer_id
@@ -137,7 +139,14 @@ class FrontendQueryRepositoryAdapter implements FrontendQueryRepository {
                         rs.getBigDecimal("deposit_amount"),
                         rs.getObject("customer_id", UUID.class),
                         rs.getString("customer_name"),
-                        rs.getString("customer_phone")
+                        rs.getString("customer_phone"),
+                        rs.getTimestamp("actual_end_time") == null ? null : rs.getTimestamp("actual_end_time").toLocalDateTime(),
+                        rs.getBigDecimal("court_amount"),
+                        rs.getBigDecimal("overtime_amount"),
+                        rs.getBigDecimal("service_amount"),
+                        rs.getBigDecimal("discount_amount"),
+                        rs.getBigDecimal("final_amount"),
+                        serviceItems(rs.getObject("id", UUID.class))
                 ));
     }
 

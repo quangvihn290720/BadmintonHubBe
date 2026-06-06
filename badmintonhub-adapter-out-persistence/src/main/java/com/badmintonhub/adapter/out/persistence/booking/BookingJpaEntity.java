@@ -68,6 +68,14 @@ class BookingJpaEntity {
     @Column(name = "cancelled_reason", length = 255)
     private String cancelledReason;
 
+    @Column(name = "created_at", nullable = false, updatable = false)
+    @org.hibernate.annotations.CreationTimestamp
+    private LocalDateTime createdAt;
+
+    @Column(name = "updated_at", nullable = false)
+    @org.hibernate.annotations.UpdateTimestamp
+    private LocalDateTime updatedAt;
+
     UUID getId() {
         return id;
     }
