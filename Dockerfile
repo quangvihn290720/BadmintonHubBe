@@ -16,6 +16,9 @@ COPY badmintonhub-bootstrap/pom.xml badmintonhub-bootstrap/pom.xml
 RUN chmod +x ./mvnw && ./mvnw -B -pl badmintonhub-bootstrap -am dependency:go-offline
 
 COPY . .
+
+RUN sed -i 's/\r$//' mvnw && chmod +x mvnw
+
 RUN ./mvnw -B -pl badmintonhub-bootstrap -am clean package -DskipTests
 
 FROM eclipse-temurin:25-jre
