@@ -1,0 +1,70 @@
+package com.badmintonhub.adapter.out.persistence.lichdat;
+
+import com.badmintonhub.application.lichdat.port.out.LichDatRepository;
+import com.badmintonhub.domain.lichdat.LichDat;
+import com.badmintonhub.domain.lichdat.TrangThaiLichDat;
+import com.badmintonhub.domain.loaisan.LoaiSanId;
+import com.badmintonhub.domain.shared.BusinessException;
+import com.badmintonhub.domain.shared.ErrorCode;
+import com.badmintonhub.domain.shared.TimeRange;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.stereotype.Repository;
+
+import java.util.EnumSet;
+import java.util.Optional;
+import java.util.Set;
+
+@Repository
+class LichDatRepositoryAdapter implements LichDatRepository {
+
+    private static final Set<TrangThaiLichDat> ACTIVE_STATUSES = EnumSet.of(
+            TrangThaiLichDat.DA_COC,
+            TrangThaiLichDat.DA_COC,
+            TrangThaiLichDat.DANG_CHOI
+    );
+    private static final String OVERLAP_CONSTRAINT_NAME = "no_overlapping_lichdat_per_loaisan";
+
+    private final LichDatJpaRepository lichdatJpaRepository;
+    private final LichDatPersistenceMapper mapper;
+
+    LichDatRepositoryAdapter(final LichDatJpaRepository lichdatJpaRepository) {
+        this.lichdatJpaRepository = lichdatJpaRepository;
+        this.mapper = new LichDatPersistenceMapper();
+    }
+
+    @Override
+    public boolean existsOverlappingLichDat(final LoaiSanId loaisanId, final TimeRange timeRange) {
+        return lichdatJpaRepository.existsActiveOverlap(loaisanId.value(), timeRange.startTime(), timeRange.endTime(), ACTIVE_STATUSES);
+    }
+
+    @Override
+    public Optional<LichDat> findById(final com.badmintonhub.domain.lichdat.LichDatId lichdatId) {
+        return lichdatJpaRepository.findById(lichdatId.value()).map(mapper::toDomain);
+    }
+
+    @Override
+    public LichDat save(final LichDat lichdat) {
+        try {
+            lichdatJpaRepository.saveAndFlush(mapper.toEntity(lichdat));
+            return lichdat;
+        } catch (DataIntegrityViolationException exception) {
+            if (isOverlapConstraintViolation(exception)) {
+                throw new BusinessException(ErrorCode.BOOKING_TIME_CONFLICT, "This loaisan already has a lichdat in the selected time range");
+            }
+            throw exception;
+        }
+    }
+
+    private boolean isOverlapConstraintViolation(final DataIntegrityViolationException exception) {
+        Throwable current = exception;
+        while (current != null) {
+            if (current.getMessage() != null && current.getMessage().contains(OVERLAP_CONSTRAINT_NAME)) {
+                return true;
+            }
+            current = current.getCause();
+        }
+        return false;
+    }
+}
+
+

@@ -6,16 +6,17 @@ import java.util.Map;
 
 public record DailyRevenueReportResponse(
         LocalDate date,
-        BigDecimal totalCourtAmount,
+        BigDecimal totalLoaiSanAmount,
         BigDecimal totalServiceAmount,
         BigDecimal totalDepositAmount,
-        BigDecimal totalFinalPaymentAmount,
+        BigDecimal totalFinalThanhToanAmount,
         BigDecimal totalRefundAmount,
         BigDecimal totalDiscountAmount,
         BigDecimal netRevenue,
-        long completedBookingCount,
-        long cancelledBookingCount,
-        BigDecimal serviceItemRevenue,
-        Map<String, BigDecimal> paymentBreakdownByMethod
+        long completedLichDatCount,
+        long cancelledLichDatCount,
+        BigDecimal dichVuRevenue,
+        Map<String, BigDecimal> thanhtoanBreakdownByMethod
 ) {
 }
+

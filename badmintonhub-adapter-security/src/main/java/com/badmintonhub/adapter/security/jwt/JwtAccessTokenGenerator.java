@@ -1,6 +1,6 @@
 package com.badmintonhub.adapter.security.jwt;
 
-import com.badmintonhub.application.auth.model.EmployeeCredential;
+import com.badmintonhub.application.auth.model.NhanVienCredential;
 import com.badmintonhub.application.auth.port.out.AccessTokenGenerator;
 import com.badmintonhub.application.auth.service.AccessToken;
 import java.time.Duration;
@@ -26,10 +26,10 @@ class JwtAccessTokenGenerator implements AccessTokenGenerator {
   }
 
   @Override
-  public AccessToken generate(final EmployeeCredential employee) {
+  public AccessToken generate(final NhanVienCredential nhanvien) {
     final Instant now = Instant.now();
-    final JwtClaimsSet claims = JwtClaimsSet.builder().subject(employee.id().toString())
-        .claim("username", employee.username()).claim("role", employee.role().name()).issuedAt(now)
+    final JwtClaimsSet claims = JwtClaimsSet.builder().subject(nhanvien.id().toString())
+        .claim("username", nhanvien.username()).claim("role", nhanvien.role().name()).issuedAt(now)
         .expiresAt(now.plus(expiresIn)).build();
     final JwsHeader header = JwsHeader.with(MacAlgorithm.HS256).build();
 
@@ -37,3 +37,4 @@ class JwtAccessTokenGenerator implements AccessTokenGenerator {
         jwtEncoder.encode(JwtEncoderParameters.from(header, claims)).getTokenValue(), expiresIn);
   }
 }
+

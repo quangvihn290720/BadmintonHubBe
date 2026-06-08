@@ -1,9 +1,9 @@
 package com.badmintonhub.application.admin.port.out;
 
-import com.badmintonhub.application.admin.result.AdminCourtResult;
-import com.badmintonhub.application.admin.result.AdminEmployeeResult;
-import com.badmintonhub.application.admin.result.AdminPromotionResult;
-import com.badmintonhub.application.admin.result.AdminServiceItemResult;
+import com.badmintonhub.application.admin.result.AdminLoaiSanResult;
+import com.badmintonhub.application.admin.result.AdminNhanVienResult;
+import com.badmintonhub.application.admin.result.AdminKhuyenMaiResult;
+import com.badmintonhub.application.admin.result.AdminDichVuResult;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -13,29 +13,31 @@ import java.util.UUID;
 
 public interface AdminManagementRepository {
 
-    boolean courtCodeExists(String code, UUID excludedId);
-    AdminCourtResult insertCourt(UUID id, String code, BigDecimal basePricePerHour, String locationNote, String status);
-    Optional<AdminCourtResult> updateCourt(UUID id, String code, BigDecimal basePricePerHour, String locationNote, String status);
-    Optional<AdminCourtResult> updateCourtStatus(UUID id, String status);
-    List<AdminCourtResult> listCourts();
+    boolean loaisanCodeExists(String code, UUID excludedId);
+    AdminLoaiSanResult insertLoaiSan(UUID id, String code, BigDecimal basePricePerHour, String locationNote, String status);
+    Optional<AdminLoaiSanResult> updateLoaiSan(UUID id, String code, BigDecimal basePricePerHour, String locationNote, String status);
+    Optional<AdminLoaiSanResult> updateTrangThaiVanHanh(UUID id, String status);
+    List<AdminLoaiSanResult> listLoaiSans();
 
-    AdminServiceItemResult insertServiceItem(UUID id, String name, String type, BigDecimal price, int stockQuantity, String status);
-    Optional<AdminServiceItemResult> updateServiceItem(UUID id, String name, String type, BigDecimal price, int stockQuantity, String status);
-    Optional<AdminServiceItemResult> adjustServiceItemStock(UUID id, int adjustment);
-    Optional<AdminServiceItemResult> updateServiceItemStatus(UUID id, String status);
-    List<AdminServiceItemResult> listServiceItems();
+    AdminDichVuResult insertDichVu(UUID id, String name, String type, BigDecimal price, int stockQuantity, String status);
+    Optional<AdminDichVuResult> updateDichVu(UUID id, String name, String type, BigDecimal price, int stockQuantity, String status);
+    Optional<AdminDichVuResult> adjustDichVuStock(UUID id, int adjustment);
+    Optional<AdminDichVuResult> updateTrangThaiDichVu(UUID id, String status);
+    List<AdminDichVuResult> listDichVus();
 
-    boolean promotionCodeExists(String code, UUID excludedId);
-    AdminPromotionResult insertPromotion(UUID id, String code, String discountType, BigDecimal discountValue,
+    boolean khuyenmaiCodeExists(String code, UUID excludedId);
+    AdminKhuyenMaiResult insertKhuyenMai(UUID id, String code, String loaiGiamGia, BigDecimal discountValue,
                                          int remainingQuantity, LocalDateTime expiredAt, String status);
-    Optional<AdminPromotionResult> updatePromotion(UUID id, String code, String discountType, BigDecimal discountValue,
+    Optional<AdminKhuyenMaiResult> updateKhuyenMai(UUID id, String code, String loaiGiamGia, BigDecimal discountValue,
                                                    int remainingQuantity, LocalDateTime expiredAt, String status);
-    Optional<AdminPromotionResult> updatePromotionStatus(UUID id, String status);
-    List<AdminPromotionResult> listPromotions();
+    Optional<AdminKhuyenMaiResult> updateTrangThaiKhuyenMai(UUID id, String status);
+    List<AdminKhuyenMaiResult> listKhuyenMais();
 
     boolean usernameExists(String username);
-    AdminEmployeeResult insertEmployee(UUID id, String fullName, String username, String passwordHash, String role, String status);
-    Optional<AdminEmployeeResult> updateEmployeeStatus(UUID id, String status);
-    Optional<AdminEmployeeResult> updateEmployeeRole(UUID id, String role);
-    List<AdminEmployeeResult> listEmployees();
+    AdminNhanVienResult insertNhanVien(UUID id, String fullName, String username, String passwordHash, String role, String status);
+    Optional<AdminNhanVienResult> updateTrangThaiNhanVien(UUID id, String status);
+    Optional<AdminNhanVienResult> updateNhanVienVaiTro(UUID id, String role);
+    List<AdminNhanVienResult> listNhanViens();
 }
+
+

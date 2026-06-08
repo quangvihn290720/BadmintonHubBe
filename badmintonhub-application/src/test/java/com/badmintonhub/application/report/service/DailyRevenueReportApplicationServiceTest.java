@@ -3,7 +3,7 @@ package com.badmintonhub.application.report.service;
 import com.badmintonhub.application.report.port.out.RevenueReportRepository;
 import com.badmintonhub.application.report.result.DailyRevenueReportResult;
 import com.badmintonhub.application.report.result.SignedAmount;
-import com.badmintonhub.domain.payment.PaymentMethod;
+import com.badmintonhub.domain.thanhtoan.PhuongThuc;
 import com.badmintonhub.domain.shared.Money;
 import org.junit.jupiter.api.Test;
 
@@ -33,7 +33,7 @@ class DailyRevenueReportApplicationServiceTest {
                 1,
                 1,
                 Money.of(BigDecimal.valueOf(20000)),
-                Map.of(PaymentMethod.CASH, SignedAmount.of(BigDecimal.valueOf(210000)))
+                Map.of(PhuongThuc.TIEN_MAT, SignedAmount.of(BigDecimal.valueOf(210000)))
         );
         when(repository.dailyRevenue(date)).thenReturn(expected);
 
@@ -43,9 +43,11 @@ class DailyRevenueReportApplicationServiceTest {
     }
 
     @Test
-    void reportAllowsNegativePaymentMethodBreakdown() {
+    void reportAllowsNegativePhuongThucBreakdown() {
         final SignedAmount refundHeavyCash = SignedAmount.of(BigDecimal.valueOf(-30000));
 
         assertEquals(BigDecimal.valueOf(-30000).setScale(2), refundHeavyCash.amount());
     }
 }
+
+

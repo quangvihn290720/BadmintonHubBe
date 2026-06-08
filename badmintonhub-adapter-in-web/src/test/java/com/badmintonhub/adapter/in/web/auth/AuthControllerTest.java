@@ -63,7 +63,7 @@ class AuthControllerTest {
                 .andExpect(jsonPath("$.data.accessToken").value("jwt"))
                 .andExpect(jsonPath("$.data.tokenType").value("Bearer"))
                 .andExpect(jsonPath("$.data.expiresIn").value(3600))
-                .andExpect(jsonPath("$.data.employeeId").value(EMPLOYEE_ID.toString()))
+                .andExpect(jsonPath("$.data.nhanvienId").value(EMPLOYEE_ID.toString()))
                 .andExpect(jsonPath("$.data.username").value("admin"))
                 .andExpect(jsonPath("$.data.role").value("ADMIN"));
     }
@@ -85,3 +85,4 @@ class AuthControllerTest {
                 .andExpect(jsonPath("$.code").value("UNAUTHORIZED"));
     }
 }
+

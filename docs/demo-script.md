@@ -1,4 +1,4 @@
-# Demo Script
+﻿# Demo Script
 
 ## Start
 
@@ -13,26 +13,26 @@ The HTTP file uses seeded IDs for a predictable demo. If you rerun the same full
 ## Endpoint Order
 
 1. Login as admin. Expected: JWT with role `ADMIN`.
-2. Login as cashier. Expected: JWT with role `CASHIER`.
-3. List courts. Expected: seeded courts `A01`, `A02`, `A03`.
+2. Login as cashier. Expected: JWT with role `THU_NGAN`.
+3. List loaisans. Expected: seeded loaisans `A01`, `A02`, `A03`.
 4. List service items. Expected: seeded water, sports drink, racket rental.
-5. List available promotions. Expected: `DEV10` appears, expired/inactive demo codes do not.
-6. Create booking with `Idempotency-Key`. Expected: booking id and status.
-7. Repeat create booking with the same key and body. Expected: same stored response, no duplicate booking.
-8. Apply promotion. Expected: discount is attached and promotion remaining quantity decreases once.
-9. Check in booking. Expected: status becomes `PLAYING`.
+5. List available khuyenmais. Expected: `DEV10` appears, expired/inactive demo codes do not.
+6. Create lichdat with `Idempotency-Key`. Expected: lichdat id and status.
+7. Repeat create lichdat with the same key and body. Expected: same stored response, no duplicate lichdat.
+8. Apply khuyenmai. Expected: discount is attached and khuyenmai remaining quantity decreases once.
+9. Check in lichdat. Expected: status becomes `DANG_CHOI`.
 10. Add service item with `Idempotency-Key`. Expected: service total increases and stock decreases.
 11. Repeat service item request with the same key. Expected: same stored response, stock does not decrease again.
-12. Check out with `Idempotency-Key`. Expected: booking becomes `COMPLETED` and final payment is created.
+12. Check out with `Idempotency-Key`. Expected: lichdat becomes `HOAN_THANH` and final thanhtoan is created.
 13. Repeat checkout with the same key. Expected: same stored response.
-14. Call daily revenue report. Expected: court, service, deposit, final payment, discount, and net revenue totals reflect the completed booking.
-15. Call schedule by date. Expected: booking appears for the demo date.
+14. Call daily revenue report. Expected: loaisan, service, deposit, final thanhtoan, discount, and net revenue totals reflect the completed lichdat.
+15. Call schedule by date. Expected: lichdat appears for the demo date.
 16. Try daily report as cashier. Expected: `403 Forbidden`.
-17. Show admin CRUD endpoints for courts, service items, promotions, and employees.
+17. Show admin CRUD endpoints for loaisans, service items, khuyenmais, and nhanviens.
 
 ## Outbox And Audit
 
-After booking operations, inspect PostgreSQL tables:
+After lichdat operations, inspect PostgreSQL tables:
 
 ```sql
 select event_type, status, created_at, published_at from outbox_events order by created_at desc;
@@ -48,13 +48,15 @@ Expected: outbox rows eventually become `PUBLISHED`; audit rows exist for admin 
 - [ ] Health endpoint returns 200.
 - [ ] Swagger opens.
 - [ ] Login returns JWT.
-- [ ] Create booking works.
-- [ ] Replaying the same `Idempotency-Key` does not duplicate booking.
-- [ ] Apply promotion decreases quantity once.
-- [ ] Check-in changes status to `PLAYING`.
+- [ ] Create lichdat works.
+- [ ] Replaying the same `Idempotency-Key` does not duplicate lichdat.
+- [ ] Apply khuyenmai decreases quantity once.
+- [ ] Check-in changes status to `DANG_CHOI`.
 - [ ] Add service item decreases stock once.
-- [ ] Check-out creates final payment.
+- [ ] Check-out creates final thanhtoan.
 - [ ] Daily report shows revenue.
 - [ ] Kafka outbox rows become `PUBLISHED`.
 - [ ] Audit rows exist.
-- [ ] Cashier cannot access admin employee or report endpoints.
+- [ ] Cashier cannot access admin nhanvien or report endpoints.
+
+

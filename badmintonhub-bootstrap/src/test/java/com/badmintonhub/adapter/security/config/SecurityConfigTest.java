@@ -1,31 +1,31 @@
 package com.badmintonhub.adapter.security.config;
 
-import com.badmintonhub.adapter.in.web.booking.BookingController;
+import com.badmintonhub.adapter.in.web.lichdat.LichDatController;
 import com.badmintonhub.adapter.in.web.admin.AdminManagementController;
 import com.badmintonhub.adapter.in.web.query.FrontendQueryController;
 import com.badmintonhub.adapter.in.web.report.ReportController;
 import com.badmintonhub.application.admin.port.in.AdminManagementUseCase;
-import com.badmintonhub.application.admin.result.AdminCourtResult;
-import com.badmintonhub.application.admin.result.AdminEmployeeResult;
-import com.badmintonhub.application.booking.port.in.AddBookingServiceItemUseCase;
-import com.badmintonhub.application.booking.port.in.ApplyPromotionUseCase;
-import com.badmintonhub.application.booking.port.in.CancelBookingUseCase;
-import com.badmintonhub.application.booking.port.in.CheckInBookingUseCase;
-import com.badmintonhub.application.booking.port.in.CheckOutBookingUseCase;
-import com.badmintonhub.application.booking.port.in.CreateBookingUseCase;
-import com.badmintonhub.application.booking.result.BookingStatusResult;
-import com.badmintonhub.application.booking.result.CreateBookingResult;
-import com.badmintonhub.application.query.port.in.GetBookingDetailUseCase;
+import com.badmintonhub.application.admin.result.AdminLoaiSanResult;
+import com.badmintonhub.application.admin.result.AdminNhanVienResult;
+import com.badmintonhub.application.lichdat.port.in.AddChiTietDichVuUseCase;
+import com.badmintonhub.application.lichdat.port.in.ApplyKhuyenMaiUseCase;
+import com.badmintonhub.application.lichdat.port.in.CancelLichDatUseCase;
+import com.badmintonhub.application.lichdat.port.in.CheckInLichDatUseCase;
+import com.badmintonhub.application.lichdat.port.in.CheckOutLichDatUseCase;
+import com.badmintonhub.application.lichdat.port.in.CreateLichDatUseCase;
+import com.badmintonhub.application.lichdat.result.TrangThaiLichDatResult;
+import com.badmintonhub.application.lichdat.result.CreateLichDatResult;
+import com.badmintonhub.application.query.port.in.GetLichDatDetailUseCase;
 import com.badmintonhub.application.query.port.in.GetScheduleUseCase;
-import com.badmintonhub.application.query.port.in.ListAvailablePromotionsUseCase;
-import com.badmintonhub.application.query.port.in.ListCourtsUseCase;
-import com.badmintonhub.application.query.port.in.ListServiceItemsUseCase;
+import com.badmintonhub.application.query.port.in.ListAvailableKhuyenMaisUseCase;
+import com.badmintonhub.application.query.port.in.ListLoaiSansUseCase;
+import com.badmintonhub.application.query.port.in.ListDichVusUseCase;
 import com.badmintonhub.application.report.port.in.GetDailyRevenueReportUseCase;
 import com.badmintonhub.application.report.result.DailyRevenueReportResult;
 import com.badmintonhub.application.report.result.SignedAmount;
-import com.badmintonhub.domain.booking.BookingId;
-import com.badmintonhub.domain.booking.BookingStatus;
-import com.badmintonhub.domain.employee.Role;
+import com.badmintonhub.domain.lichdat.LichDatId;
+import com.badmintonhub.domain.lichdat.TrangThaiLichDat;
+import com.badmintonhub.domain.nhanvien.VaiTro;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.ImportAutoConfiguration;
@@ -54,7 +54,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@WebMvcTest({BookingController.class, ReportController.class, FrontendQueryController.class,
+@WebMvcTest({LichDatController.class, ReportController.class, FrontendQueryController.class,
         AdminManagementController.class})
 @ImportAutoConfiguration({
         SecurityAutoConfiguration.class,
@@ -62,49 +62,49 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         SecurityFilterAutoConfiguration.class,
         OAuth2ResourceServerAutoConfiguration.class
 })
-@Import({BookingController.class, ReportController.class, FrontendQueryController.class,
+@Import({LichDatController.class, ReportController.class, FrontendQueryController.class,
         AdminManagementController.class, SecurityConfig.class})
 class SecurityConfigTest {
 
-    private static final String ROLE_ADMIN = Role.ADMIN.name();
-    private static final String ROLE_MANAGER = Role.MANAGER.name();
-    private static final String ROLE_CASHIER = Role.CASHIER.name();
+    private static final String ROLE_ADMIN = VaiTro.ADMIN.name();
+    private static final String ROLE_QUAN_LY = VaiTro.QUAN_LY.name();
+    private static final String ROLE_THU_NGAN = VaiTro.THU_NGAN.name();
 
     @Autowired
     private MockMvc mockMvc;
 
     @MockitoBean
-    private CreateBookingUseCase createBookingUseCase;
+    private CreateLichDatUseCase createLichDatUseCase;
 
     @MockitoBean
-    private CheckInBookingUseCase checkInBookingUseCase;
+    private CheckInLichDatUseCase checkInLichDatUseCase;
 
     @MockitoBean
-    private AddBookingServiceItemUseCase addBookingServiceItemUseCase;
+    private AddChiTietDichVuUseCase addChiTietDichVuUseCase;
 
     @MockitoBean
-    private CheckOutBookingUseCase checkOutBookingUseCase;
+    private CheckOutLichDatUseCase checkOutLichDatUseCase;
 
     @MockitoBean
-    private ApplyPromotionUseCase applyPromotionUseCase;
+    private ApplyKhuyenMaiUseCase applyKhuyenMaiUseCase;
 
     @MockitoBean
-    private CancelBookingUseCase cancelBookingUseCase;
+    private CancelLichDatUseCase cancelLichDatUseCase;
 
     @MockitoBean
     private GetDailyRevenueReportUseCase getDailyRevenueReportUseCase;
 
     @MockitoBean
-    private ListCourtsUseCase listCourtsUseCase;
+    private ListLoaiSansUseCase listLoaiSansUseCase;
 
     @MockitoBean
-    private ListServiceItemsUseCase listServiceItemsUseCase;
+    private ListDichVusUseCase listDichVusUseCase;
 
     @MockitoBean
-    private ListAvailablePromotionsUseCase listAvailablePromotionsUseCase;
+    private ListAvailableKhuyenMaisUseCase listAvailableKhuyenMaisUseCase;
 
     @MockitoBean
-    private GetBookingDetailUseCase getBookingDetailUseCase;
+    private GetLichDatDetailUseCase getLichDatDetailUseCase;
 
     @MockitoBean
     private GetScheduleUseCase getScheduleUseCase;
@@ -120,48 +120,48 @@ class SecurityConfigTest {
     }
 
     @Test
-    void bookingRejectsUnauthenticatedRequest() throws Exception {
-        mockMvc.perform(post("/api/v1/bookings")
+    void lichdatRejectsUnauthenticatedRequest() throws Exception {
+        mockMvc.perform(post("/api/v1/lichdats")
                         .contentType(APPLICATION_JSON)
-                        .content(validBookingRequest()))
+                        .content(validLichDatRequest()))
                 .andExpect(status().isUnauthorized());
     }
 
     @Test
-    void bookingAcceptsAuthenticatedCashier() throws Exception {
-        when(createBookingUseCase.createBooking(any())).thenReturn(new CreateBookingResult(
-                new BookingId(UUID.randomUUID()),
+    void lichdatAcceptsAuthenticatedCashier() throws Exception {
+        when(createLichDatUseCase.createLichDat(any())).thenReturn(new CreateLichDatResult(
+                new LichDatId(UUID.randomUUID()),
                 "BK-20260605-180000000-ABC123",
-                BookingStatus.PENDING_DEPOSIT
+                TrangThaiLichDat.DA_COC
         ));
 
-        mockMvc.perform(post("/api/v1/bookings")
-                        .with(jwt().jwt(token -> token.claim("role", ROLE_CASHIER))
-                                .authorities(new SimpleGrantedAuthority("ROLE_" + ROLE_CASHIER)))
+        mockMvc.perform(post("/api/v1/lichdats")
+                        .with(jwt().jwt(token -> token.claim("role", ROLE_THU_NGAN))
+                                .authorities(new SimpleGrantedAuthority("ROLE_" + ROLE_THU_NGAN)))
                         .contentType(APPLICATION_JSON)
-                        .content(validBookingRequest()))
+                        .content(validLichDatRequest()))
                 .andExpect(status().isOk());
     }
 
     @Test
     void lifecycleEndpointRejectsUnauthenticatedRequest() throws Exception {
-        mockMvc.perform(post("/api/v1/bookings/{bookingId}/check-in", UUID.randomUUID()))
+        mockMvc.perform(post("/api/v1/lichdats/{lichdatId}/check-in", UUID.randomUUID()))
                 .andExpect(status().isUnauthorized());
     }
 
     @Test
     void lifecycleEndpointAcceptsAuthenticatedCashier() throws Exception {
-        when(checkInBookingUseCase.checkIn(any())).thenReturn(new BookingStatusResult(
-                new BookingId(UUID.randomUUID()),
+        when(checkInLichDatUseCase.checkIn(any())).thenReturn(new TrangThaiLichDatResult(
+                new LichDatId(UUID.randomUUID()),
                 "BK-20260605-180000000-ABC123",
-                BookingStatus.PLAYING
+                TrangThaiLichDat.DANG_CHOI
         ));
 
-        mockMvc.perform(post("/api/v1/bookings/{bookingId}/check-in", UUID.randomUUID())
+        mockMvc.perform(post("/api/v1/lichdats/{lichdatId}/check-in", UUID.randomUUID())
                         .with(jwt().jwt(token -> token
                                         .subject("11111111-1111-1111-1111-111111111111")
-                                        .claim("role", ROLE_CASHIER))
-                                .authorities(new SimpleGrantedAuthority("ROLE_" + ROLE_CASHIER))))
+                                        .claim("role", ROLE_THU_NGAN))
+                                .authorities(new SimpleGrantedAuthority("ROLE_" + ROLE_THU_NGAN))))
                 .andExpect(status().isOk());
     }
 
@@ -170,8 +170,8 @@ class SecurityConfigTest {
         mockMvc.perform(get("/api/v1/reports/daily-revenue?date=2026-06-05")
                         .with(jwt().jwt(token -> token
                                         .subject("11111111-1111-1111-1111-111111111111")
-                                        .claim("role", ROLE_CASHIER))
-                                .authorities(new SimpleGrantedAuthority("ROLE_" + ROLE_CASHIER))))
+                                        .claim("role", ROLE_THU_NGAN))
+                                .authorities(new SimpleGrantedAuthority("ROLE_" + ROLE_THU_NGAN))))
                 .andExpect(status().isForbidden());
     }
 
@@ -189,87 +189,87 @@ class SecurityConfigTest {
                 0,
                 0,
                 com.badmintonhub.domain.shared.Money.zero(),
-                Map.<com.badmintonhub.domain.payment.PaymentMethod, SignedAmount>of()
+                Map.<com.badmintonhub.domain.thanhtoan.PhuongThuc, SignedAmount>of()
         ));
 
         mockMvc.perform(get("/api/v1/reports/daily-revenue?date=2026-06-05")
                         .with(jwt().jwt(token -> token
                                         .subject("11111111-1111-1111-1111-111111111111")
-                                        .claim("role", ROLE_MANAGER))
-                                .authorities(new SimpleGrantedAuthority("ROLE_" + ROLE_MANAGER))))
+                                        .claim("role", ROLE_QUAN_LY))
+                                .authorities(new SimpleGrantedAuthority("ROLE_" + ROLE_QUAN_LY))))
                 .andExpect(status().isOk());
     }
 
     @Test
     void frontendReadEndpointRejectsUnauthenticatedRequest() throws Exception {
-        mockMvc.perform(get("/api/v1/courts"))
+        mockMvc.perform(get("/api/v1/loaisans"))
                 .andExpect(status().isUnauthorized());
     }
 
     @Test
     void frontendReadEndpointAcceptsCashier() throws Exception {
-        when(listCourtsUseCase.listCourts()).thenReturn(java.util.List.of());
+        when(listLoaiSansUseCase.listLoaiSans()).thenReturn(java.util.List.of());
 
-        mockMvc.perform(get("/api/v1/courts")
+        mockMvc.perform(get("/api/v1/loaisans")
                         .with(jwt().jwt(token -> token
                                         .subject("11111111-1111-1111-1111-111111111111")
-                                        .claim("role", ROLE_CASHIER))
-                                .authorities(new SimpleGrantedAuthority("ROLE_" + ROLE_CASHIER))))
+                                        .claim("role", ROLE_THU_NGAN))
+                                .authorities(new SimpleGrantedAuthority("ROLE_" + ROLE_THU_NGAN))))
                 .andExpect(status().isOk());
     }
 
     @Test
-    void cashierCannotAccessAdminCourtEndpoint() throws Exception {
-        mockMvc.perform(post("/api/v1/admin/courts")
+    void cashierCannotAccessAdminLoaiSanEndpoint() throws Exception {
+        mockMvc.perform(post("/api/v1/admin/loaisans")
                         .with(jwt().jwt(token -> token
                                         .subject("11111111-1111-1111-1111-111111111113")
-                                        .claim("role", ROLE_CASHIER))
-                                .authorities(new SimpleGrantedAuthority("ROLE_" + ROLE_CASHIER)))
+                                        .claim("role", ROLE_THU_NGAN))
+                                .authorities(new SimpleGrantedAuthority("ROLE_" + ROLE_THU_NGAN)))
                         .contentType(APPLICATION_JSON)
-                        .content(courtRequest()))
+                        .content(loaisanRequest()))
                 .andExpect(status().isForbidden());
     }
 
     @Test
-    void managerCanManageCourts() throws Exception {
-        when(adminManagementUseCase.createCourt(any(), any(), any(), any(), any())).thenReturn(new AdminCourtResult(
-                UUID.randomUUID(), "A09", BigDecimal.valueOf(100000), "demo", "AVAILABLE"));
+    void managerCanManageLoaiSans() throws Exception {
+        when(adminManagementUseCase.createLoaiSan(any(), any(), any(), any(), any())).thenReturn(new AdminLoaiSanResult(
+                UUID.randomUUID(), "A09", BigDecimal.valueOf(100000), "demo", "SAN_SONG"));
 
-        mockMvc.perform(post("/api/v1/admin/courts")
+        mockMvc.perform(post("/api/v1/admin/loaisans")
                         .with(jwt().jwt(token -> token
                                         .subject("11111111-1111-1111-1111-111111111112")
-                                        .claim("role", ROLE_MANAGER))
-                                .authorities(new SimpleGrantedAuthority("ROLE_" + ROLE_MANAGER)))
+                                        .claim("role", ROLE_QUAN_LY))
+                                .authorities(new SimpleGrantedAuthority("ROLE_" + ROLE_QUAN_LY)))
                         .contentType(APPLICATION_JSON)
-                        .content(courtRequest()))
+                        .content(loaisanRequest()))
                 .andExpect(status().isOk());
     }
 
     @Test
-    void managerCannotManageEmployees() throws Exception {
-        mockMvc.perform(post("/api/v1/admin/employees")
+    void managerCannotManageNhanViens() throws Exception {
+        mockMvc.perform(post("/api/v1/admin/nhanviens")
                         .with(jwt().jwt(token -> token
                                         .subject("11111111-1111-1111-1111-111111111112")
-                                        .claim("role", ROLE_MANAGER))
-                                .authorities(new SimpleGrantedAuthority("ROLE_" + ROLE_MANAGER)))
+                                        .claim("role", ROLE_QUAN_LY))
+                                .authorities(new SimpleGrantedAuthority("ROLE_" + ROLE_QUAN_LY)))
                         .contentType(APPLICATION_JSON)
-                        .content(employeeRequest()))
+                        .content(nhanvienRequest()))
                 .andExpect(status().isForbidden());
     }
 
     @Test
-    void adminCanCreateEmployeeWithoutPasswordHashInResponse() throws Exception {
-        when(adminManagementUseCase.createEmployee(any(), any(), any(), any(), any(), any()))
-                .thenReturn(new AdminEmployeeResult(UUID.randomUUID(), "New Cashier", "newcashier",
-                        "CASHIER", "ACTIVE"));
+    void adminCanCreateNhanVienWithoutPasswordHashInResponse() throws Exception {
+        when(adminManagementUseCase.createNhanVien(any(), any(), any(), any(), any(), any()))
+                .thenReturn(new AdminNhanVienResult(UUID.randomUUID(), "New Cashier", "newcashier",
+                        "THU_NGAN", "ACTIVE"));
 
-        mockMvc.perform(post("/api/v1/admin/employees")
+        mockMvc.perform(post("/api/v1/admin/nhanviens")
                         .with(jwt().jwt(token -> token
                                         .subject("11111111-1111-1111-1111-111111111111")
                                         .claim("role", ROLE_ADMIN))
                                 .authorities(new SimpleGrantedAuthority("ROLE_" + ROLE_ADMIN)))
                         .contentType(APPLICATION_JSON)
-                        .content(employeeRequest()))
+                        .content(nhanvienRequest()))
                 .andExpect(status().isOk())
                 .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.content()
                         .string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("passwordHash"))))
@@ -277,11 +277,11 @@ class SecurityConfigTest {
                         .string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("$2a$"))));
     }
 
-    private String validBookingRequest() {
+    private String validLichDatRequest() {
         return """
                 {
-                  "employeeId": "11111111-1111-1111-1111-111111111111",
-                  "courtId": "22222222-2222-2222-2222-222222222222",
+                  "nhanvienId": "11111111-1111-1111-1111-111111111111",
+                  "loaisanId": "22222222-2222-2222-2222-222222222222",
                   "startTime": "2026-06-05T18:00:00",
                   "endTime": "2026-06-05T20:00:00",
                   "depositAmount": 0
@@ -289,26 +289,28 @@ class SecurityConfigTest {
                 """;
     }
 
-    private String courtRequest() {
+    private String loaisanRequest() {
         return """
                 {
                   "code": "A09",
                   "basePricePerHour": 100000,
                   "locationNote": "demo",
-                  "status": "AVAILABLE"
+                  "status": "SAN_SONG"
                 }
                 """;
     }
 
-    private String employeeRequest() {
+    private String nhanvienRequest() {
         return """
                 {
                   "fullName": "New Cashier",
                   "username": "newcashier",
                   "password": "secret",
-                  "role": "CASHIER",
+                  "role": "THU_NGAN",
                   "status": "ACTIVE"
                 }
                 """;
     }
 }
+
+

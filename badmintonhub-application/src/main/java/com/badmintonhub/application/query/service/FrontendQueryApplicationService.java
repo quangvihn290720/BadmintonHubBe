@@ -1,16 +1,16 @@
 package com.badmintonhub.application.query.service;
 
-import com.badmintonhub.application.query.port.in.GetBookingDetailUseCase;
+import com.badmintonhub.application.query.port.in.GetLichDatDetailUseCase;
 import com.badmintonhub.application.query.port.in.GetScheduleUseCase;
-import com.badmintonhub.application.query.port.in.ListAvailablePromotionsUseCase;
-import com.badmintonhub.application.query.port.in.ListCourtsUseCase;
-import com.badmintonhub.application.query.port.in.ListServiceItemsUseCase;
+import com.badmintonhub.application.query.port.in.ListAvailableKhuyenMaisUseCase;
+import com.badmintonhub.application.query.port.in.ListLoaiSansUseCase;
+import com.badmintonhub.application.query.port.in.ListDichVusUseCase;
 import com.badmintonhub.application.query.port.out.FrontendQueryRepository;
-import com.badmintonhub.application.query.result.BookingDetailResult;
-import com.badmintonhub.application.query.result.CourtSummaryResult;
-import com.badmintonhub.application.query.result.PromotionSummaryResult;
-import com.badmintonhub.application.query.result.ScheduleBookingResult;
-import com.badmintonhub.application.query.result.ServiceItemSummaryResult;
+import com.badmintonhub.application.query.result.LichDatDetailResult;
+import com.badmintonhub.application.query.result.LoaiSanSummaryResult;
+import com.badmintonhub.application.query.result.KhuyenMaiSummaryResult;
+import com.badmintonhub.application.query.result.ScheduleLichDatResult;
+import com.badmintonhub.application.query.result.DichVuSummaryResult;
 import com.badmintonhub.domain.shared.BusinessException;
 import com.badmintonhub.domain.shared.ErrorCode;
 
@@ -18,8 +18,8 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
-public class FrontendQueryApplicationService implements ListCourtsUseCase, ListServiceItemsUseCase,
-        ListAvailablePromotionsUseCase, GetBookingDetailUseCase, GetScheduleUseCase {
+public class FrontendQueryApplicationService implements ListLoaiSansUseCase, ListDichVusUseCase,
+        ListAvailableKhuyenMaisUseCase, GetLichDatDetailUseCase, GetScheduleUseCase {
 
     private final FrontendQueryRepository repository;
 
@@ -28,28 +28,29 @@ public class FrontendQueryApplicationService implements ListCourtsUseCase, ListS
     }
 
     @Override
-    public List<CourtSummaryResult> listCourts() {
-        return repository.listCourts();
+    public List<LoaiSanSummaryResult> listLoaiSans() {
+        return repository.listLoaiSans();
     }
 
     @Override
-    public List<ServiceItemSummaryResult> listServiceItems() {
-        return repository.listServiceItems();
+    public List<DichVuSummaryResult> listDichVus() {
+        return repository.listDichVus();
     }
 
     @Override
-    public List<PromotionSummaryResult> listAvailablePromotions() {
-        return repository.listAvailablePromotions();
+    public List<KhuyenMaiSummaryResult> listAvailableKhuyenMais() {
+        return repository.listAvailableKhuyenMais();
     }
 
     @Override
-    public BookingDetailResult getBookingDetail(final UUID bookingId) {
-        return repository.findBookingDetail(bookingId)
-                .orElseThrow(() -> new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "Booking not found"));
+    public LichDatDetailResult getLichDatDetail(final UUID lichdatId) {
+        return repository.findLichDatDetail(lichdatId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "LichDat not found"));
     }
 
     @Override
-    public List<ScheduleBookingResult> getSchedule(final LocalDate date) {
+    public List<ScheduleLichDatResult> getSchedule(final LocalDate date) {
         return repository.schedule(date);
     }
 }
+

@@ -1,16 +1,16 @@
 package com.badmintonhub.adapter.in.web.query;
 
 import com.badmintonhub.adapter.in.web.shared.ApiResponse;
-import com.badmintonhub.application.query.port.in.GetBookingDetailUseCase;
+import com.badmintonhub.application.query.port.in.GetLichDatDetailUseCase;
 import com.badmintonhub.application.query.port.in.GetScheduleUseCase;
-import com.badmintonhub.application.query.port.in.ListAvailablePromotionsUseCase;
-import com.badmintonhub.application.query.port.in.ListCourtsUseCase;
-import com.badmintonhub.application.query.port.in.ListServiceItemsUseCase;
-import com.badmintonhub.application.query.result.BookingDetailResult;
-import com.badmintonhub.application.query.result.CourtSummaryResult;
-import com.badmintonhub.application.query.result.PromotionSummaryResult;
-import com.badmintonhub.application.query.result.ScheduleBookingResult;
-import com.badmintonhub.application.query.result.ServiceItemSummaryResult;
+import com.badmintonhub.application.query.port.in.ListAvailableKhuyenMaisUseCase;
+import com.badmintonhub.application.query.port.in.ListLoaiSansUseCase;
+import com.badmintonhub.application.query.port.in.ListDichVusUseCase;
+import com.badmintonhub.application.query.result.LichDatDetailResult;
+import com.badmintonhub.application.query.result.LoaiSanSummaryResult;
+import com.badmintonhub.application.query.result.KhuyenMaiSummaryResult;
+import com.badmintonhub.application.query.result.ScheduleLichDatResult;
+import com.badmintonhub.application.query.result.DichVuSummaryResult;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -26,72 +26,73 @@ import java.util.UUID;
 @RequestMapping("/api/v1")
 public class FrontendQueryController {
 
-    private final ListCourtsUseCase listCourtsUseCase;
-    private final ListServiceItemsUseCase listServiceItemsUseCase;
-    private final ListAvailablePromotionsUseCase listAvailablePromotionsUseCase;
-    private final GetBookingDetailUseCase getBookingDetailUseCase;
+    private final ListLoaiSansUseCase listLoaiSansUseCase;
+    private final ListDichVusUseCase listDichVusUseCase;
+    private final ListAvailableKhuyenMaisUseCase listAvailableKhuyenMaisUseCase;
+    private final GetLichDatDetailUseCase getLichDatDetailUseCase;
     private final GetScheduleUseCase getScheduleUseCase;
 
     public FrontendQueryController(
-            final ListCourtsUseCase listCourtsUseCase,
-            final ListServiceItemsUseCase listServiceItemsUseCase,
-            final ListAvailablePromotionsUseCase listAvailablePromotionsUseCase,
-            final GetBookingDetailUseCase getBookingDetailUseCase,
+            final ListLoaiSansUseCase listLoaiSansUseCase,
+            final ListDichVusUseCase listDichVusUseCase,
+            final ListAvailableKhuyenMaisUseCase listAvailableKhuyenMaisUseCase,
+            final GetLichDatDetailUseCase getLichDatDetailUseCase,
             final GetScheduleUseCase getScheduleUseCase) {
-        this.listCourtsUseCase = listCourtsUseCase;
-        this.listServiceItemsUseCase = listServiceItemsUseCase;
-        this.listAvailablePromotionsUseCase = listAvailablePromotionsUseCase;
-        this.getBookingDetailUseCase = getBookingDetailUseCase;
+        this.listLoaiSansUseCase = listLoaiSansUseCase;
+        this.listDichVusUseCase = listDichVusUseCase;
+        this.listAvailableKhuyenMaisUseCase = listAvailableKhuyenMaisUseCase;
+        this.getLichDatDetailUseCase = getLichDatDetailUseCase;
         this.getScheduleUseCase = getScheduleUseCase;
     }
 
-    @GetMapping("/courts")
-    public ApiResponse<List<CourtSummaryResult>> listCourts() {
-        return ApiResponse.success(listCourtsUseCase.listCourts());
+    @GetMapping("/loaisans")
+    public ApiResponse<List<LoaiSanSummaryResult>> listLoaiSans() {
+        return ApiResponse.success(listLoaiSansUseCase.listLoaiSans());
     }
 
     @GetMapping("/service-items")
-    public ApiResponse<List<ServiceItemSummaryResult>> listServiceItems() {
-        return ApiResponse.success(listServiceItemsUseCase.listServiceItems());
+    public ApiResponse<List<DichVuSummaryResult>> listDichVus() {
+        return ApiResponse.success(listDichVusUseCase.listDichVus());
     }
 
-    @GetMapping("/promotions/available")
-    public ApiResponse<List<PromotionSummaryResult>> listAvailablePromotions() {
-        return ApiResponse.success(listAvailablePromotionsUseCase.listAvailablePromotions());
+    @GetMapping("/khuyenmais/available")
+    public ApiResponse<List<KhuyenMaiSummaryResult>> listAvailableKhuyenMais() {
+        return ApiResponse.success(listAvailableKhuyenMaisUseCase.listAvailableKhuyenMais());
     }
 
-    @GetMapping("/bookings/{bookingId}")
-    public ApiResponse<BookingDetailResponse> getBookingDetail(@PathVariable final UUID bookingId) {
-        return ApiResponse.success(toResponse(getBookingDetailUseCase.getBookingDetail(bookingId)));
+    @GetMapping("/lichdats/{lichdatId}")
+    public ApiResponse<LichDatDetailResponse> getLichDatDetail(@PathVariable final UUID lichdatId) {
+        return ApiResponse.success(toResponse(getLichDatDetailUseCase.getLichDatDetail(lichdatId)));
     }
 
     @GetMapping("/schedules")
-    public ApiResponse<List<ScheduleBookingResult>> getSchedule(
+    public ApiResponse<List<ScheduleLichDatResult>> getSchedule(
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) final LocalDate date) {
         return ApiResponse.success(getScheduleUseCase.getSchedule(date));
     }
 
-    private BookingDetailResponse toResponse(final BookingDetailResult result) {
-        return new BookingDetailResponse(
+    private LichDatDetailResponse toResponse(final LichDatDetailResult result) {
+        return new LichDatDetailResponse(
                 result.id(),
-                result.bookingCode(),
-                result.customerId(),
-                result.employeeId(),
-                result.courtId(),
-                result.promotionId(),
+                result.lichdatCode(),
+                result.khachhangId(),
+                result.nhanvienId(),
+                result.loaisanId(),
+                result.khuyenmaiId(),
                 result.startTime(),
                 result.endTime(),
                 result.actualEndTime(),
                 result.depositAmount(),
-                result.courtAmount(),
+                result.loaisanAmount(),
                 result.overtimeAmount(),
                 result.serviceAmount(),
                 result.discountAmount(),
                 result.finalAmount(),
                 result.status(),
                 result.cancelledReason(),
-                result.serviceItems(),
-                result.payments()
+                result.dichVus(),
+                result.thanhtoans()
         );
     }
 }
+

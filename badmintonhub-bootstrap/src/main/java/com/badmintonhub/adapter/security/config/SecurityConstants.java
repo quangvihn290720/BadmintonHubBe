@@ -18,39 +18,41 @@ public final class SecurityConstants {
             "/v3/api-docs/**"
     };
 
-    // Booking endpoints requiring ADMIN, MANAGER, CASHIER roles
-    public static final String BOOKINGS_PATH = "/api/v1/bookings";
-    public static final String BOOKING_DETAIL_PATH = "/api/v1/bookings/*";
-    public static final String BOOKING_CHECK_IN_PATH = "/api/v1/bookings/*/check-in";
-    public static final String BOOKING_SERVICE_ITEMS_PATH = "/api/v1/bookings/*/service-items";
-    public static final String BOOKING_CHECK_OUT_PATH = "/api/v1/bookings/*/check-out";
-    public static final String BOOKING_PROMOTION_PATH = "/api/v1/bookings/*/promotion";
-    public static final String BOOKING_CANCEL_PATH = "/api/v1/bookings/*/cancel";
+    // LichDat endpoints requiring ADMIN, QUAN_LY, THU_NGAN roles
+    public static final String BOOKINGS_PATH = "/api/v1/lichdats";
+    public static final String BOOKING_DETAIL_PATH = "/api/v1/lichdats/*";
+    public static final String BOOKING_CHECK_IN_PATH = "/api/v1/lichdats/*/check-in";
+    public static final String BOOKING_SERVICE_ITEMS_PATH = "/api/v1/lichdats/*/service-items";
+    public static final String BOOKING_CHECK_OUT_PATH = "/api/v1/lichdats/*/check-out";
+    public static final String BOOKING_PROMOTION_PATH = "/api/v1/lichdats/*/khuyenmai";
+    public static final String BOOKING_CANCEL_PATH = "/api/v1/lichdats/*/cancel";
 
-    // General read-only resource endpoints requiring ADMIN, MANAGER, CASHIER roles
+    // General read-only resource endpoints requiring ADMIN, QUAN_LY, THU_NGAN roles
     public static final String[] GENERAL_GET_ENDPOINTS = {
-            "/api/v1/courts",
+            "/api/v1/loaisans",
             "/api/v1/service-items",
-            "/api/v1/promotions/available",
-            "/api/v1/bookings/*",
+            "/api/v1/khuyenmais/available",
+            "/api/v1/lichdats/*",
             "/api/v1/schedules",
-            "/api/v1/customers",
-            "/api/v1/customers/**"
+            "/api/v1/khachhangs",
+            "/api/v1/khachhangs/**"
     };
 
-    // Reports endpoint requiring ADMIN, MANAGER roles
+    // Reports endpoint requiring ADMIN, QUAN_LY roles
     public static final String[] REPORT_ENDPOINTS = {
             "/api/v1/reports/daily-revenue",
             "/api/v1/reports/revenue-range"
     };
 
     // Admin endpoints
-    public static final String ADMIN_EMPLOYEES_PATH = "/api/v1/admin/employees/**";
+    public static final String ADMIN_EMPLOYEES_PATH = "/api/v1/admin/nhanviens/**";
     
-    public static final String[] ADMIN_AND_MANAGER_PATHS = {
-            "/api/v1/admin/courts/**",
+    public static final String[] ADMIN_AND_QUAN_LY_PATHS = {
+            "/api/v1/admin/loaisans/**",
             "/api/v1/admin/service-items/**",
-            "/api/v1/admin/promotions/**",
+            "/api/v1/admin/khuyenmais/**",
             "/api/v1/admin/price-rules/**"
     };
 }
+
+

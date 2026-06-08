@@ -25,7 +25,7 @@ import java.util.UUID;
 class IdempotencyFilter extends OncePerRequestFilter {
 
     private static final String HEADER = "Idempotency-Key";
-    private static final String COMPLETED = "COMPLETED";
+    private static final String HOAN_THANH = "HOAN_THANH";
     private static final String PROCESSING = "PROCESSING";
 
     private final NamedParameterJdbcTemplate jdbcTemplate;
@@ -74,8 +74,8 @@ class IdempotencyFilter extends OncePerRequestFilter {
             return false;
         }
         final String path = request.getRequestURI();
-        return path.equals("/api/v1/bookings")
-                || path.matches("/api/v1/bookings/[^/]+/(check-in|service-items|check-out|promotion|cancel)");
+        return path.equals("/api/v1/lichdats")
+                || path.matches("/api/v1/lichdats/[^/]+/(check-in|service-items|check-out|khuyenmai|cancel)");
     }
 
     private String requestHash(final CachedBodyHttpServletRequest request) {
@@ -133,7 +133,7 @@ class IdempotencyFilter extends OncePerRequestFilter {
                 """, Map.of(
                 "body", new String(body, StandardCharsets.UTF_8),
                 "statusCode", statusCode,
-                "status", COMPLETED,
+                "status", HOAN_THANH,
                 "key", key
         ));
     }
@@ -144,7 +144,7 @@ class IdempotencyFilter extends OncePerRequestFilter {
                 writeConflict(response, "Idempotency key was used with a different request");
                 return;
             }
-            if (!COMPLETED.equals(stored.status())) {
+            if (!HOAN_THANH.equals(stored.status())) {
                 writeConflict(response, "Idempotency key is being processed");
                 return;
             }
@@ -170,3 +170,5 @@ class IdempotencyFilter extends OncePerRequestFilter {
     private record StoredResponse(String requestHash, String responseBody, int statusCode, String status) {
     }
 }
+
+

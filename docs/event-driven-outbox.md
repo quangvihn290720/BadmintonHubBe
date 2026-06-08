@@ -1,6 +1,6 @@
-# Event-Driven Outbox
+﻿# Event-Driven Outbox
 
-BadmintonHub uses a transactional outbox for booking events.
+BadmintonHub uses a transactional outbox for lichdat events.
 
 ## Outbox Table
 
@@ -16,11 +16,12 @@ Publishing directly to Kafka inside a database transaction can leave the system 
 
 ## Event Examples
 
-- Booking created
-- Booking checked in
+- LichDat created
+- LichDat checked in
 - Service item added
-- Promotion applied
-- Booking checked out
-- Booking cancelled with optional refund
+- KhuyenMai applied
+- LichDat checked out
+- LichDat cancelled with optional refund
 
-The event topic is configured as `badmintonhub.booking.events`.
+The event topic is configured as `badmintonhub.lichdat.events`.
+

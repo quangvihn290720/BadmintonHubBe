@@ -1,7 +1,7 @@
 package com.badmintonhub.adapter.security.config;
 
 import com.badmintonhub.adapter.in.web.shared.ApiResponse;
-import com.badmintonhub.domain.employee.Role;
+import com.badmintonhub.domain.nhanvien.VaiTro;
 import com.badmintonhub.domain.shared.ErrorCode;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.context.annotation.Bean;
@@ -30,9 +30,9 @@ import java.util.List;
 @Configuration
 class SecurityConfig {
 
-    private static final String ROLE_ADMIN = Role.ADMIN.name();
-    private static final String ROLE_MANAGER = Role.MANAGER.name();
-    private static final String ROLE_CASHIER = Role.CASHIER.name();
+    private static final String ROLE_ADMIN = VaiTro.ADMIN.name();
+    private static final String ROLE_QUAN_LY = VaiTro.QUAN_LY.name();
+    private static final String ROLE_THU_NGAN = VaiTro.THU_NGAN.name();
 
     private final Environment environment;
 
@@ -50,25 +50,25 @@ class SecurityConfig {
                         .requestMatchers(devOnlyPaths()).permitAll()
                         .requestMatchers(SecurityConstants.PUBLIC_ENDPOINTS).permitAll()
                         .requestMatchers(HttpMethod.POST, SecurityConstants.BOOKINGS_PATH)
-                        .hasAnyRole(ROLE_ADMIN, ROLE_MANAGER, ROLE_CASHIER)
+                        .hasAnyRole(ROLE_ADMIN, ROLE_QUAN_LY, ROLE_THU_NGAN)
                         .requestMatchers(HttpMethod.POST, SecurityConstants.BOOKING_CHECK_IN_PATH)
-                        .hasAnyRole(ROLE_ADMIN, ROLE_MANAGER, ROLE_CASHIER)
+                        .hasAnyRole(ROLE_ADMIN, ROLE_QUAN_LY, ROLE_THU_NGAN)
                         .requestMatchers(HttpMethod.POST, SecurityConstants.BOOKING_SERVICE_ITEMS_PATH)
-                        .hasAnyRole(ROLE_ADMIN, ROLE_MANAGER, ROLE_CASHIER)
+                        .hasAnyRole(ROLE_ADMIN, ROLE_QUAN_LY, ROLE_THU_NGAN)
                         .requestMatchers(HttpMethod.POST, SecurityConstants.BOOKING_CHECK_OUT_PATH)
-                        .hasAnyRole(ROLE_ADMIN, ROLE_MANAGER, ROLE_CASHIER)
+                        .hasAnyRole(ROLE_ADMIN, ROLE_QUAN_LY, ROLE_THU_NGAN)
                         .requestMatchers(HttpMethod.POST, SecurityConstants.BOOKING_PROMOTION_PATH)
-                        .hasAnyRole(ROLE_ADMIN, ROLE_MANAGER, ROLE_CASHIER)
+                        .hasAnyRole(ROLE_ADMIN, ROLE_QUAN_LY, ROLE_THU_NGAN)
                         .requestMatchers(HttpMethod.POST, SecurityConstants.BOOKING_CANCEL_PATH)
-                        .hasAnyRole(ROLE_ADMIN, ROLE_MANAGER, ROLE_CASHIER)
+                        .hasAnyRole(ROLE_ADMIN, ROLE_QUAN_LY, ROLE_THU_NGAN)
                         .requestMatchers(HttpMethod.GET, SecurityConstants.GENERAL_GET_ENDPOINTS)
-                        .hasAnyRole(ROLE_ADMIN, ROLE_MANAGER, ROLE_CASHIER)
+                        .hasAnyRole(ROLE_ADMIN, ROLE_QUAN_LY, ROLE_THU_NGAN)
                         .requestMatchers(HttpMethod.GET, SecurityConstants.REPORT_ENDPOINTS)
-                        .hasAnyRole(ROLE_ADMIN, ROLE_MANAGER)
+                        .hasAnyRole(ROLE_ADMIN, ROLE_QUAN_LY)
                         .requestMatchers(SecurityConstants.ADMIN_EMPLOYEES_PATH)
                         .hasRole(ROLE_ADMIN)
-                        .requestMatchers(SecurityConstants.ADMIN_AND_MANAGER_PATHS)
-                        .hasAnyRole(ROLE_ADMIN, ROLE_MANAGER)
+                        .requestMatchers(SecurityConstants.ADMIN_AND_QUAN_LY_PATHS)
+                        .hasAnyRole(ROLE_ADMIN, ROLE_QUAN_LY)
                         .anyRequest().authenticated()
                 )
                 .exceptionHandling(exceptions -> exceptions
@@ -143,3 +143,5 @@ class SecurityConfig {
         return value.replace("\\", "\\\\").replace("\"", "\\\"");
     }
 }
+
+

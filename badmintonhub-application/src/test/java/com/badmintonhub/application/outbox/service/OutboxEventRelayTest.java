@@ -57,10 +57,11 @@ class OutboxEventRelayTest {
                 UUID.randomUUID(),
                 "BOOKING",
                 UUID.randomUUID(),
-                "BookingCreated",
-                "{\"bookingId\":\"1\"}",
+                "LichDatCreated",
+                "{\"lichdatId\":\"1\"}",
                 "PENDING",
                 LocalDateTime.now()
         );
     }
 }
+

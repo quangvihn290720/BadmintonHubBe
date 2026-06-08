@@ -2,10 +2,10 @@ package com.badmintonhub.adapter.in.web.admin;
 
 import com.badmintonhub.adapter.in.web.shared.ApiResponse;
 import com.badmintonhub.application.admin.port.in.AdminManagementUseCase;
-import com.badmintonhub.application.admin.result.AdminCourtResult;
-import com.badmintonhub.application.admin.result.AdminEmployeeResult;
-import com.badmintonhub.application.admin.result.AdminPromotionResult;
-import com.badmintonhub.application.admin.result.AdminServiceItemResult;
+import com.badmintonhub.application.admin.result.AdminLoaiSanResult;
+import com.badmintonhub.application.admin.result.AdminNhanVienResult;
+import com.badmintonhub.application.admin.result.AdminKhuyenMaiResult;
+import com.badmintonhub.application.admin.result.AdminDichVuResult;
 import com.badmintonhub.domain.shared.BusinessException;
 import com.badmintonhub.domain.shared.ErrorCode;
 import jakarta.validation.Valid;
@@ -36,153 +36,155 @@ public class AdminManagementController {
         this.useCase = useCase;
     }
 
-    @PostMapping("/courts")
-    public ApiResponse<AdminCourtResult> createCourt(@Valid @RequestBody final CourtRequest request,
+    @PostMapping("/loaisans")
+    public ApiResponse<AdminLoaiSanResult> createLoaiSan(@Valid @RequestBody final LoaiSanRequest request,
                                                      final Principal principal) {
-        return ApiResponse.success(useCase.createCourt(actorId(principal), request.code(),
+        return ApiResponse.success(useCase.createLoaiSan(actorId(principal), request.code(),
                 request.basePricePerHour(), request.locationNote(), request.status()));
     }
 
-    @PutMapping("/courts/{courtId}")
-    public ApiResponse<AdminCourtResult> updateCourt(@PathVariable final UUID courtId,
-                                                     @Valid @RequestBody final CourtRequest request,
+    @PutMapping("/loaisans/{loaisanId}")
+    public ApiResponse<AdminLoaiSanResult> updateLoaiSan(@PathVariable final UUID loaisanId,
+                                                     @Valid @RequestBody final LoaiSanRequest request,
                                                      final Principal principal) {
-        return ApiResponse.success(useCase.updateCourt(actorId(principal), courtId, request.code(),
+        return ApiResponse.success(useCase.updateLoaiSan(actorId(principal), loaisanId, request.code(),
                 request.basePricePerHour(), request.locationNote(), request.status()));
     }
 
-    @PatchMapping("/courts/{courtId}/status")
-    public ApiResponse<AdminCourtResult> updateCourtStatus(@PathVariable final UUID courtId,
+    @PatchMapping("/loaisans/{loaisanId}/status")
+    public ApiResponse<AdminLoaiSanResult> updateTrangThaiVanHanh(@PathVariable final UUID loaisanId,
                                                            @Valid @RequestBody final StatusRequest request,
                                                            final Principal principal) {
-        return ApiResponse.success(useCase.updateCourtStatus(actorId(principal), courtId, request.status()));
+        return ApiResponse.success(useCase.updateTrangThaiVanHanh(actorId(principal), loaisanId, request.status()));
     }
 
-    @GetMapping("/courts")
-    public ApiResponse<List<AdminCourtResult>> listCourts() {
-        return ApiResponse.success(useCase.listCourts());
+    @GetMapping("/loaisans")
+    public ApiResponse<List<AdminLoaiSanResult>> listLoaiSans() {
+        return ApiResponse.success(useCase.listLoaiSans());
     }
 
     @PostMapping("/service-items")
-    public ApiResponse<AdminServiceItemResult> createServiceItem(
-            @Valid @RequestBody final ServiceItemRequest request, final Principal principal) {
-        return ApiResponse.success(useCase.createServiceItem(actorId(principal), request.name(), request.type(),
+    public ApiResponse<AdminDichVuResult> createDichVu(
+            @Valid @RequestBody final DichVuRequest request, final Principal principal) {
+        return ApiResponse.success(useCase.createDichVu(actorId(principal), request.name(), request.type(),
                 request.price(), request.stockQuantity(), request.status()));
     }
 
-    @PutMapping("/service-items/{serviceItemId}")
-    public ApiResponse<AdminServiceItemResult> updateServiceItem(@PathVariable final UUID serviceItemId,
-                                                                 @Valid @RequestBody final ServiceItemRequest request,
+    @PutMapping("/service-items/{dichVuId}")
+    public ApiResponse<AdminDichVuResult> updateDichVu(@PathVariable final UUID dichVuId,
+                                                                 @Valid @RequestBody final DichVuRequest request,
                                                                  final Principal principal) {
-        return ApiResponse.success(useCase.updateServiceItem(actorId(principal), serviceItemId, request.name(),
+        return ApiResponse.success(useCase.updateDichVu(actorId(principal), dichVuId, request.name(),
                 request.type(), request.price(), request.stockQuantity(), request.status()));
     }
 
-    @PatchMapping("/service-items/{serviceItemId}/stock")
-    public ApiResponse<AdminServiceItemResult> adjustServiceItemStock(@PathVariable final UUID serviceItemId,
+    @PatchMapping("/service-items/{dichVuId}/stock")
+    public ApiResponse<AdminDichVuResult> adjustDichVuStock(@PathVariable final UUID dichVuId,
                                                                       @Valid @RequestBody final StockAdjustmentRequest request,
                                                                       final Principal principal) {
-        return ApiResponse.success(useCase.adjustServiceItemStock(actorId(principal), serviceItemId,
+        return ApiResponse.success(useCase.adjustDichVuStock(actorId(principal), dichVuId,
                 request.adjustment(), request.reason()));
     }
 
-    @PatchMapping("/service-items/{serviceItemId}/status")
-    public ApiResponse<AdminServiceItemResult> updateServiceItemStatus(@PathVariable final UUID serviceItemId,
+    @PatchMapping("/service-items/{dichVuId}/status")
+    public ApiResponse<AdminDichVuResult> updateTrangThaiDichVu(@PathVariable final UUID dichVuId,
                                                                        @Valid @RequestBody final StatusRequest request,
                                                                        final Principal principal) {
-        return ApiResponse.success(useCase.updateServiceItemStatus(actorId(principal), serviceItemId,
+        return ApiResponse.success(useCase.updateTrangThaiDichVu(actorId(principal), dichVuId,
                 request.status()));
     }
 
     @GetMapping("/service-items")
-    public ApiResponse<List<AdminServiceItemResult>> listServiceItems() {
-        return ApiResponse.success(useCase.listServiceItems());
+    public ApiResponse<List<AdminDichVuResult>> listDichVus() {
+        return ApiResponse.success(useCase.listDichVus());
     }
 
-    @PostMapping("/promotions")
-    public ApiResponse<AdminPromotionResult> createPromotion(@Valid @RequestBody final PromotionRequest request,
+    @PostMapping("/khuyenmais")
+    public ApiResponse<AdminKhuyenMaiResult> createKhuyenMai(@Valid @RequestBody final KhuyenMaiRequest request,
                                                              final Principal principal) {
-        return ApiResponse.success(useCase.createPromotion(actorId(principal), request.code(),
-                request.discountType(), request.discountValue(), request.remainingQuantity(), request.expiredAt(),
+        return ApiResponse.success(useCase.createKhuyenMai(actorId(principal), request.code(),
+                request.loaiGiamGia(), request.discountValue(), request.remainingQuantity(), request.expiredAt(),
                 request.status()));
     }
 
-    @PutMapping("/promotions/{promotionId}")
-    public ApiResponse<AdminPromotionResult> updatePromotion(@PathVariable final UUID promotionId,
-                                                             @Valid @RequestBody final PromotionRequest request,
+    @PutMapping("/khuyenmais/{khuyenmaiId}")
+    public ApiResponse<AdminKhuyenMaiResult> updateKhuyenMai(@PathVariable final UUID khuyenmaiId,
+                                                             @Valid @RequestBody final KhuyenMaiRequest request,
                                                              final Principal principal) {
-        return ApiResponse.success(useCase.updatePromotion(actorId(principal), promotionId, request.code(),
-                request.discountType(), request.discountValue(), request.remainingQuantity(), request.expiredAt(),
+        return ApiResponse.success(useCase.updateKhuyenMai(actorId(principal), khuyenmaiId, request.code(),
+                request.loaiGiamGia(), request.discountValue(), request.remainingQuantity(), request.expiredAt(),
                 request.status()));
     }
 
-    @PatchMapping("/promotions/{promotionId}/status")
-    public ApiResponse<AdminPromotionResult> updatePromotionStatus(@PathVariable final UUID promotionId,
+    @PatchMapping("/khuyenmais/{khuyenmaiId}/status")
+    public ApiResponse<AdminKhuyenMaiResult> updateTrangThaiKhuyenMai(@PathVariable final UUID khuyenmaiId,
                                                                    @Valid @RequestBody final StatusRequest request,
                                                                    final Principal principal) {
-        return ApiResponse.success(useCase.updatePromotionStatus(actorId(principal), promotionId, request.status()));
+        return ApiResponse.success(useCase.updateTrangThaiKhuyenMai(actorId(principal), khuyenmaiId, request.status()));
     }
 
-    @GetMapping("/promotions")
-    public ApiResponse<List<AdminPromotionResult>> listPromotions() {
-        return ApiResponse.success(useCase.listPromotions());
+    @GetMapping("/khuyenmais")
+    public ApiResponse<List<AdminKhuyenMaiResult>> listKhuyenMais() {
+        return ApiResponse.success(useCase.listKhuyenMais());
     }
 
-    @PostMapping("/employees")
-    public ApiResponse<AdminEmployeeResult> createEmployee(@Valid @RequestBody final EmployeeRequest request,
+    @PostMapping("/nhanviens")
+    public ApiResponse<AdminNhanVienResult> createNhanVien(@Valid @RequestBody final NhanVienRequest request,
                                                            final Principal principal) {
-        return ApiResponse.success(useCase.createEmployee(actorId(principal), request.fullName(), request.username(),
+        return ApiResponse.success(useCase.createNhanVien(actorId(principal), request.fullName(), request.username(),
                 request.password(), request.role(), request.status()));
     }
 
-    @PatchMapping("/employees/{employeeId}/status")
-    public ApiResponse<AdminEmployeeResult> updateEmployeeStatus(@PathVariable final UUID employeeId,
+    @PatchMapping("/nhanviens/{nhanvienId}/status")
+    public ApiResponse<AdminNhanVienResult> updateTrangThaiNhanVien(@PathVariable final UUID nhanvienId,
                                                                  @Valid @RequestBody final StatusRequest request,
                                                                  final Principal principal) {
-        return ApiResponse.success(useCase.updateEmployeeStatus(actorId(principal), employeeId, request.status()));
+        return ApiResponse.success(useCase.updateTrangThaiNhanVien(actorId(principal), nhanvienId, request.status()));
     }
 
-    @PatchMapping("/employees/{employeeId}/role")
-    public ApiResponse<AdminEmployeeResult> updateEmployeeRole(@PathVariable final UUID employeeId,
-                                                               @Valid @RequestBody final RoleRequest request,
+    @PatchMapping("/nhanviens/{nhanvienId}/role")
+    public ApiResponse<AdminNhanVienResult> updateNhanVienVaiTro(@PathVariable final UUID nhanvienId,
+                                                               @Valid @RequestBody final VaiTroRequest request,
                                                                final Principal principal) {
-        return ApiResponse.success(useCase.updateEmployeeRole(actorId(principal), employeeId, request.role()));
+        return ApiResponse.success(useCase.updateNhanVienVaiTro(actorId(principal), nhanvienId, request.role()));
     }
 
-    @GetMapping("/employees")
-    public ApiResponse<List<AdminEmployeeResult>> listEmployees() {
-        return ApiResponse.success(useCase.listEmployees());
+    @GetMapping("/nhanviens")
+    public ApiResponse<List<AdminNhanVienResult>> listNhanViens() {
+        return ApiResponse.success(useCase.listNhanViens());
     }
 
     private UUID actorId(final Principal principal) {
         if (principal == null || principal.getName() == null) {
-            throw new BusinessException(ErrorCode.UNAUTHORIZED, "Authenticated employee is required");
+            throw new BusinessException(ErrorCode.UNAUTHORIZED, "Authenticated nhanvien is required");
         }
         return UUID.fromString(principal.getName());
     }
 }
 
-record CourtRequest(@NotBlank String code, @NotNull BigDecimal basePricePerHour, String locationNote,
+record LoaiSanRequest(@NotBlank String code, @NotNull BigDecimal basePricePerHour, String locationNote,
                     @NotBlank String status) {
 }
 
-record ServiceItemRequest(@NotBlank String name, @NotBlank String type, @NotNull BigDecimal price,
+record DichVuRequest(@NotBlank String name, @NotBlank String type, @NotNull BigDecimal price,
                           int stockQuantity, @NotBlank String status) {
 }
 
-record PromotionRequest(@NotBlank String code, @NotBlank String discountType, @NotNull BigDecimal discountValue,
+record KhuyenMaiRequest(@NotBlank String code, @NotBlank String loaiGiamGia, @NotNull BigDecimal discountValue,
                         int remainingQuantity, @NotNull LocalDateTime expiredAt, @NotBlank String status) {
 }
 
-record EmployeeRequest(@NotBlank String fullName, @NotBlank String username, @NotBlank String password,
+record NhanVienRequest(@NotBlank String fullName, @NotBlank String username, @NotBlank String password,
                        @NotBlank String role, @NotBlank String status) {
 }
 
 record StatusRequest(@NotBlank String status) {
 }
 
-record RoleRequest(@NotBlank String role) {
+record VaiTroRequest(@NotBlank String role) {
 }
 
 record StockAdjustmentRequest(int adjustment, @NotBlank String reason) {
 }
+
+

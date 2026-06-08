@@ -1,17 +1,17 @@
-@baseUrl = http://localhost:8080
+﻿@baseUrl = http://localhost:8080
 @adminUsername = admin
 @cashierUsername = cashier
 @password = admin123
-@adminEmployeeId = 11111111-1111-1111-1111-111111111111
-@cashierEmployeeId = 11111111-1111-1111-1111-111111111113
-@courtId = 22222222-2222-2222-2222-222222222221
-@serviceItemId = 55555555-5555-5555-5555-555555555551
-@promotionCode = DEV10
-@bookingId = replace-after-create-booking
-@idempotencyKey = demo-booking-20260607-1800-a01
+@adminNhanVienId = 11111111-1111-1111-1111-111111111111
+@cashierNhanVienId = 11111111-1111-1111-1111-111111111113
+@loaisanId = 22222222-2222-2222-2222-222222222221
+@dichVuId = 55555555-5555-5555-5555-555555555551
+@khuyenmaiCode = DEV10
+@lichdatId = replace-after-create-lichdat
+@idempotencyKey = demo-lichdat-20260607-1800-a01
 @serviceIdempotencyKey = demo-service-20260607-water
 @checkoutIdempotencyKey = demo-checkout-20260607-a01
-@cancelBookingId = replace-after-create-cancel-booking
+@cancelLichDatId = replace-after-create-cancel-lichdat
 @cancelIdempotencyKey = demo-cancel-20260607-a02
 @demoDate = 2026-06-07
 @startTime = 2026-06-07T18:00:00
@@ -20,11 +20,11 @@
 @cancelEndTime = 2026-06-07T22:00:00
 
 # Seed IDs used by this demo:
-# adminEmployeeId: admin / admin123
-# cashierEmployeeId: cashier / admin123
-# courtId: A01
-# serviceItemId: Water
-# promotionCode: active DEV10 promotion
+# adminNhanVienId: admin / admin123
+# cashierNhanVienId: cashier / admin123
+# loaisanId: A01
+# dichVuId: Water
+# khuyenmaiCode: active DEV10 khuyenmai
 
 ### 1. Login as admin
 # @name adminLogin
@@ -50,143 +50,143 @@ Content-Type: application/json
 
 > {% client.global.set("cashierToken", response.body.data.accessToken); %}
 
-### 3. List courts
-GET {{baseUrl}}/api/v1/courts
+### 3. List loaisans
+GET {{baseUrl}}/api/v1/loaisans
 Authorization: Bearer {{adminToken}}
 
 ### 4. List service items
 GET {{baseUrl}}/api/v1/service-items
 Authorization: Bearer {{adminToken}}
 
-### 5. List available promotions
-GET {{baseUrl}}/api/v1/promotions/available
+### 5. List available khuyenmais
+GET {{baseUrl}}/api/v1/khuyenmais/available
 Authorization: Bearer {{adminToken}}
 
-### 6. Create booking with Idempotency-Key
-# @name createBooking
-POST {{baseUrl}}/api/v1/bookings
+### 6. Create lichdat with Idempotency-Key
+# @name createLichDat
+POST {{baseUrl}}/api/v1/lichdats
 Authorization: Bearer {{cashierToken}}
 Content-Type: application/json
 Idempotency-Key: {{idempotencyKey}}
 
 {
-  "employeeId": "{{cashierEmployeeId}}",
-  "courtId": "{{courtId}}",
+  "nhanvienId": "{{cashierNhanVienId}}",
+  "loaisanId": "{{loaisanId}}",
   "startTime": "{{startTime}}",
   "endTime": "{{endTime}}",
   "depositAmount": 50000,
-  "depositPaymentMethod": "CASH",
+  "depositPhuongThuc": "TIEN_MAT",
   "depositTransactionCode": "DEP-DEMO-001"
 }
 
-> {% client.global.set("bookingId", response.body.data.bookingId); %}
+> {% client.global.set("lichdatId", response.body.data.lichdatId); %}
 
-### 7. Repeat create booking with same Idempotency-Key
-POST {{baseUrl}}/api/v1/bookings
+### 7. Repeat create lichdat with same Idempotency-Key
+POST {{baseUrl}}/api/v1/lichdats
 Authorization: Bearer {{cashierToken}}
 Content-Type: application/json
 Idempotency-Key: {{idempotencyKey}}
 
 {
-  "employeeId": "{{cashierEmployeeId}}",
-  "courtId": "{{courtId}}",
+  "nhanvienId": "{{cashierNhanVienId}}",
+  "loaisanId": "{{loaisanId}}",
   "startTime": "{{startTime}}",
   "endTime": "{{endTime}}",
   "depositAmount": 50000,
-  "depositPaymentMethod": "CASH",
+  "depositPhuongThuc": "TIEN_MAT",
   "depositTransactionCode": "DEP-DEMO-001"
 }
 
-### 8. Apply promotion
-POST {{baseUrl}}/api/v1/bookings/{{bookingId}}/promotion
+### 8. Apply khuyenmai
+POST {{baseUrl}}/api/v1/lichdats/{{lichdatId}}/khuyenmai
 Authorization: Bearer {{cashierToken}}
 Content-Type: application/json
 
 {
-  "promotionCode": "{{promotionCode}}"
+  "khuyenmaiCode": "{{khuyenmaiCode}}"
 }
 
-### 9. Check in booking
-POST {{baseUrl}}/api/v1/bookings/{{bookingId}}/check-in
+### 9. Check in lichdat
+POST {{baseUrl}}/api/v1/lichdats/{{lichdatId}}/check-in
 Authorization: Bearer {{cashierToken}}
 
 ### 10. Add service item with Idempotency-Key
-POST {{baseUrl}}/api/v1/bookings/{{bookingId}}/service-items
+POST {{baseUrl}}/api/v1/lichdats/{{lichdatId}}/service-items
 Authorization: Bearer {{cashierToken}}
 Content-Type: application/json
 Idempotency-Key: {{serviceIdempotencyKey}}
 
 {
-  "serviceItemId": "{{serviceItemId}}",
+  "dichVuId": "{{dichVuId}}",
   "quantity": 2,
   "note": "Demo water order"
 }
 
 ### 10b. Repeat service item request with same Idempotency-Key
-POST {{baseUrl}}/api/v1/bookings/{{bookingId}}/service-items
+POST {{baseUrl}}/api/v1/lichdats/{{lichdatId}}/service-items
 Authorization: Bearer {{cashierToken}}
 Content-Type: application/json
 Idempotency-Key: {{serviceIdempotencyKey}}
 
 {
-  "serviceItemId": "{{serviceItemId}}",
+  "dichVuId": "{{dichVuId}}",
   "quantity": 2,
   "note": "Demo water order"
 }
 
 ### 11. Check out with Idempotency-Key
-POST {{baseUrl}}/api/v1/bookings/{{bookingId}}/check-out
+POST {{baseUrl}}/api/v1/lichdats/{{lichdatId}}/check-out
 Authorization: Bearer {{cashierToken}}
 Content-Type: application/json
 Idempotency-Key: {{checkoutIdempotencyKey}}
 
 {
   "actualEndTime": "2026-06-07T20:00:00",
-  "paymentMethod": "CASH",
+  "thanhtoanMethod": "TIEN_MAT",
   "transactionCode": "FINAL-DEMO-001"
 }
 
 ### 11b. Repeat checkout with same Idempotency-Key
-POST {{baseUrl}}/api/v1/bookings/{{bookingId}}/check-out
+POST {{baseUrl}}/api/v1/lichdats/{{lichdatId}}/check-out
 Authorization: Bearer {{cashierToken}}
 Content-Type: application/json
 Idempotency-Key: {{checkoutIdempotencyKey}}
 
 {
   "actualEndTime": "2026-06-07T20:00:00",
-  "paymentMethod": "CASH",
+  "thanhtoanMethod": "TIEN_MAT",
   "transactionCode": "FINAL-DEMO-001"
 }
 
-### 12. Cancel booking with refund
-# @name createCancelBooking
-POST {{baseUrl}}/api/v1/bookings
+### 12. Cancel lichdat with refund
+# @name createCancelLichDat
+POST {{baseUrl}}/api/v1/lichdats
 Authorization: Bearer {{cashierToken}}
 Content-Type: application/json
-Idempotency-Key: demo-cancel-booking-20260607-a02
+Idempotency-Key: demo-cancel-lichdat-20260607-a02
 
 {
-  "employeeId": "{{cashierEmployeeId}}",
-  "courtId": "22222222-2222-2222-2222-222222222222",
+  "nhanvienId": "{{cashierNhanVienId}}",
+  "loaisanId": "22222222-2222-2222-2222-222222222222",
   "startTime": "{{cancelStartTime}}",
   "endTime": "{{cancelEndTime}}",
   "depositAmount": 50000,
-  "depositPaymentMethod": "CASH",
+  "depositPhuongThuc": "TIEN_MAT",
   "depositTransactionCode": "DEP-CANCEL-DEMO-001"
 }
 
-> {% client.global.set("cancelBookingId", response.body.data.bookingId); %}
+> {% client.global.set("cancelLichDatId", response.body.data.lichdatId); %}
 
-### 12b. Cancel booking with refund
-POST {{baseUrl}}/api/v1/bookings/{{cancelBookingId}}/cancel
+### 12b. Cancel lichdat with refund
+POST {{baseUrl}}/api/v1/lichdats/{{cancelLichDatId}}/cancel
 Authorization: Bearer {{cashierToken}}
 Content-Type: application/json
 Idempotency-Key: {{cancelIdempotencyKey}}
 
 {
-  "reason": "Customer requested cancellation",
+  "reason": "KhachHang requested cancellation",
   "refundAmount": 50000,
-  "refundPaymentMethod": "CASH",
+  "refundPhuongThuc": "TIEN_MAT",
   "transactionCode": "RF-DEMO-001"
 }
 
@@ -202,24 +202,24 @@ Authorization: Bearer {{cashierToken}}
 GET {{baseUrl}}/api/v1/schedules?date={{demoDate}}
 Authorization: Bearer {{adminToken}}
 
-### 15a. Admin CRUD: list admin courts
-GET {{baseUrl}}/api/v1/admin/courts
+### 15a. Admin CRUD: list admin loaisans
+GET {{baseUrl}}/api/v1/admin/loaisans
 Authorization: Bearer {{adminToken}}
 
 ### 15a-2. Cashier cannot access admin endpoints
-GET {{baseUrl}}/api/v1/admin/courts
+GET {{baseUrl}}/api/v1/admin/loaisans
 Authorization: Bearer {{cashierToken}}
 
-### 15b. Admin CRUD: create court
-POST {{baseUrl}}/api/v1/admin/courts
+### 15b. Admin CRUD: create loaisan
+POST {{baseUrl}}/api/v1/admin/loaisans
 Authorization: Bearer {{adminToken}}
 Content-Type: application/json
 
 {
   "code": "DEMO-01",
   "basePricePerHour": 120000,
-  "locationNote": "Demo court",
-  "status": "AVAILABLE"
+  "locationNote": "Demo loaisan",
+  "status": "SAN_SONG"
 }
 
 ### 15c. Admin CRUD: create service item
@@ -229,28 +229,28 @@ Content-Type: application/json
 
 {
   "name": "Demo Shuttlecock",
-  "type": "SHUTTLECOCK",
+  "type": "BAN_CAU",
   "price": 25000,
   "stockQuantity": 30,
   "status": "ACTIVE"
 }
 
-### 15d. Admin CRUD: create promotion
-POST {{baseUrl}}/api/v1/admin/promotions
+### 15d. Admin CRUD: create khuyenmai
+POST {{baseUrl}}/api/v1/admin/khuyenmais
 Authorization: Bearer {{adminToken}}
 Content-Type: application/json
 
 {
   "code": "DEMO20",
-  "discountType": "PERCENTAGE",
+  "loaiGiamGia": "PERCENT",
   "discountValue": 20,
   "remainingQuantity": 10,
   "expiredAt": "2026-07-01T00:00:00",
   "status": "ACTIVE"
 }
 
-### 15e. Admin CRUD: create employee
-POST {{baseUrl}}/api/v1/admin/employees
+### 15e. Admin CRUD: create nhanvien
+POST {{baseUrl}}/api/v1/admin/nhanviens
 Authorization: Bearer {{adminToken}}
 Content-Type: application/json
 
@@ -258,6 +258,8 @@ Content-Type: application/json
   "fullName": "Demo Cashier Two",
   "username": "cashier2",
   "password": "admin123",
-  "role": "CASHIER",
+  "role": "THU_NGAN",
   "status": "ACTIVE"
 }
+
+

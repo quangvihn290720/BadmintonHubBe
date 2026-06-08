@@ -8,9 +8,10 @@ import java.util.Optional;
 import java.util.UUID;
 
 public interface FrontendQueryRepository {
-    List<CourtSummaryResult> listCourts();
-    List<ServiceItemSummaryResult> listServiceItems();
-    List<PromotionSummaryResult> listAvailablePromotions();
-    Optional<BookingDetailResult> findBookingDetail(UUID bookingId);
-    List<ScheduleBookingResult> schedule(LocalDate date);
+    List<LoaiSanSummaryResult> listLoaiSans();
+    List<DichVuSummaryResult> listDichVus();
+    List<KhuyenMaiSummaryResult> listAvailableKhuyenMais();
+    Optional<LichDatDetailResult> findLichDatDetail(UUID lichdatId);
+    List<ScheduleLichDatResult> schedule(LocalDate date);
 }
+

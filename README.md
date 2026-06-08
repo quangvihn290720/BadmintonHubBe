@@ -1,12 +1,12 @@
-# BadmintonHub Backend
+﻿# BadmintonHub Backend
 
-BadmintonHub is a Spring Boot backend for badminton court booking, payment, promotion, service-item, report, audit, and outbox workflows. It is built as a Clean Architecture modular monolith for a university/course demo, with production-style deployment and operational basics.
+BadmintonHub is a Spring Boot backend for badminton loaisan lichdat, thanhtoan, khuyenmai, service-item, report, audit, and outbox workflows. It is built as a Clean Architecture modular monolith for a university/course demo, with production-style deployment and operational basics.
 
 ## Tech Stack
 
 - Java 25, Spring Boot 4, Maven multi-module
 - PostgreSQL with Flyway migrations
-- Redis for short-lived booking slot locks
+- Redis for short-lived lichdat slot locks
 - Kafka with transactional outbox relay
 - JWT resource server security and BCrypt password hashing
 - OpenAPI/Swagger for dev profile
@@ -98,7 +98,7 @@ Render free limitations:
 
 - Service may sleep when idle, so first request can be slow.
 - Local filesystem is ephemeral.
-- `prod-free` runs without Redis/Kafka. Booking overlap safety still relies on PostgreSQL constraints. Outbox rows persist, but are not relayed until Kafka is enabled.
+- `prod-free` runs without Redis/Kafka. LichDat overlap safety still relies on PostgreSQL constraints. Outbox rows persist, but are not relayed until Kafka is enabled.
 - This is suitable for a course/demo deployment, not production operations.
 
 ## Environment Variables
@@ -126,16 +126,16 @@ See `.env.example` for demo values.
 The `dev` profile seeds:
 
 - `admin` / `admin123` with role `ADMIN`
-- `manager` / `admin123` with role `MANAGER`
-- `cashier` / `admin123` with role `CASHIER`
+- `manager` / `admin123` with role `QUAN_LY`
+- `cashier` / `admin123` with role `THU_NGAN`
 
-It also seeds courts, service items, and promotions, including active promotion code `DEV10`.
+It also seeds loaisans, service items, and khuyenmais, including active khuyenmai code `DEV10`.
 
 Seed resources used by the HTTP demo:
 
-- Courts: `COURT-01` through `COURT-10`, including one `MAINTENANCE` and one `INACTIVE` demo court
+- LoaiSans: `COURT-01` through `COURT-10`, including one `BAO_TRI_LUOI` and one `INACTIVE` demo loaisan
 - Service items: water, sports drink, racket rental, shuttlecock tube, string repair
-- Promotions: `DEV10` active, `EXPIRED10` expired, `INACTIVE10` inactive
+- KhuyenMais: `DEV10` active, `EXPIRED10` expired, `INACTIVE10` inactive
 
 ## API Demo
 
@@ -143,7 +143,7 @@ Use the IntelliJ HTTP Client collection:
 
 `http/badmintonhub-demo.http`
 
-It covers login, read endpoints, booking creation with idempotency replay, promotion, check-in, service item, checkout, cancellation, daily report, schedule, and admin CRUD examples.
+It covers login, read endpoints, lichdat creation with idempotency replay, khuyenmai, check-in, service item, checkout, cancellation, daily report, schedule, and admin CRUD examples.
 
 Frontend requests should pass JWT and idempotency headers like this:
 
@@ -173,21 +173,21 @@ Security and validation errors use the same `ApiResponse` shape as successful co
 ## Key Endpoints
 
 - `POST /api/v1/auth/login`
-- `GET /api/v1/courts`
+- `GET /api/v1/loaisans`
 - `GET /api/v1/service-items`
-- `GET /api/v1/promotions/available`
-- `POST /api/v1/bookings`
-- `POST /api/v1/bookings/{bookingId}/promotion`
-- `POST /api/v1/bookings/{bookingId}/check-in`
-- `POST /api/v1/bookings/{bookingId}/service-items`
-- `POST /api/v1/bookings/{bookingId}/check-out`
-- `POST /api/v1/bookings/{bookingId}/cancel`
+- `GET /api/v1/khuyenmais/available`
+- `POST /api/v1/lichdats`
+- `POST /api/v1/lichdats/{lichdatId}/khuyenmai`
+- `POST /api/v1/lichdats/{lichdatId}/check-in`
+- `POST /api/v1/lichdats/{lichdatId}/service-items`
+- `POST /api/v1/lichdats/{lichdatId}/check-out`
+- `POST /api/v1/lichdats/{lichdatId}/cancel`
 - `GET /api/v1/reports/daily-revenue?date=YYYY-MM-DD`
 - `GET /api/v1/schedules?date=YYYY-MM-DD`
-- `GET /api/v1/admin/courts`
+- `GET /api/v1/admin/loaisans`
 - `GET /api/v1/admin/service-items`
-- `GET /api/v1/admin/promotions`
-- `GET /api/v1/admin/employees`
+- `GET /api/v1/admin/khuyenmais`
+- `GET /api/v1/admin/nhanviens`
 
 ## Documentation
 
@@ -206,16 +206,16 @@ Security and validation errors use the same `ApiResponse` shape as successful co
 3. Health endpoint returns 200.
 4. Swagger opens.
 5. Login returns JWT.
-6. Create booking works.
-7. Replaying the same `Idempotency-Key` does not duplicate booking.
-8. Apply promotion decreases quantity once.
-9. Check-in changes status to `PLAYING`.
+6. Create lichdat works.
+7. Replaying the same `Idempotency-Key` does not duplicate lichdat.
+8. Apply khuyenmai decreases quantity once.
+9. Check-in changes status to `DANG_CHOI`.
 10. Add service item decreases stock once.
-11. Check-out creates final payment.
+11. Check-out creates final thanhtoan.
 12. Daily report shows revenue.
 13. Kafka outbox rows become `PUBLISHED`.
 14. Audit rows exist.
-15. Cashier cannot access admin employee or report endpoints.
+15. Cashier cannot access admin nhanvien or report endpoints.
 
 ## Build
 
@@ -227,13 +227,15 @@ CI is defined in `.github/workflows/ci.yml` and runs existing tests plus a packa
 
 ## Known Limitations
 
-- No hard delete for courts, service items, promotions, or employees; use status changes.
+- No hard delete for loaisans, service items, khuyenmais, or nhanviens; use status changes.
 - Audit history is stored but not exposed through a dedicated read API.
-- Payment gateway behavior is simulated; there is no real bank, card, or MoMo integration.
+- ThanhToan gateway behavior is simulated; there is no real bank, card, or MoMo integration.
 - Kafka is used for outbox/event relay and demo integration, not as a full distributed microservices platform.
-- Pricing rules are still simplified for a course demo and may not cover every real venue pricing edge case.
+- Pricing rules are still simplified for a course demo and may not cover every real venue khunggio edge case.
 - No real email, SMS, or Zalo notification integration yet.
 - Authentication uses access tokens only; there is no production-grade refresh-token flow yet.
 - There is no real cloud deployment configuration yet, only local Docker/demo setup.
 - This is a modular monolith by design, not a distributed microservices system.
 - Docker defaults are demo-friendly. Set strong secrets and review profile exposure for production.
+
+

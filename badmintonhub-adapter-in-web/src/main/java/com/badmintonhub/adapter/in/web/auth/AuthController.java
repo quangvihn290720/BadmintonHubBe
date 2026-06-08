@@ -23,6 +23,7 @@ public class AuthController {
     @PostMapping("/login")
     public ApiResponse<LoginResponse> login(@Valid @RequestBody final LoginRequest request) {
         final LoginResult result = loginUseCase.login(new LoginCommand(request.username(), request.password()));
-        return ApiResponse.success(new LoginResponse(result.accessToken(), result.tokenType(), result.expiresIn(), result.employeeId(), result.username(), result.role()));
+        return ApiResponse.success(new LoginResponse(result.accessToken(), result.tokenType(), result.expiresIn(), result.nhanvienId(), result.username(), result.role()));
     }
 }
+

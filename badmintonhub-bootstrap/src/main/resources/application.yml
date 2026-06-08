@@ -1,4 +1,4 @@
-spring:
+﻿spring:
   application:
     name: badmintonhub
 
@@ -35,7 +35,7 @@ badmintonhub:
     enabled: ${REDIS_ENABLED:true}
   kafka:
     enabled: ${KAFKA_ENABLED:true}
-    booking-events-topic: badmintonhub.booking.events
+    lichdat-events-topic: badmintonhub.lichdat.events
   seed:
     enabled: ${BADMINTONHUB_SEED_ENABLED:false}
   outbox:
@@ -72,3 +72,4 @@ info:
 logging:
   pattern:
     console: "%d{yyyy-MM-dd'T'HH:mm:ss.SSSXXX} %-5level [%X{requestId:-no-request-id}] %logger{36} - %msg%n"
+

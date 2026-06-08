@@ -1,9 +1,9 @@
 package com.badmintonhub.application.admin.port.in;
 
-import com.badmintonhub.application.admin.result.AdminCourtResult;
-import com.badmintonhub.application.admin.result.AdminEmployeeResult;
-import com.badmintonhub.application.admin.result.AdminPromotionResult;
-import com.badmintonhub.application.admin.result.AdminServiceItemResult;
+import com.badmintonhub.application.admin.result.AdminLoaiSanResult;
+import com.badmintonhub.application.admin.result.AdminNhanVienResult;
+import com.badmintonhub.application.admin.result.AdminKhuyenMaiResult;
+import com.badmintonhub.application.admin.result.AdminDichVuResult;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -12,27 +12,29 @@ import java.util.UUID;
 
 public interface AdminManagementUseCase {
 
-    AdminCourtResult createCourt(UUID actorId, String code, BigDecimal basePricePerHour, String locationNote, String status);
-    AdminCourtResult updateCourt(UUID actorId, UUID courtId, String code, BigDecimal basePricePerHour, String locationNote, String status);
-    AdminCourtResult updateCourtStatus(UUID actorId, UUID courtId, String status);
-    List<AdminCourtResult> listCourts();
+    AdminLoaiSanResult createLoaiSan(UUID actorId, String code, BigDecimal basePricePerHour, String locationNote, String status);
+    AdminLoaiSanResult updateLoaiSan(UUID actorId, UUID loaisanId, String code, BigDecimal basePricePerHour, String locationNote, String status);
+    AdminLoaiSanResult updateTrangThaiVanHanh(UUID actorId, UUID loaisanId, String status);
+    List<AdminLoaiSanResult> listLoaiSans();
 
-    AdminServiceItemResult createServiceItem(UUID actorId, String name, String type, BigDecimal price, int stockQuantity, String status);
-    AdminServiceItemResult updateServiceItem(UUID actorId, UUID serviceItemId, String name, String type, BigDecimal price, int stockQuantity, String status);
-    AdminServiceItemResult adjustServiceItemStock(UUID actorId, UUID serviceItemId, int adjustment, String reason);
-    AdminServiceItemResult updateServiceItemStatus(UUID actorId, UUID serviceItemId, String status);
-    List<AdminServiceItemResult> listServiceItems();
+    AdminDichVuResult createDichVu(UUID actorId, String name, String type, BigDecimal price, int stockQuantity, String status);
+    AdminDichVuResult updateDichVu(UUID actorId, UUID dichVuId, String name, String type, BigDecimal price, int stockQuantity, String status);
+    AdminDichVuResult adjustDichVuStock(UUID actorId, UUID dichVuId, int adjustment, String reason);
+    AdminDichVuResult updateTrangThaiDichVu(UUID actorId, UUID dichVuId, String status);
+    List<AdminDichVuResult> listDichVus();
 
-    AdminPromotionResult createPromotion(UUID actorId, String code, String discountType, BigDecimal discountValue,
+    AdminKhuyenMaiResult createKhuyenMai(UUID actorId, String code, String loaiGiamGia, BigDecimal discountValue,
                                          int remainingQuantity, LocalDateTime expiredAt, String status);
-    AdminPromotionResult updatePromotion(UUID actorId, UUID promotionId, String code, String discountType,
+    AdminKhuyenMaiResult updateKhuyenMai(UUID actorId, UUID khuyenmaiId, String code, String loaiGiamGia,
                                          BigDecimal discountValue, int remainingQuantity, LocalDateTime expiredAt,
                                          String status);
-    AdminPromotionResult updatePromotionStatus(UUID actorId, UUID promotionId, String status);
-    List<AdminPromotionResult> listPromotions();
+    AdminKhuyenMaiResult updateTrangThaiKhuyenMai(UUID actorId, UUID khuyenmaiId, String status);
+    List<AdminKhuyenMaiResult> listKhuyenMais();
 
-    AdminEmployeeResult createEmployee(UUID actorId, String fullName, String username, String password, String role, String status);
-    AdminEmployeeResult updateEmployeeStatus(UUID actorId, UUID employeeId, String status);
-    AdminEmployeeResult updateEmployeeRole(UUID actorId, UUID employeeId, String role);
-    List<AdminEmployeeResult> listEmployees();
+    AdminNhanVienResult createNhanVien(UUID actorId, String fullName, String username, String password, String role, String status);
+    AdminNhanVienResult updateTrangThaiNhanVien(UUID actorId, UUID nhanvienId, String status);
+    AdminNhanVienResult updateNhanVienVaiTro(UUID actorId, UUID nhanvienId, String role);
+    List<AdminNhanVienResult> listNhanViens();
 }
+
+

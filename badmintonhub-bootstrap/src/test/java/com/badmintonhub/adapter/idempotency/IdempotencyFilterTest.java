@@ -34,7 +34,7 @@ class IdempotencyFilterTest {
 
         when(jdbcTemplate.query(anyString(), anyMap(), any(RowMapper.class))).thenAnswer(invocation -> {
             final RowMapper<?> mapper = invocation.getArgument(2);
-            return List.of(mapper.mapRow(resultSet(hashFor(request, "{}"), 200, "{\"success\":true}", "COMPLETED"), 0));
+            return List.of(mapper.mapRow(resultSet(hashFor(request, "{}"), 200, "{\"success\":true}", "HOAN_THANH"), 0));
         });
 
         filter.doFilterInternal(request, response, chain);
@@ -48,13 +48,13 @@ class IdempotencyFilterTest {
     void rejectsSameKeyWithDifferentRequestHash() throws Exception {
         final NamedParameterJdbcTemplate jdbcTemplate = mock(NamedParameterJdbcTemplate.class);
         final IdempotencyFilter filter = new IdempotencyFilter(jdbcTemplate);
-        final MockHttpServletRequest request = request("{\"courtId\":\"22222222-2222-2222-2222-222222222222\"}");
+        final MockHttpServletRequest request = request("{\"loaisanId\":\"22222222-2222-2222-2222-222222222222\"}");
         final MockHttpServletResponse response = new MockHttpServletResponse();
         final FilterChain chain = mock(FilterChain.class);
 
         when(jdbcTemplate.query(anyString(), anyMap(), any(RowMapper.class))).thenAnswer(invocation -> {
             final RowMapper<?> mapper = invocation.getArgument(2);
-            return List.of(mapper.mapRow(resultSet("different-hash", 200, "{\"success\":true}", "COMPLETED"), 0));
+            return List.of(mapper.mapRow(resultSet("different-hash", 200, "{\"success\":true}", "HOAN_THANH"), 0));
         });
 
         filter.doFilterInternal(request, response, chain);
@@ -65,7 +65,7 @@ class IdempotencyFilterTest {
     }
 
     private MockHttpServletRequest request(final String body) {
-        final MockHttpServletRequest request = new MockHttpServletRequest("POST", "/api/v1/bookings");
+        final MockHttpServletRequest request = new MockHttpServletRequest("POST", "/api/v1/lichdats");
         request.addHeader("Idempotency-Key", "same-key");
         request.setContent(body.getBytes(StandardCharsets.UTF_8));
         return request;
@@ -87,3 +87,5 @@ class IdempotencyFilterTest {
         return String.format("%064x", new BigInteger(1, digest.digest(input.getBytes(StandardCharsets.UTF_8))));
     }
 }
+
+

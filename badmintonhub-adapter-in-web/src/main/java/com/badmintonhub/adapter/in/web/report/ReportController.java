@@ -4,7 +4,7 @@ import com.badmintonhub.adapter.in.web.shared.ApiResponse;
 import com.badmintonhub.application.report.port.in.GetDailyRevenueReportUseCase;
 import com.badmintonhub.application.report.result.DailyRevenueReportResult;
 import com.badmintonhub.application.report.result.SignedAmount;
-import com.badmintonhub.domain.payment.PaymentMethod;
+import com.badmintonhub.domain.thanhtoan.PhuongThuc;
 import com.badmintonhub.domain.shared.Money;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -52,17 +52,17 @@ public class ReportController {
     private DailyRevenueReportResponse toResponse(final DailyRevenueReportResult result) {
         return new DailyRevenueReportResponse(
                 result.date(),
-                amount(result.totalCourtAmount()),
+                amount(result.totalLoaiSanAmount()),
                 amount(result.totalServiceAmount()),
                 amount(result.totalDepositAmount()),
-                amount(result.totalFinalPaymentAmount()),
+                amount(result.totalFinalThanhToanAmount()),
                 amount(result.totalRefundAmount()),
                 amount(result.totalDiscountAmount()),
                 amount(result.netRevenue()),
-                result.completedBookingCount(),
-                result.cancelledBookingCount(),
-                amount(result.serviceItemRevenue()),
-                breakdown(result.paymentBreakdownByMethod())
+                result.completedLichDatCount(),
+                result.cancelledLichDatCount(),
+                amount(result.dichVuRevenue()),
+                breakdown(result.thanhtoanBreakdownByMethod())
         );
     }
 
@@ -70,9 +70,11 @@ public class ReportController {
         return money.amount();
     }
 
-    private Map<String, BigDecimal> breakdown(final Map<PaymentMethod, SignedAmount> source) {
+    private Map<String, BigDecimal> breakdown(final Map<PhuongThuc, SignedAmount> source) {
         final Map<String, BigDecimal> response = new LinkedHashMap<>();
         source.forEach((method, amount) -> response.put(method.name(), amount.amount()));
         return response;
     }
 }
+
+

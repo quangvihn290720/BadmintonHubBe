@@ -3,7 +3,7 @@ package com.badmintonhub.adapter.out.persistence.report;
 import com.badmintonhub.application.report.port.out.RevenueReportRepository;
 import com.badmintonhub.application.report.result.DailyRevenueReportResult;
 import com.badmintonhub.application.report.result.SignedAmount;
-import com.badmintonhub.domain.payment.PaymentMethod;
+import com.badmintonhub.domain.thanhtoan.PhuongThuc;
 import com.badmintonhub.domain.shared.Money;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.jdbc.core.RowCallbackHandler;
@@ -27,63 +27,63 @@ class RevenueReportRepositoryAdapter implements RevenueReportRepository {
     @Override
     public DailyRevenueReportResult dailyRevenue(final LocalDate date) {
         final Map<String, Object> params = Map.of("date", Date.valueOf(date));
-        final Money totalDeposit = sumPayment(params, "DEPOSIT");
-        final Money totalFinal = sumPayment(params, "FINAL_PAYMENT");
-        final Money totalRefund = sumPayment(params, "REFUND");
-        final Money totalCourt = sumBooking(params, "court_amount", "COMPLETED");
-        final Money totalService = sumBooking(params, "service_amount", "COMPLETED");
-        final Money totalDiscount = sumBooking(params, "discount_amount", "COMPLETED");
-        final long completedCount = countBookings(params, "COMPLETED");
-        final long cancelledCount = countBookings(params, "CANCELLED");
-        final Map<PaymentMethod, SignedAmount> breakdown = paymentBreakdown(params);
-        return new DailyRevenueReportResult(date, totalCourt, totalService, totalDeposit, totalFinal,
+        final Money totalDeposit = sumThanhToan(params, "DAT_COC");
+        final Money totalFinal = sumThanhToan(params, "THANH_TOAN_CUOI_BUOI");
+        final Money totalRefund = sumThanhToan(params, "HOAN_TIEN");
+        final Money totalLoaiSan = sumLichDat(params, "loaisan_amount", "HOAN_THANH");
+        final Money totalService = sumLichDat(params, "service_amount", "HOAN_THANH");
+        final Money totalDiscount = sumLichDat(params, "discount_amount", "HOAN_THANH");
+        final long completedCount = countLichDats(params, "HOAN_THANH");
+        final long cancelledCount = countLichDats(params, "DA_HUY");
+        final Map<PhuongThuc, SignedAmount> breakdown = thanhtoanBreakdown(params);
+        return new DailyRevenueReportResult(date, totalLoaiSan, totalService, totalDeposit, totalFinal,
                 totalRefund, totalDiscount, totalDeposit.add(totalFinal).subtract(totalRefund),
                 completedCount, cancelledCount, totalService, breakdown);
     }
 
-    private Money sumPayment(final Map<String, Object> params, final String type) {
+    private Money sumThanhToan(final Map<String, Object> params, final String type) {
         final BigDecimal amount = jdbcTemplate.queryForObject("""
                 select coalesce(sum(amount), 0)
-                from payments
+                from thanhtoans
                 where status = 'SUCCESS'
-                  and payment_type = :type
+                  and thanhtoan_type = :type
                   and cast(paid_at as date) = :date
                 """, withType(params, type), BigDecimal.class);
         return Money.of(amount == null ? BigDecimal.ZERO : amount);
     }
 
-    private Money sumBooking(final Map<String, Object> params, final String column, final String status) {
+    private Money sumLichDat(final Map<String, Object> params, final String column, final String status) {
         final BigDecimal amount = jdbcTemplate.queryForObject("""
                 select coalesce(sum(%s), 0)
-                from bookings
+                from lichdats
                 where status = :status
                   and cast(updated_at as date) = :date
                 """.formatted(column), withStatus(params, status), BigDecimal.class);
         return Money.of(amount == null ? BigDecimal.ZERO : amount);
     }
 
-    private long countBookings(final Map<String, Object> params, final String status) {
+    private long countLichDats(final Map<String, Object> params, final String status) {
         final Long count = jdbcTemplate.queryForObject("""
                 select count(*)
-                from bookings
+                from lichdats
                 where status = :status
                   and cast(updated_at as date) = :date
                 """, withStatus(params, status), Long.class);
         return count == null ? 0 : count;
     }
 
-    private Map<PaymentMethod, SignedAmount> paymentBreakdown(final Map<String, Object> params) {
-        final Map<PaymentMethod, SignedAmount> result = new EnumMap<>(PaymentMethod.class);
+    private Map<PhuongThuc, SignedAmount> thanhtoanBreakdown(final Map<String, Object> params) {
+        final Map<PhuongThuc, SignedAmount> result = new EnumMap<>(PhuongThuc.class);
         jdbcTemplate.query("""
-                select payment_method, coalesce(sum(
-                    case when payment_type = 'REFUND' then -amount else amount end
+                select thanhtoan_method, coalesce(sum(
+                    case when thanhtoan_type = 'HOAN_TIEN' then -amount else amount end
                 ), 0) amount
-                from payments
+                from thanhtoans
                 where status = 'SUCCESS'
                   and cast(paid_at as date) = :date
-                group by payment_method
+                group by thanhtoan_method
                 """, params, (RowCallbackHandler) row -> result.put(
-                PaymentMethod.valueOf(row.getString("payment_method")),
+                PhuongThuc.valueOf(row.getString("thanhtoan_method")),
                 SignedAmount.of(row.getBigDecimal("amount"))));
         return result;
     }
@@ -100,3 +100,5 @@ class RevenueReportRepositoryAdapter implements RevenueReportRepository {
         return values;
     }
 }
+
+

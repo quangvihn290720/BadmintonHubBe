@@ -1,4 +1,4 @@
-# Technical Highlights
+﻿# Technical Highlights
 
 This project is a professional course-level backend. It is intentionally a modular monolith, not a small demo script and not an over-complicated distributed system.
 
@@ -8,37 +8,37 @@ The code is split into domain, application, adapter, and bootstrap modules. Doma
 
 ## Modular Monolith
 
-BadmintonHub deploys as one Spring Boot application. This keeps booking, payment, promotion, audit, and report workflows transactionally consistent while still preserving clear module boundaries. It avoids premature microservices complexity for a course project.
+BadmintonHub deploys as one Spring Boot application. This keeps lichdat, thanhtoan, khuyenmai, audit, and report workflows transactionally consistent while still preserving clear module boundaries. It avoids premature microservices complexity for a course project.
 
 ## PostgreSQL As Source Of Truth
 
 PostgreSQL stores the durable business state. Redis improves concurrency handling and Kafka provides event delivery, but PostgreSQL constraints and transactions are the final authority.
 
-## Booking Overlap Protection
+## LichDat Overlap Protection
 
-The database has an exclusion constraint that prevents active bookings for the same court from overlapping in time. This protects the system even when two requests arrive at nearly the same moment.
+The database has an exclusion constraint that prevents active lichdats for the same loaisan from overlapping in time. This protects the system even when two requests arrive at nearly the same moment.
 
 ## Redis Temporary Slot Lock
 
-Before persisting a booking, the app uses Redis to place a short-lived lock on the court/time slot. This reduces duplicate concurrent attempts and gives faster feedback, while PostgreSQL remains the final guard.
+Before persisting a lichdat, the app uses Redis to place a short-lived lock on the loaisan/time slot. This reduces duplicate concurrent attempts and gives faster feedback, while PostgreSQL remains the final guard.
 
 ## Atomic Stock Decrement
 
 Service item stock is reduced with an atomic persistence operation. The system does not allow stock to go below zero under concurrent service-item requests.
 
-## Atomic Promotion Decrement
+## Atomic KhuyenMai Decrement
 
-Promotion usage is decremented only when the promotion is active, not expired, and has remaining quantity. Concurrent requests cannot spend the same promotion quantity twice.
+KhuyenMai usage is decremented only when the khuyenmai is active, not expired, and has remaining quantity. Concurrent requests cannot spend the same khuyenmai quantity twice.
 
 ## Idempotency Keys
 
-Critical write endpoints support `Idempotency-Key`. If the frontend retries the same request, the backend returns the stored response instead of creating duplicate bookings, service items, checkouts, or cancellations.
+Critical write endpoints support `Idempotency-Key`. If the frontend retries the same request, the backend returns the stored response instead of creating duplicate lichdats, service items, checkouts, or cancellations.
 
 ## Kafka Outbox Pattern
 
-Booking events are first written to an outbox table in the same transaction as the booking change. A relay publishes those events to Kafka later. This avoids the classic problem where the database commit succeeds but Kafka publish fails, or the reverse.
+LichDat events are first written to an outbox table in the same transaction as the lichdat change. A relay publishes those events to Kafka later. This avoids the classic problem where the database commit succeeds but Kafka publish fails, or the reverse.
 
-## JWT And Role Authorization
+## JWT And VaiTro Authorization
 
 Login returns a JWT. Endpoints are protected by roles: admin, manager, and cashier. Swagger supports Bearer JWT authorization for manual demo calls.
 
@@ -48,7 +48,7 @@ Important admin and lifecycle actions are recorded in audit logs. This gives the
 
 ## Daily Revenue Report
 
-The report aggregates booking revenue, service revenue, deposits, final payments, refunds, discounts, booking counts, and payment-method breakdowns. It is useful for both presentation and real operational review.
+The report aggregates lichdat revenue, service revenue, deposits, final thanhtoans, refunds, discounts, lichdat counts, and thanhtoan-method breakdowns. It is useful for both presentation and real operational review.
 
 ## Dockerized Local Environment
 
@@ -57,3 +57,4 @@ Docker Compose starts PostgreSQL, Redis, Kafka, and optionally the app container
 ## Swagger/OpenAPI
 
 Swagger is enabled for the dev profile. It documents endpoints and lets the presenter authorize with a JWT and run API calls from the browser.
+
