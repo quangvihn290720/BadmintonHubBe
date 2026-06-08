@@ -112,13 +112,14 @@ public class LichDatController {
       @PathVariable final UUID lichdatId,
       @Valid @RequestBody final CheckOutLichDatRequest request,
       final Principal principal) {
-    final CheckOutLichDatResult result = checkOutLichDatUseCase.checkOut(
+        final CheckOutLichDatResult result = checkOutLichDatUseCase.checkOut(
         new CheckOutLichDatCommand(
             new LichDatId(lichdatId),
             currentNhanVienId(principal),
             request.actualEndTime(),
             thanhtoanMethodOrCash(request.thanhtoanMethod()),
-            request.transactionCode()));
+            request.transactionCode(),
+            request.overtimeAmount() == null ? Money.zero() : Money.of(request.overtimeAmount())));
     return ApiResponse.success(new CheckOutLichDatResponse(
         result.lichdatId().value(),
         result.lichdatCode(),

@@ -38,7 +38,7 @@ class DevSeedDataRunner implements ApplicationRunner {
         seedLoaiSan("22222222-2222-2222-2222-222222222227", "COURT-07", BigDecimal.valueOf(160000), "VIP zone - premium mat", "SAN_SONG");
         seedLoaiSan("22222222-2222-2222-2222-222222222228", "COURT-08", BigDecimal.valueOf(160000), "VIP zone - camera view", "SAN_SONG");
         seedLoaiSan("22222222-2222-2222-2222-222222222229", "COURT-09", BigDecimal.valueOf(120000), "Zone C - maintenance scheduled", "BAO_TRI_LUOI");
-        seedLoaiSan("22222222-2222-2222-2222-222222222230", "COURT-10", BigDecimal.valueOf(120000), "Zone C - inactive demo loaisan", "INACTIVE");
+        seedLoaiSan("22222222-2222-2222-2222-222222222230", "COURT-10", BigDecimal.valueOf(120000), "Zone C - maintenance demo loaisan", "BAO_TRI_LUOI");
         seedKhachHang("33333333-3333-3333-3333-333333333331", "Nguyen Van An", "0901234567", "an.nguyen@example.com", "ACTIVE");
         seedKhachHang("33333333-3333-3333-3333-333333333332", "Tran Thi Binh", "0912345678", "binh.tran@example.com", "ACTIVE");
         seedKhachHang("33333333-3333-3333-3333-333333333333", "Demo Blacklist", "0999999999", "blacklist@example.com", "BLACKLIST");

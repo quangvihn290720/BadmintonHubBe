@@ -26,7 +26,8 @@ class LichDatSchemaPostgresIT {
         final DataSource dataSource = dataSource();
         new ResourceDatabasePopulator(
                 new ClassPathResource("db/migration/V1__init_schema.sql"),
-                new ClassPathResource("db/migration/V2__lichdat_core_schema.sql")
+                new ClassPathResource("db/migration/V2__booking_core_schema.sql"),
+                new ClassPathResource("db/migration/V3__align_schema_with_persistence_model.sql")
         ).execute(dataSource);
 
         try (Connection connection = dataSource.getConnection();

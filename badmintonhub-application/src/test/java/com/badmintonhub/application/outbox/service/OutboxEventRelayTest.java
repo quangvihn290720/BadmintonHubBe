@@ -55,7 +55,7 @@ class OutboxEventRelayTest {
     private static OutboxEvent event() {
         return new OutboxEvent(
                 UUID.randomUUID(),
-                "BOOKING",
+                "LichDat",
                 UUID.randomUUID(),
                 "LichDatCreated",
                 "{\"lichdatId\":\"1\"}",

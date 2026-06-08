@@ -44,6 +44,16 @@ class ThanhToanJpaEntity {
     void setTransactionCode(String transactionCode) { this.transactionCode = transactionCode; }
     void setStatus(TrangThaiThanhToan status) { this.status = status; }
     void setPaidAt(LocalDateTime paidAt) { this.paidAt = paidAt; }
+
+    UUID getId() { return id; }
+    UUID getLichDatId() { return lichdatId; }
+    UUID getNhanVienId() { return nhanvienId; }
+    LoaiGiaoDich getThanhtoanType() { return thanhtoanType; }
+    PhuongThuc getThanhtoanMethod() { return thanhtoanMethod; }
+    BigDecimal getAmount() { return amount; }
+    String getTransactionCode() { return transactionCode; }
+    TrangThaiThanhToan getStatus() { return status; }
+    LocalDateTime getPaidAt() { return paidAt; }
 }
 
 

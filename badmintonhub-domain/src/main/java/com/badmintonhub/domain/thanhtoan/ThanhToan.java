@@ -54,6 +54,20 @@ public class ThanhToan {
         return new ThanhToan(ThanhToanId.newId(), lichdatId, nhanvienId, type, method, amount, transactionCode, TrangThaiThanhToan.SUCCESS, LocalDateTime.now());
     }
 
+    public static ThanhToan restore(
+            final ThanhToanId id,
+            final LichDatId lichdatId,
+            final NhanVienId nhanvienId,
+            final LoaiGiaoDich type,
+            final PhuongThuc method,
+            final Money amount,
+            final String transactionCode,
+            final TrangThaiThanhToan status,
+            final LocalDateTime paidAt
+    ) {
+        return new ThanhToan(id, lichdatId, nhanvienId, type, method, amount, transactionCode, status, paidAt);
+    }
+
     private Money validatePositive(final Money amount) {
         if (amount == null || amount.amount().signum() <= 0) {
             throw new BusinessException(ErrorCode.VALIDATION_ERROR, "ThanhToan amount must be positive");

@@ -41,6 +41,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -135,7 +136,7 @@ class LichDatLifecycleApplicationServiceTest {
         when(lichdatRepository.save(any(LichDat.class))).thenAnswer(invocation -> invocation.getArgument(0));
         when(thanhtoanRepository.save(any(ThanhToan.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        final CheckOutLichDatResult result = service.checkOut(new CheckOutLichDatCommand(BOOKING_ID, EMPLOYEE_ID, LocalDateTime.of(2026, 6, 5, 20, 0), PhuongThuc.TIEN_MAT, null));
+        final CheckOutLichDatResult result = service.checkOut(new CheckOutLichDatCommand(BOOKING_ID, EMPLOYEE_ID, LocalDateTime.of(2026, 6, 5, 20, 0), PhuongThuc.TIEN_MAT, null, Money.zero()));
 
         assertEquals(TrangThaiLichDat.HOAN_THANH, result.status());
         assertEquals(BigDecimal.valueOf(200000).setScale(2), result.loaisanAmount().amount());
@@ -148,9 +149,41 @@ class LichDatLifecycleApplicationServiceTest {
         when(lichdatRepository.findById(BOOKING_ID)).thenReturn(Optional.of(depositedLichDat()));
 
         final BusinessException exception = assertThrows(BusinessException.class,
-                () -> service.checkOut(new CheckOutLichDatCommand(BOOKING_ID, EMPLOYEE_ID, LocalDateTime.of(2026, 6, 5, 20, 0), PhuongThuc.TIEN_MAT, null)));
+                () -> service.checkOut(new CheckOutLichDatCommand(BOOKING_ID, EMPLOYEE_ID, LocalDateTime.of(2026, 6, 5, 20, 0), PhuongThuc.TIEN_MAT, null, Money.zero())));
 
         assertEquals(ErrorCode.VALIDATION_ERROR, exception.getErrorCode());
+    }
+
+    @Test
+    void checkOutWithOvertimeIncludesOvertimeInFinalAmount() {
+        final LichDat lichdat = playingLichDat();
+        when(lichdatRepository.findById(BOOKING_ID)).thenReturn(Optional.of(lichdat));
+        when(loaisanPricingPort.basePricePerHour(COURT_ID)).thenReturn(Money.of(BigDecimal.valueOf(100000)));
+        when(lichdatRepository.save(any(LichDat.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        when(thanhtoanRepository.save(any(ThanhToan.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        final CheckOutLichDatResult result = service.checkOut(new CheckOutLichDatCommand(
+                BOOKING_ID, EMPLOYEE_ID, LocalDateTime.of(2026, 6, 5, 20, 30), PhuongThuc.TIEN_MAT, null,
+                Money.of(BigDecimal.valueOf(50000))));
+
+        assertEquals(BigDecimal.valueOf(50000).setScale(2), result.overtimeAmount().amount());
+        assertEquals(BigDecimal.valueOf(250000).setScale(2), result.loaisanAmount().amount());
+        assertEquals(BigDecimal.valueOf(250000).setScale(2), result.finalAmount().amount());
+    }
+
+    @Test
+    void checkOutOnCompletedLichDatIsIdempotent() {
+        final LichDat completed = LichDat.restore(BOOKING_ID, "BK-1", null, EMPLOYEE_ID, COURT_ID, TIME_RANGE,
+                LocalDateTime.of(2026, 6, 5, 20, 0), Money.of(BigDecimal.valueOf(50000)),
+                Money.of(BigDecimal.valueOf(200000)), Money.zero(), Money.zero(), Money.zero(),
+                Money.of(BigDecimal.valueOf(150000)), TrangThaiLichDat.HOAN_THANH, null);
+        when(lichdatRepository.findById(BOOKING_ID)).thenReturn(Optional.of(completed));
+
+        final CheckOutLichDatResult result = service.checkOut(new CheckOutLichDatCommand(
+                BOOKING_ID, EMPLOYEE_ID, LocalDateTime.of(2026, 6, 5, 20, 0), PhuongThuc.TIEN_MAT, null, Money.zero()));
+
+        assertEquals(TrangThaiLichDat.HOAN_THANH, result.status());
+        verify(thanhtoanRepository, never()).save(any(ThanhToan.class));
     }
 
     private LichDat pendingLichDat() {

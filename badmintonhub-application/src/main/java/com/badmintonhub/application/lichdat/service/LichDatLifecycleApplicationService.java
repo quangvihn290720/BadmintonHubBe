@@ -98,12 +98,15 @@ public class LichDatLifecycleApplicationService implements CheckInLichDatUseCase
     @Override
     public CheckOutLichDatResult checkOut(final CheckOutLichDatCommand command) {
         final LichDat lichdat = findLichDat(command.lichdatId());
+        if (lichdat.getStatus() == TrangThaiLichDat.HOAN_THANH) {
+            return completedCheckoutResult(lichdat);
+        }
         if (lichdat.getStatus() != TrangThaiLichDat.DANG_CHOI) {
             throw new BusinessException(ErrorCode.VALIDATION_ERROR,
                     "Only playing lichdat can be completed");
         }
         final Money loaisanAmount = calculateLoaiSanAmount(lichdat, command);
-        final Money overtimeAmount = Money.zero();
+        final Money overtimeAmount = command.overtimeAmount() == null ? Money.zero() : command.overtimeAmount();
         final Money discountAmount = lichdat.getDiscountAmount();
         final Money serviceAmount = lichdat.getServiceAmount();
 
@@ -111,21 +114,36 @@ public class LichDatLifecycleApplicationService implements CheckInLichDatUseCase
         final LichDat savedLichDat = lichdatRepository.save(lichdat);
 
         ThanhToan thanhtoan = null;
-        if (savedLichDat.getFinalAmount().amount().signum() > 0) {
+        if (savedLichDat.getFinalAmount().amount().signum() > 0
+                && !thanhtoanRepository.existsSuccessfulByLichDatIdAndType(
+                        savedLichDat.getId(), LoaiGiaoDich.THANH_TOAN_CUOI_BUOI)) {
             thanhtoan = thanhtoanRepository.save(ThanhToan.success(savedLichDat.getId(), command.nhanvienId(),
                     LoaiGiaoDich.THANH_TOAN_CUOI_BUOI, thanhtoanMethod(command), savedLichDat.getFinalAmount(),
                     command.transactionCode()));
             lichdatEventPublisher.publishThanhToanCreated(thanhtoan);
             auditLogPort.record(command.nhanvienId().value(), "PAYMENT_CREATED", "ThanhToan", thanhtoan.getId().value(), "{\"type\":\"THANH_TOAN_CUOI_BUOI\"}");
+        } else if (savedLichDat.getFinalAmount().amount().signum() > 0) {
+            thanhtoan = thanhtoanRepository.findSuccessfulByLichDatIdAndType(
+                    savedLichDat.getId(), LoaiGiaoDich.THANH_TOAN_CUOI_BUOI).orElse(null);
         }
 
         lichdatEventPublisher.publishLichDatCompleted(savedLichDat);
         auditLogPort.record(command.nhanvienId().value(), "BOOKING_CHECKED_OUT", "LichDat", savedLichDat.getId().value(), "{\"status\":\"HOAN_THANH\"}");
 
-        return new CheckOutLichDatResult(savedLichDat.getId(), savedLichDat.getLichDatCode(),
-                savedLichDat.getStatus(), savedLichDat.getLoaiSanAmount(), savedLichDat.getOvertimeAmount(),
-                savedLichDat.getServiceAmount(), savedLichDat.getDiscountAmount(),
-                savedLichDat.getDepositAmount(), savedLichDat.getFinalAmount(),
+        return toCheckOutResult(savedLichDat, thanhtoan);
+    }
+
+    private CheckOutLichDatResult completedCheckoutResult(final LichDat lichdat) {
+        final ThanhToan thanhtoan = thanhtoanRepository.findSuccessfulByLichDatIdAndType(
+                lichdat.getId(), LoaiGiaoDich.THANH_TOAN_CUOI_BUOI).orElse(null);
+        return toCheckOutResult(lichdat, thanhtoan);
+    }
+
+    private CheckOutLichDatResult toCheckOutResult(final LichDat lichdat, final ThanhToan thanhtoan) {
+        return new CheckOutLichDatResult(lichdat.getId(), lichdat.getLichDatCode(),
+                lichdat.getStatus(), lichdat.getLoaiSanAmount(), lichdat.getOvertimeAmount(),
+                lichdat.getServiceAmount(), lichdat.getDiscountAmount(),
+                lichdat.getDepositAmount(), lichdat.getFinalAmount(),
                 thanhtoan == null ? null : thanhtoan.getId());
     }
 
