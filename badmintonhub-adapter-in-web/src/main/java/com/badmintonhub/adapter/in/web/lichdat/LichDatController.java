@@ -66,8 +66,8 @@ public class LichDatController {
     }
 
     @PostMapping
-    public ApiResponse<CreateLichDatResponse> createLichDat(@Valid @RequestBody final CreateLichDatRequest request) {
-        final CreateLichDatResult result = createLichDatUseCase.createLichDat(toCommand(request));
+    public ApiResponse<CreateLichDatResponse> createLichDat(@Valid @RequestBody final CreateLichDatRequest request, final Principal principal) {
+        final CreateLichDatResult result = createLichDatUseCase.createLichDat(toCommand(request, principal));
         return ApiResponse.success(new CreateLichDatResponse(result.lichdatId().value(), result.lichdatCode(), result.status()));
     }
 
@@ -107,8 +107,8 @@ public class LichDatController {
         return ApiResponse.success(new RescheduleLichDatResponse(result.lichdatId().value(), result.lichdatCode(), result.loaisanId().value(), result.timeRange().startTime(), result.timeRange().endTime(), result.status()));
     }
 
-    private CreateLichDatCommand toCommand(final CreateLichDatRequest request) {
-        return new CreateLichDatCommand(request.khachhangId() == null ? null : new KhachHangId(request.khachhangId()), new NhanVienId(request.nhanvienId()), new LoaiSanId(request.loaisanId()), new TimeRange(request.startTime(), request.endTime()), request.depositAmount() == null ? Money.zero() : Money.of(request.depositAmount()), thanhtoanMethodOrCash(request.depositPhuongThuc()), request.depositTransactionCode());
+    private CreateLichDatCommand toCommand(final CreateLichDatRequest request, final Principal principal) {
+        return new CreateLichDatCommand(request.khachhangId() == null ? null : new KhachHangId(request.khachhangId()), currentNhanVienId(principal), new LoaiSanId(request.loaisanId()), new TimeRange(request.startTime(), request.endTime()), request.depositAmount() == null ? Money.zero() : Money.of(request.depositAmount()), thanhtoanMethodOrCash(request.depositPhuongThuc()), request.depositTransactionCode());
     }
 
     private NhanVienId currentNhanVienId(final Principal principal) {

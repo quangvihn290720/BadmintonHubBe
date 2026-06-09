@@ -12,8 +12,6 @@ import com.badmintonhub.application.lichdat.result.CancelLichDatResult;
 import com.badmintonhub.application.loaisan.port.out.LoaiSanPricingPort;
 import com.badmintonhub.application.thanhtoan.port.out.ThanhToanRepository;
 import com.badmintonhub.application.khuyenmai.port.out.KhuyenMaiRepository;
-import com.badmintonhub.application.notification.NotificationChannel;
-import com.badmintonhub.application.notification.NotificationCommand;
 import com.badmintonhub.application.notification.port.out.NotificationPort;
 import com.badmintonhub.domain.lichdat.LichDat;
 import com.badmintonhub.domain.lichdat.TrangThaiLichDat;
@@ -93,8 +91,6 @@ public class LichDatKhuyenMaiCancellationApplicationService implements ApplyKhuy
 
         lichdatEventPublisher.publishLichDatCancelled(savedLichDat);
         auditLogPort.record(command.nhanvienId().value(), "BOOKING_DA_HUY", "LichDat", savedLichDat.getId().value(), "{\"status\":\"DA_HUY\"}");
-        notificationPort.send(new NotificationCommand(NotificationChannel.TELEGRAM, "LichDat cancelled", "LichDat %s da huy: %s".formatted(savedLichDat.getLichDatCode(), command.reason())));
-
         return new CancelLichDatResult(savedLichDat.getId(), savedLichDat.getLichDatCode(), savedLichDat.getStatus(), savedLichDat.getCancelledReason(), refundAmount, refundThanhToan == null ? null : refundThanhToan.getId());
     }
 

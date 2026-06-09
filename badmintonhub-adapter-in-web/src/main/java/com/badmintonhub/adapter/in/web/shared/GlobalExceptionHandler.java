@@ -7,6 +7,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -31,6 +33,24 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(ConstraintViolationException.class)
     ResponseEntity<ApiResponse<Void>> handleConstraintViolationException(final ConstraintViolationException exception) {
         return ResponseEntity.badRequest().body(ApiResponse.failure(ErrorCode.VALIDATION_ERROR.name(), exception.getMessage()));
+    }
+
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    ResponseEntity<ApiResponse<Void>> handleHttpMessageNotReadableException(final HttpMessageNotReadableException exception) {
+        log.warn("Invalid request body: {}", exception.getMostSpecificCause().getMessage());
+        return ResponseEntity.badRequest().body(ApiResponse.failure(
+                ErrorCode.VALIDATION_ERROR.name(),
+                "Request body must be valid JSON, e.g. {\"username\":\"admin\",\"password\":\"admin123\"}"
+        ));
+    }
+
+    @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
+    ResponseEntity<ApiResponse<Void>> handleHttpRequestMethodNotSupportedException(final HttpRequestMethodNotSupportedException exception) {
+        log.warn("Unsupported HTTP method: {}", exception.getMessage());
+        return ResponseEntity.status(HttpStatus.METHOD_NOT_ALLOWED).body(ApiResponse.failure(
+                ErrorCode.VALIDATION_ERROR.name(),
+                "HTTP method " + exception.getMethod() + " is not supported for this endpoint"
+        ));
     }
 
     @ExceptionHandler(Exception.class)

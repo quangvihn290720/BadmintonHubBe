@@ -72,10 +72,10 @@ class LichDatControllerTest {
         ));
 
         mockMvc.perform(post("/api/v1/lichdats")
+                        .principal(() -> "11111111-1111-1111-1111-111111111111")
                         .contentType(APPLICATION_JSON)
                         .content("""
                                 {
-                                  "nhanvienId": "11111111-1111-1111-1111-111111111111",
                                   "loaisanId": "22222222-2222-2222-2222-222222222222",
                                   "startTime": "2026-06-05T18:00:00",
                                   "endTime": "2026-06-05T20:00:00",
@@ -107,7 +107,7 @@ class LichDatControllerTest {
     }
 
     @Test
-    void createLichDatShouldReturnValidationErrorWhenNhanVienIdMissing() throws Exception {
+    void createLichDatShouldReturnUnauthorizedWhenPrincipalMissing() throws Exception {
         mockMvc.perform(post("/api/v1/lichdats")
                         .contentType(APPLICATION_JSON)
                         .content("""
@@ -117,9 +117,9 @@ class LichDatControllerTest {
                                   "endTime": "2026-06-05T20:00:00"
                                 }
                                 """))
-                .andExpect(status().isBadRequest())
+                .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.success").value(false))
-                .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"));
+                .andExpect(jsonPath("$.code").value("UNAUTHORIZED"));
     }
 }
 

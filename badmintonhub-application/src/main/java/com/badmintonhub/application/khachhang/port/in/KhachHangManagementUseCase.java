@@ -12,5 +12,9 @@ public interface KhachHangManagementUseCase {
     KhachHangResult createKhachHang(String fullName, String phoneNumber, String email, String status);
     KhachHangResult updateKhachHang(UUID khachhangId, String fullName, String phoneNumber, String email, String status);
     KhachHangResult updateKhachHangStatus(UUID khachhangId, String status);
+
+    KhachHangResult blacklistKhachHang(UUID khachhangId, String reason);
+
+    KhachHangResult activateKhachHang(UUID khachhangId);
 }
 

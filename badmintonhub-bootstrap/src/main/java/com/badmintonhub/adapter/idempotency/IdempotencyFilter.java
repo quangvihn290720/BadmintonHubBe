@@ -25,16 +25,21 @@ import java.util.UUID;
 class IdempotencyFilter extends OncePerRequestFilter {
 
     private static final String HEADER = "Idempotency-Key";
+    private static final String DANG_XU_LY = "DANG_XU_LY";
     private static final String HOAN_THANH = "HOAN_THANH";
-    private static final String PROCESSING = "PROCESSING";
+    private static final String THAT_BAI = "THAT_BAI";
 
     private final NamedParameterJdbcTemplate jdbcTemplate;
     private final ObjectMapper objectMapper;
 
     IdempotencyFilter(final NamedParameterJdbcTemplate jdbcTemplate) {
+
         this.jdbcTemplate = jdbcTemplate;
+
         this.objectMapper = new ObjectMapper();
+
         this.objectMapper.findAndRegisterModules();
+
     }
 
     @Override
@@ -59,10 +64,15 @@ class IdempotencyFilter extends OncePerRequestFilter {
         }
 
         final CachedBodyHttpServletResponse cachedResponse = new CachedBodyHttpServletResponse(response);
-        filterChain.doFilter(cachedRequest, cachedResponse);
-        final byte[] responseBody = cachedResponse.body();
-        storeCompleted(key, responseBody, cachedResponse.getStatus());
-        cachedResponse.copyBodyToResponse();
+        try {
+            filterChain.doFilter(cachedRequest, cachedResponse);
+            final byte[] responseBody = cachedResponse.body();
+            storeCompleted(key, responseBody, cachedResponse.getStatus());
+            cachedResponse.copyBodyToResponse();
+        } catch (Exception exception) {
+            storeFailed(key);
+            throw exception;
+        }
     }
 
     private boolean isCriticalWrite(final HttpServletRequest request) {
@@ -99,11 +109,12 @@ class IdempotencyFilter extends OncePerRequestFilter {
                         (id, request_key, request_hash, status, created_at, expired_at)
                     values
                         (:id, :key, :hash, :status, current_timestamp, :expiredAt)
-                    """, Map.of("id", UUID.randomUUID(), "key", key, "hash", hash, "status", PROCESSING, "expiredAt", LocalDateTime.now().plusHours(24))) == 1;
+                    """, Map.of("id", UUID.randomUUID(), "key", key, "hash", hash, "status", DANG_XU_LY, "expiredAt", LocalDateTime.now().plusHours(24))) == 1;
         } catch (DataIntegrityViolationException exception) {
             return false;
         }
     }
+
 
     private void storeCompleted(final String key, final byte[] body, final int statusCode) {
         jdbcTemplate.update("""
@@ -113,6 +124,15 @@ class IdempotencyFilter extends OncePerRequestFilter {
                     status = :status
                 where request_key = :key
                 """, Map.of("body", new String(body, StandardCharsets.UTF_8), "statusCode", statusCode, "status", HOAN_THANH, "key", key));
+    }
+
+    private void storeFailed(final String key) {
+        jdbcTemplate.update("""
+                update idempotency_keys
+                set status = :status
+                where request_key = :key
+                """, Map.of("status", THAT_BAI, "key", key));
+
     }
 
     private void replayOrReject(final StoredResponse stored, final String hash, final HttpServletResponse response) {

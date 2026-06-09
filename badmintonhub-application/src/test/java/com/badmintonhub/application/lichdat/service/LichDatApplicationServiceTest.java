@@ -1,7 +1,10 @@
 package com.badmintonhub.application.lichdat.service;
 
+import com.badmintonhub.application.khachhang.port.out.KhachHangStatusPort;
+import com.badmintonhub.application.khunggio.port.out.KhungGioPricingPort;
 import com.badmintonhub.application.lichdat.command.CreateLichDatCommand;
 import com.badmintonhub.application.thanhtoan.port.out.ThanhToanRepository;
+import com.badmintonhub.domain.khachhang.KhachHangId;
 import com.badmintonhub.application.lichdat.port.out.*;
 import com.badmintonhub.application.lichdat.result.CreateLichDatResult;
 import com.badmintonhub.domain.lichdat.LichDat;
@@ -47,6 +50,8 @@ class LichDatApplicationServiceTest {
     private LichDatEventPublisher lichdatEventPublisher;
     private ThanhToanRepository thanhtoanRepository;
     private com.badmintonhub.application.notification.port.out.NotificationPort notificationPort;
+    private KhachHangStatusPort khachhangStatusPort;
+    private LichDatPricingCalculator pricingCalculator;
     private LichDatApplicationService service;
 
     @BeforeEach
@@ -58,9 +63,13 @@ class LichDatApplicationServiceTest {
         lichdatEventPublisher = mock(LichDatEventPublisher.class);
         thanhtoanRepository = mock(ThanhToanRepository.class);
         notificationPort = mock(com.badmintonhub.application.notification.port.out.NotificationPort.class);
+        khachhangStatusPort = mock(KhachHangStatusPort.class);
+        pricingCalculator = mock(LichDatPricingCalculator.class);
+
+        when(pricingCalculator.resolveKhungGioForCreate(any())).thenReturn(new KhungGioPricingPort.KhungGioSnapshot(null, BigDecimal.ONE));
 
         service = new LichDatApplicationService(lichdatRepository, loaisanAvailabilityPort, lichdatCodeGenerator,
-                lichdatSlotLockPort, lichdatEventPublisher, thanhtoanRepository, notificationPort);
+                lichdatSlotLockPort, lichdatEventPublisher, thanhtoanRepository, notificationPort, khachhangStatusPort, pricingCalculator);
     }
 
     @Test
@@ -154,6 +163,20 @@ class LichDatApplicationServiceTest {
         verify(lichdatRepository, never()).save(any());
         verify(lichdatEventPublisher, never()).publishLichDatCreated(any());
         verify(lichdatSlotLockPort).release(COURT_ID, TIME_RANGE);
+    }
+
+    @Test
+    void createLichDatShouldRejectBlacklistedKhachHang() {
+        final KhachHangId khachhangId = new KhachHangId(UUID.fromString("55555555-5555-5555-5555-555555555555"));
+        when(loaisanAvailabilityPort.isLoaiSanAvailable(COURT_ID)).thenReturn(true);
+        when(khachhangStatusPort.findStatusById(khachhangId)).thenReturn(java.util.Optional.of("BLACKLIST"));
+
+        final CreateLichDatCommand command = new CreateLichDatCommand(khachhangId, EMPLOYEE_ID, COURT_ID, TIME_RANGE, Money.zero());
+
+        final BusinessException exception = assertThrows(BusinessException.class, () -> service.createLichDat(command));
+
+        assertEquals(ErrorCode.CUSTOMER_BLACKLIST, exception.getErrorCode());
+        verify(lichdatSlotLockPort, never()).acquire(any(), any());
     }
 
     @Test

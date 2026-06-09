@@ -6,10 +6,10 @@ import com.badmintonhub.application.lichdat.port.out.LichDatCodeGenerator;
 import com.badmintonhub.application.lichdat.port.out.LichDatEventPublisher;
 import com.badmintonhub.application.lichdat.port.out.LichDatRepository;
 import com.badmintonhub.application.lichdat.port.out.LichDatSlotLockPort;
+import com.badmintonhub.application.khachhang.port.out.KhachHangStatusPort;
+import com.badmintonhub.application.khunggio.port.out.KhungGioPricingPort;
 import com.badmintonhub.application.lichdat.port.out.LoaiSanAvailabilityPort;
 import com.badmintonhub.application.lichdat.result.CreateLichDatResult;
-import com.badmintonhub.application.notification.NotificationChannel;
-import com.badmintonhub.application.notification.NotificationCommand;
 import com.badmintonhub.application.notification.port.out.NotificationPort;
 import com.badmintonhub.application.thanhtoan.port.out.ThanhToanRepository;
 import com.badmintonhub.domain.lichdat.LichDat;
@@ -29,8 +29,10 @@ public class LichDatApplicationService implements CreateLichDatUseCase {
     private final LichDatEventPublisher lichdatEventPublisher;
     private final ThanhToanRepository thanhtoanRepository;
     private final NotificationPort notificationPort;
+    private final KhachHangStatusPort khachhangStatusPort;
+    private final LichDatPricingCalculator pricingCalculator;
 
-    public LichDatApplicationService(final LichDatRepository lichdatRepository, final LoaiSanAvailabilityPort loaisanAvailabilityPort, final LichDatCodeGenerator lichdatCodeGenerator, final LichDatSlotLockPort lichdatSlotLockPort, final LichDatEventPublisher lichdatEventPublisher, final ThanhToanRepository thanhtoanRepository, final NotificationPort notificationPort) {
+    public LichDatApplicationService(final LichDatRepository lichdatRepository, final LoaiSanAvailabilityPort loaisanAvailabilityPort, final LichDatCodeGenerator lichdatCodeGenerator, final LichDatSlotLockPort lichdatSlotLockPort, final LichDatEventPublisher lichdatEventPublisher, final ThanhToanRepository thanhtoanRepository, final NotificationPort notificationPort, final KhachHangStatusPort khachhangStatusPort, final LichDatPricingCalculator pricingCalculator) {
         this.lichdatRepository = Objects.requireNonNull(lichdatRepository);
         this.loaisanAvailabilityPort = Objects.requireNonNull(loaisanAvailabilityPort);
         this.lichdatCodeGenerator = Objects.requireNonNull(lichdatCodeGenerator);
@@ -38,6 +40,8 @@ public class LichDatApplicationService implements CreateLichDatUseCase {
         this.lichdatEventPublisher = Objects.requireNonNull(lichdatEventPublisher);
         this.thanhtoanRepository = Objects.requireNonNull(thanhtoanRepository);
         this.notificationPort = Objects.requireNonNull(notificationPort);
+        this.khachhangStatusPort = Objects.requireNonNull(khachhangStatusPort);
+        this.pricingCalculator = Objects.requireNonNull(pricingCalculator);
     }
 
     @Override
@@ -47,6 +51,8 @@ public class LichDatApplicationService implements CreateLichDatUseCase {
         if (!loaisanAvailabilityPort.isLoaiSanAvailable(command.loaisanId())) {
             throw new BusinessException(ErrorCode.COURT_UNSAN_SONG, "LoaiSan is unavailable");
         }
+
+        validateKhachHangNotBlacklisted(command);
 
         final boolean locked = lichdatSlotLockPort.acquire(command.loaisanId(), command.timeRange());
 
@@ -58,6 +64,8 @@ public class LichDatApplicationService implements CreateLichDatUseCase {
             validateNoOverlappingLichDat(command);
 
             final LichDat lichdat = LichDat.create(lichdatCodeGenerator.generate(), command.khachhangId(), command.nhanvienId(), command.loaisanId(), command.timeRange());
+            final KhungGioPricingPort.KhungGioSnapshot khungGio = pricingCalculator.resolveKhungGioForCreate(command.timeRange().startTime());
+            lichdat.assignKhungGio(khungGio.khungGioId(), khungGio.heSoGia());
 
             if (command.depositAmount().amount().signum() > 0) {
                 lichdat.confirmDeposit(command.depositAmount());
@@ -72,12 +80,22 @@ public class LichDatApplicationService implements CreateLichDatUseCase {
             }
 
             lichdatEventPublisher.publishLichDatCreated(savedLichDat);
-            notificationPort.send(new NotificationCommand(NotificationChannel.TELEGRAM, "LichDat created", "LichDat %s (%s) da duoc tao cho loaisan %s tu %s den %s".formatted(savedLichDat.getLichDatCode(), savedLichDat.getId().value(), savedLichDat.getLoaiSanId().value(), savedLichDat.getTimeRange().startTime(), savedLichDat.getTimeRange().endTime())));
 
             return new CreateLichDatResult(savedLichDat.getId(), savedLichDat.getLichDatCode(), savedLichDat.getStatus());
         } finally {
             lichdatSlotLockPort.release(command.loaisanId(), command.timeRange());
         }
+    }
+
+    private void validateKhachHangNotBlacklisted(final CreateLichDatCommand command) {
+        if (command.khachhangId() == null) {
+            return;
+        }
+        khachhangStatusPort.findStatusById(command.khachhangId())
+                .filter("BLACKLIST"::equalsIgnoreCase)
+                .ifPresent(ignored -> {
+                    throw new BusinessException(ErrorCode.CUSTOMER_BLACKLIST, "KhachHang is blacklisted");
+                });
     }
 
     private void validateNoOverlappingLichDat(final CreateLichDatCommand command) {

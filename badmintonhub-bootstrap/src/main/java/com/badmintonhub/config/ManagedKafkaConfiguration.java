@@ -1,7 +1,9 @@
 package com.badmintonhub.config;
 
+import org.apache.kafka.clients.consumer.ConsumerConfig;
 import org.apache.kafka.clients.producer.ProducerConfig;
 import org.apache.kafka.common.config.SslConfigs;
+import org.apache.kafka.common.serialization.StringDeserializer;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.kafka.autoconfigure.KafkaProperties;
@@ -9,6 +11,9 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Primary;
 import org.springframework.context.annotation.Profile;
+import org.springframework.kafka.config.ConcurrentKafkaListenerContainerFactory;
+import org.springframework.kafka.core.ConsumerFactory;
+import org.springframework.kafka.core.DefaultKafkaConsumerFactory;
 import org.springframework.kafka.core.DefaultKafkaProducerFactory;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.kafka.core.ProducerFactory;
@@ -44,6 +49,34 @@ class ManagedKafkaConfiguration {
     @Primary
     KafkaTemplate<String, String> managedKafkaTemplate(final ProducerFactory<String, String> producerFactory) {
         return new KafkaTemplate<>(producerFactory);
+    }
+
+    @Bean
+    @Primary
+    ConsumerFactory<String, String> managedKafkaConsumerFactory(
+            final KafkaProperties kafkaProperties,
+            @Value("${AIVEN_KAFKA_AUTH_METHOD:mtls}") final String authMethod,
+            @Value("${AIVEN_KAFKA_CA_CERT:}") final String caCertificate,
+            @Value("${AIVEN_KAFKA_ACCESS_CERT:}") final String accessCertificate,
+            @Value("${AIVEN_KAFKA_ACCESS_KEY:}") final String accessKey,
+            @Value("${AIVEN_KAFKA_USERNAME:}") final String username,
+            @Value("${AIVEN_KAFKA_PASSWORD:}") final String password
+    ) {
+        final Map<String, Object> properties = new HashMap<>(kafkaProperties.buildConsumerProperties());
+        properties.put(ConsumerConfig.KEY_DESERIALIZER_CLASS_CONFIG, StringDeserializer.class);
+        properties.put(ConsumerConfig.VALUE_DESERIALIZER_CLASS_CONFIG, StringDeserializer.class);
+        applySecurityProperties(properties, authMethod, caCertificate, accessCertificate, accessKey, username, password);
+        return new DefaultKafkaConsumerFactory<>(properties);
+    }
+
+    @Bean
+    @Primary
+    ConcurrentKafkaListenerContainerFactory<String, String> kafkaListenerContainerFactory(
+            final ConsumerFactory<String, String> consumerFactory
+    ) {
+        final ConcurrentKafkaListenerContainerFactory<String, String> factory = new ConcurrentKafkaListenerContainerFactory<>();
+        factory.setConsumerFactory(consumerFactory);
+        return factory;
     }
 
     private static void applySecurityProperties(
