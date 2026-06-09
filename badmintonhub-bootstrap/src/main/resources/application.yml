@@ -37,7 +37,7 @@ badmintonhub:
     enabled: ${KAFKA_ENABLED:true}
     lichdat-events-topic: badmintonhub.lichdat.events
   seed:
-    enabled: ${BADMINTONHUB_SEED_ENABLED:false}
+    enabled: ${BADMINTONHUB_SEED_ENABLED:true}
   outbox:
     relay:
       enabled: ${OUTBOX_RELAY_ENABLED:true}

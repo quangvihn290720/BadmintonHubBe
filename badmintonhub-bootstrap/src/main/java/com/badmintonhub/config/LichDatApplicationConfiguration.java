@@ -28,7 +28,11 @@ import com.badmintonhub.application.lichdat.service.LichDatApplicationService;
 import com.badmintonhub.application.lichdat.service.LichDatKhuyenMaiCancellationApplicationService;
 import com.badmintonhub.application.lichdat.service.LichDatLifecycleApplicationService;
 import com.badmintonhub.application.lichdat.service.RescheduleLichDatApplicationService;
+import com.badmintonhub.application.khachhang.port.out.KhachHangStatusPort;
+import com.badmintonhub.application.khachhang.port.out.KhachHangVipRepository;
+import com.badmintonhub.application.khunggio.port.out.KhungGioPricingPort;
 import com.badmintonhub.application.loaisan.port.out.LoaiSanPricingPort;
+import com.badmintonhub.application.lichdat.service.LichDatPricingCalculator;
 import com.badmintonhub.application.notification.port.out.NotificationPort;
 import com.badmintonhub.application.query.port.in.*;
 import com.badmintonhub.application.query.port.out.FrontendQueryRepository;
@@ -69,13 +73,18 @@ class LichDatApplicationConfiguration {
     }
 
     @Bean
-    LichDatApplicationService lichdatApplicationService(final LichDatRepository lichdatRepository, final LoaiSanAvailabilityPort loaisanAvailabilityPort, final LichDatCodeGenerator lichdatCodeGenerator, final LichDatSlotLockPort lichdatSlotLockPort, final LichDatEventPublisher lichdatEventPublisher, final ThanhToanRepository thanhtoanRepository, final NotificationPort notificationPort) {
-        return new LichDatApplicationService(lichdatRepository, loaisanAvailabilityPort, lichdatCodeGenerator, lichdatSlotLockPort, lichdatEventPublisher, thanhtoanRepository, notificationPort);
+    LichDatPricingCalculator lichDatPricingCalculator(final LoaiSanPricingPort loaisanPricingPort, final KhungGioPricingPort khungGioPricingPort) {
+        return new LichDatPricingCalculator(loaisanPricingPort, khungGioPricingPort);
     }
 
     @Bean
-    LichDatLifecycleApplicationService lichdatLifecycleApplicationService(final LichDatRepository lichdatRepository, final DichVuRepository dichVuRepository, final ChiTietDichVuRepository chiTietDichVuRepository, final ThanhToanRepository thanhtoanRepository, final LoaiSanPricingPort loaisanPricingPort, final LichDatEventPublisher lichdatEventPublisher, final AuditLogPort auditLogPort, final NotificationPort notificationPort) {
-        return new LichDatLifecycleApplicationService(lichdatRepository, dichVuRepository, chiTietDichVuRepository, thanhtoanRepository, loaisanPricingPort, lichdatEventPublisher, auditLogPort, notificationPort);
+    LichDatApplicationService lichdatApplicationService(final LichDatRepository lichdatRepository, final LoaiSanAvailabilityPort loaisanAvailabilityPort, final LichDatCodeGenerator lichdatCodeGenerator, final LichDatSlotLockPort lichdatSlotLockPort, final LichDatEventPublisher lichdatEventPublisher, final ThanhToanRepository thanhtoanRepository, final NotificationPort notificationPort, final KhachHangStatusPort khachhangStatusPort, final LichDatPricingCalculator lichDatPricingCalculator) {
+        return new LichDatApplicationService(lichdatRepository, loaisanAvailabilityPort, lichdatCodeGenerator, lichdatSlotLockPort, lichdatEventPublisher, thanhtoanRepository, notificationPort, khachhangStatusPort, lichDatPricingCalculator);
+    }
+
+    @Bean
+    LichDatLifecycleApplicationService lichdatLifecycleApplicationService(final LichDatRepository lichdatRepository, final DichVuRepository dichVuRepository, final ChiTietDichVuRepository chiTietDichVuRepository, final ThanhToanRepository thanhtoanRepository, final LichDatPricingCalculator lichDatPricingCalculator, final LichDatEventPublisher lichdatEventPublisher, final AuditLogPort auditLogPort, final NotificationPort notificationPort, final KhachHangVipRepository khachhangVipRepository) {
+        return new LichDatLifecycleApplicationService(lichdatRepository, dichVuRepository, chiTietDichVuRepository, thanhtoanRepository, lichDatPricingCalculator, lichdatEventPublisher, auditLogPort, notificationPort, khachhangVipRepository);
     }
 
     @Bean
@@ -190,6 +199,12 @@ class LichDatApplicationConfiguration {
     @Primary
     GetScheduleUseCase getScheduleUseCase(final FrontendQueryApplicationService service) {
         return new TransactionalGetScheduleUseCase(service);
+    }
+
+    @Bean
+    @Primary
+    GetCustomerLichDatsUseCase getCustomerLichDatsUseCase(final FrontendQueryApplicationService service) {
+        return new TransactionalGetCustomerLichDatsUseCase(service);
     }
 
     @Bean
@@ -431,6 +446,21 @@ class LichDatApplicationConfiguration {
         }
     }
 
+    public static class TransactionalGetCustomerLichDatsUseCase implements GetCustomerLichDatsUseCase {
+
+        private final GetCustomerLichDatsUseCase delegate;
+
+        public TransactionalGetCustomerLichDatsUseCase(final GetCustomerLichDatsUseCase delegate) {
+            this.delegate = delegate;
+        }
+
+        @Override
+        @Transactional(readOnly = true)
+        public java.util.List<ScheduleLichDatResult> getLichDatsByKhachHang(final java.util.UUID khachhangId) {
+            return delegate.getLichDatsByKhachHang(khachhangId);
+        }
+    }
+
     public static class TransactionalAdminManagementUseCase implements AdminManagementUseCase {
 
         private final AdminManagementUseCase delegate;
@@ -579,6 +609,18 @@ class LichDatApplicationConfiguration {
         public KhachHangResult updateKhachHangStatus(final UUID khachhangId, final String status) {
             return delegate.updateKhachHangStatus(khachhangId, status);
         }
+
+        @Override
+        @Transactional
+        public KhachHangResult blacklistKhachHang(final UUID khachhangId, final String reason) {
+            return delegate.blacklistKhachHang(khachhangId, reason);
+        }
+
+        @Override
+        @Transactional
+        public KhachHangResult activateKhachHang(final UUID khachhangId) {
+            return delegate.activateKhachHang(khachhangId);
+        }
     }
 
     public static class TransactionalKhungGioManagementUseCase implements KhungGioManagementUseCase {
@@ -616,15 +658,25 @@ class LichDatApplicationConfiguration {
 
     private static final class SimpleLichDatCodeGenerator implements LichDatCodeGenerator {
 
-        private static final DateTimeFormatter FORMATTER = DateTimeFormatter.ofPattern("yyyyMMdd-HHmmssSSS");
+        private static final DateTimeFormatter DATE_FORMATTER = DateTimeFormatter.BASIC_ISO_DATE;
+        private static final DateTimeFormatter TIME_FORMATTER = DateTimeFormatter.ofPattern("HHmmss");
         private static final String ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-        private static final int SUFFIX_LENGTH = 6;
+        private static final int SUFFIX_LENGTH = 4;
+        private static final int MAX_CODE_LENGTH = 30;
 
         private final SecureRandom random = new SecureRandom();
 
         @Override
         public String generate() {
-            return "BK-%s-%s".formatted(LocalDateTime.now().format(FORMATTER), randomSuffix());
+            final LocalDateTime now = LocalDateTime.now();
+            final String code = "BK-%s-%s-%s".formatted(
+                    now.format(DATE_FORMATTER),
+                    now.format(TIME_FORMATTER),
+                    randomSuffix());
+            if (code.length() > MAX_CODE_LENGTH) {
+                throw new IllegalStateException("Generated lichdat code exceeds column limit: " + code);
+            }
+            return code;
         }
 
         private String randomSuffix() {

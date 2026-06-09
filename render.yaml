@@ -53,3 +53,9 @@ services:
         sync: false
       - key: KAFKA_LICHDAT_EVENTS_TOPIC
         value: badmintonhub.lichdat.events
+      - key: TELEGRAM_NOTIFICATION_ENABLED
+        value: "true"
+      - key: TELEGRAM_BOT_TOKEN
+        sync: false
+      - key: TELEGRAM_CHAT_ID
+        sync: false

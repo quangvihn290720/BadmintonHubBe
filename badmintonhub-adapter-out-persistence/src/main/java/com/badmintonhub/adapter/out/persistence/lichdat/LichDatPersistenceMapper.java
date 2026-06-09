@@ -19,6 +19,8 @@ public class LichDatPersistenceMapper {
         entity.setNhanVienId(lichdat.getNhanVienId().value());
         entity.setLoaiSanId(lichdat.getLoaiSanId().value());
         entity.setKhuyenMaiId(lichdat.getKhuyenMaiId() == null ? null : lichdat.getKhuyenMaiId().value());
+        entity.setKhungGioId(lichdat.getKhungGioId());
+        entity.setHeSoGiaSnapshot(lichdat.getHeSoGiaSnapshot());
         entity.setStartTime(lichdat.getTimeRange().startTime());
         entity.setEndTime(lichdat.getTimeRange().endTime());
         entity.setActualEndTime(lichdat.getActualEndTime());
@@ -50,7 +52,9 @@ public class LichDatPersistenceMapper {
                 Money.of(entity.getFinalAmount()),
                 entity.getStatus(),
                 entity.getCancelledReason(),
-                entity.getKhuyenMaiId() == null ? null : new KhuyenMaiId(entity.getKhuyenMaiId())
+                entity.getKhuyenMaiId() == null ? null : new KhuyenMaiId(entity.getKhuyenMaiId()),
+                entity.getKhungGioId(),
+                entity.getHeSoGiaSnapshot()
         );
     }
 }

@@ -8,8 +8,10 @@ import com.badmintonhub.domain.shared.BusinessException;
 import com.badmintonhub.domain.shared.ErrorCode;
 import com.badmintonhub.domain.shared.Money;
 import com.badmintonhub.domain.shared.TimeRange;
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.Objects;
+import java.util.UUID;
 
 public class LichDat {
 
@@ -28,6 +30,8 @@ public class LichDat {
   private Money discountAmount;
   private Money finalAmount;
   private KhuyenMaiId khuyenmaiId;
+  private UUID khungGioId;
+  private BigDecimal heSoGiaSnapshot;
   private TrangThaiLichDat status;
   private String cancelledReason;
 
@@ -46,6 +50,7 @@ public class LichDat {
     this.serviceAmount = Money.zero();
     this.discountAmount = Money.zero();
     this.finalAmount = Money.zero();
+    this.heSoGiaSnapshot = BigDecimal.ONE;
     this.status = TrangThaiLichDat.DA_COC;
   }
 
@@ -62,7 +67,7 @@ public class LichDat {
       final String cancelledReason) {
     return restore(id, lichdatCode, khachhangId, nhanvienId, loaisanId, timeRange, actualEndTime,
         depositAmount, loaisanAmount, overtimeAmount, serviceAmount, discountAmount, finalAmount,
-        status, cancelledReason, null);
+        status, cancelledReason, null, null, BigDecimal.ONE);
   }
 
   public static LichDat restore(final LichDatId id, final String lichdatCode,
@@ -71,6 +76,18 @@ public class LichDat {
       final Money loaisanAmount, final Money overtimeAmount, final Money serviceAmount,
       final Money discountAmount, final Money finalAmount, final TrangThaiLichDat status,
       final String cancelledReason, final KhuyenMaiId khuyenmaiId) {
+    return restore(id, lichdatCode, khachhangId, nhanvienId, loaisanId, timeRange, actualEndTime,
+        depositAmount, loaisanAmount, overtimeAmount, serviceAmount, discountAmount, finalAmount,
+        status, cancelledReason, khuyenmaiId, null, BigDecimal.ONE);
+  }
+
+  public static LichDat restore(final LichDatId id, final String lichdatCode,
+      final KhachHangId khachhangId, final NhanVienId nhanvienId, final LoaiSanId loaisanId,
+      final TimeRange timeRange, final LocalDateTime actualEndTime, final Money depositAmount,
+      final Money loaisanAmount, final Money overtimeAmount, final Money serviceAmount,
+      final Money discountAmount, final Money finalAmount, final TrangThaiLichDat status,
+      final String cancelledReason, final KhuyenMaiId khuyenmaiId, final UUID khungGioId,
+      final BigDecimal heSoGiaSnapshot) {
     final LichDat lichdat = new LichDat(id, lichdatCode, khachhangId, nhanvienId, loaisanId,
         timeRange);
     lichdat.actualEndTime = actualEndTime;
@@ -83,7 +100,14 @@ public class LichDat {
     lichdat.status = Objects.requireNonNull(status);
     lichdat.cancelledReason = cancelledReason;
     lichdat.khuyenmaiId = khuyenmaiId;
+    lichdat.khungGioId = khungGioId;
+    lichdat.heSoGiaSnapshot = heSoGiaSnapshot == null ? BigDecimal.ONE : heSoGiaSnapshot;
     return lichdat;
+  }
+
+  public void assignKhungGio(final UUID khungGioId, final BigDecimal heSoGiaSnapshot) {
+    this.khungGioId = khungGioId;
+    this.heSoGiaSnapshot = heSoGiaSnapshot == null ? BigDecimal.ONE : heSoGiaSnapshot;
   }
 
   public void confirmDeposit(final Money depositAmount) {
@@ -134,8 +158,7 @@ public class LichDat {
   }
 
   public void applyKhuyenMai(final KhuyenMaiId khuyenmaiId, final Money discountAmount) {
-    if (status != TrangThaiLichDat.DA_COC && status != TrangThaiLichDat.DA_COC
-        && status != TrangThaiLichDat.DANG_CHOI) {
+    if (status != TrangThaiLichDat.DA_COC && status != TrangThaiLichDat.DANG_CHOI) {
       throw new BusinessException(ErrorCode.VALIDATION_ERROR,
           "KhuyenMai can only be applied to active lichdat");
     }
@@ -153,7 +176,7 @@ public class LichDat {
     return LichDat.restore(id, lichdatCode, khachhangId, nhanvienId,
         Objects.requireNonNull(loaisanId), Objects.requireNonNull(timeRange),
         actualEndTime, depositAmount, loaisanAmount, overtimeAmount, serviceAmount,
-        discountAmount, finalAmount, status, cancelledReason, khuyenmaiId);
+        discountAmount, finalAmount, status, cancelledReason, khuyenmaiId, khungGioId, heSoGiaSnapshot);
   }
 
   public void cancel(final String reason) {
@@ -177,6 +200,9 @@ public class LichDat {
   private String validateLichDatCode(final String lichdatCode) {
     if (lichdatCode == null || lichdatCode.isBlank()) {
       throw new BusinessException(ErrorCode.VALIDATION_ERROR, "LichDat code must not be blank");
+    }
+    if (lichdatCode.length() > 30) {
+      throw new BusinessException(ErrorCode.VALIDATION_ERROR, "LichDat code must not exceed 30 characters");
     }
 
     return lichdatCode;
@@ -244,6 +270,14 @@ public class LichDat {
 
   public String getCancelledReason() {
     return cancelledReason;
+  }
+
+  public UUID getKhungGioId() {
+    return khungGioId;
+  }
+
+  public BigDecimal getHeSoGiaSnapshot() {
+    return heSoGiaSnapshot;
   }
 }
 

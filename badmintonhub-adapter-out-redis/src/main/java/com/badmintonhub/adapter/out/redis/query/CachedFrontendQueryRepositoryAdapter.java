@@ -76,4 +76,9 @@ class CachedFrontendQueryRepositoryAdapter implements FrontendQueryRepository {
     public List<ScheduleLichDatResult> schedule(final LocalDate date) {
         return delegate.schedule(date);
     }
+
+    @Override
+    public List<ScheduleLichDatResult> listLichDatsByKhachHang(final UUID khachhangId) {
+        return delegate.listLichDatsByKhachHang(khachhangId);
+    }
 }

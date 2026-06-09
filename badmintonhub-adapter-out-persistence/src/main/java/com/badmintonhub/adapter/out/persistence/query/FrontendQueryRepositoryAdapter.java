@@ -12,6 +12,8 @@ import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Component;
 
 import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -106,15 +108,23 @@ class FrontendQueryRepositoryAdapter implements FrontendQueryRepository {
                 rs.getBigDecimal("final_amount"),
                 rs.getString("status"),
                 rs.getString("cancelled_reason"),
-                dichVus(lichdatId),
+                List.of(),
+                List.of()
+        ));
+        return results.stream().findFirst().map(detail -> new LichDatDetailResult(
+                detail.id(), detail.lichdatCode(), detail.khachhangId(), detail.nhanvienId(),
+                detail.loaisanId(), detail.khuyenmaiId(), detail.startTime(), detail.endTime(),
+                detail.actualEndTime(), detail.depositAmount(), detail.loaisanAmount(),
+                detail.overtimeAmount(), detail.serviceAmount(), detail.discountAmount(),
+                detail.finalAmount(), detail.status(), detail.cancelledReason(),
+                dichVusByLichDatIds(List.of(lichdatId)).getOrDefault(lichdatId, List.of()),
                 thanhtoans(lichdatId)
         ));
-        return results.stream().findFirst();
     }
 
     @Override
     public List<ScheduleLichDatResult> schedule(final LocalDate date) {
-        return jdbcTemplate.query("""
+        final List<ScheduleRow> rows = jdbcTemplate.query("""
                 select b.id, b.lichdat_code, b.loaisan_id, c.code as loaisan_code,
                        b.start_time, b.end_time, b.status, b.deposit_amount, b.khachhang_id,
                        cust.full_name as khachhang_name, cust.phone_number as khachhang_phone,
@@ -125,46 +135,103 @@ class FrontendQueryRepositoryAdapter implements FrontendQueryRepository {
                 left join khachhangs cust on cust.id = b.khachhang_id
                 where b.start_time < :endOfDay
                   and b.end_time >= :startOfDay
-                  and b.status in ('DA_COC', 'DA_COC', 'DANG_CHOI', 'HOAN_THANH')
+                  and b.status in ('DA_COC', 'DANG_CHOI', 'HOAN_THANH')
                 order by c.code, b.start_time
                 """, Map.of("startOfDay", date.atStartOfDay(), "endOfDay", date.plusDays(1).atStartOfDay()),
-                (rs, rowNum) -> new ScheduleLichDatResult(
-                        rs.getObject("id", UUID.class),
-                        rs.getString("lichdat_code"),
-                        rs.getObject("loaisan_id", UUID.class),
-                        rs.getString("loaisan_code"),
-                        rs.getTimestamp("start_time").toLocalDateTime(),
-                        rs.getTimestamp("end_time").toLocalDateTime(),
-                        rs.getString("status"),
-                        rs.getBigDecimal("deposit_amount"),
-                        rs.getObject("khachhang_id", UUID.class),
-                        rs.getString("khachhang_name"),
-                        rs.getString("khachhang_phone"),
-                        rs.getTimestamp("actual_end_time") == null ? null : rs.getTimestamp("actual_end_time").toLocalDateTime(),
-                        rs.getBigDecimal("loaisan_amount"),
-                        rs.getBigDecimal("overtime_amount"),
-                        rs.getBigDecimal("service_amount"),
-                        rs.getBigDecimal("discount_amount"),
-                        rs.getBigDecimal("final_amount"),
-                        dichVus(rs.getObject("id", UUID.class))
-                ));
+                this::mapScheduleRow);
+
+        final List<UUID> lichdatIds = rows.stream().map(ScheduleRow::id).toList();
+        final Map<UUID, List<ChiTietDichVuSummaryResult>> dichVuMap = dichVusByLichDatIds(lichdatIds);
+
+        return rows.stream()
+                .map(row -> new ScheduleLichDatResult(
+                        row.id(), row.lichdatCode(), row.loaisanId(), row.loaisanCode(),
+                        row.startTime(), row.endTime(), row.status(), row.depositAmount(),
+                        row.khachhangId(), row.khachhangName(), row.khachhangPhone(),
+                        row.actualEndTime(), row.loaisanAmount(), row.overtimeAmount(),
+                        row.serviceAmount(), row.discountAmount(), row.finalAmount(),
+                        dichVuMap.getOrDefault(row.id(), List.of())
+                ))
+                .toList();
     }
 
-    private List<ChiTietDichVuSummaryResult> dichVus(final UUID lichdatId) {
-        return jdbcTemplate.query("""
-                select bsi.dich_vu_id, si.name, bsi.quantity, bsi.unit_price,
+    @Override
+    public List<ScheduleLichDatResult> listLichDatsByKhachHang(final UUID khachhangId) {
+        final List<ScheduleRow> rows = jdbcTemplate.query("""
+                select b.id, b.lichdat_code, b.loaisan_id, c.code as loaisan_code,
+                       b.start_time, b.end_time, b.status, b.deposit_amount, b.khachhang_id,
+                       cust.full_name as khachhang_name, cust.phone_number as khachhang_phone,
+                       b.actual_end_time, b.loaisan_amount, b.overtime_amount, b.service_amount,
+                       b.discount_amount, b.final_amount
+                from lichdats b
+                join loaisans c on c.id = b.loaisan_id
+                left join khachhangs cust on cust.id = b.khachhang_id
+                where b.khachhang_id = :khachhangId
+                order by b.start_time desc
+                limit 100
+                """, Map.of("khachhangId", khachhangId), this::mapScheduleRow);
+
+        final List<UUID> lichdatIds = rows.stream().map(ScheduleRow::id).toList();
+        final Map<UUID, List<ChiTietDichVuSummaryResult>> dichVuMap = dichVusByLichDatIds(lichdatIds);
+
+        return rows.stream()
+                .map(row -> new ScheduleLichDatResult(
+                        row.id(), row.lichdatCode(), row.loaisanId(), row.loaisanCode(),
+                        row.startTime(), row.endTime(), row.status(), row.depositAmount(),
+                        row.khachhangId(), row.khachhangName(), row.khachhangPhone(),
+                        row.actualEndTime(), row.loaisanAmount(), row.overtimeAmount(),
+                        row.serviceAmount(), row.discountAmount(), row.finalAmount(),
+                        dichVuMap.getOrDefault(row.id(), List.of())
+                ))
+                .toList();
+    }
+
+    private ScheduleRow mapScheduleRow(final java.sql.ResultSet rs, final int rowNum) throws java.sql.SQLException {
+        return new ScheduleRow(
+                rs.getObject("id", UUID.class),
+                rs.getString("lichdat_code"),
+                rs.getObject("loaisan_id", UUID.class),
+                rs.getString("loaisan_code"),
+                rs.getTimestamp("start_time").toLocalDateTime(),
+                rs.getTimestamp("end_time").toLocalDateTime(),
+                rs.getString("status"),
+                rs.getBigDecimal("deposit_amount"),
+                rs.getObject("khachhang_id", UUID.class),
+                rs.getString("khachhang_name"),
+                rs.getString("khachhang_phone"),
+                rs.getTimestamp("actual_end_time") == null ? null : rs.getTimestamp("actual_end_time").toLocalDateTime(),
+                rs.getBigDecimal("loaisan_amount"),
+                rs.getBigDecimal("overtime_amount"),
+                rs.getBigDecimal("service_amount"),
+                rs.getBigDecimal("discount_amount"),
+                rs.getBigDecimal("final_amount")
+        );
+    }
+
+    private Map<UUID, List<ChiTietDichVuSummaryResult>> dichVusByLichDatIds(final List<UUID> lichdatIds) {
+        if (lichdatIds.isEmpty()) {
+            return Map.of();
+        }
+        final Map<UUID, List<ChiTietDichVuSummaryResult>> grouped = new HashMap<>();
+        jdbcTemplate.query("""
+                select bsi.lichdat_id, bsi.dich_vu_id, si.name, bsi.quantity, bsi.unit_price,
                        bsi.quantity * bsi.unit_price as line_total
                 from chi_tiet_dich_vu bsi
                 join dich_vu si on si.id = bsi.dich_vu_id
-                where bsi.lichdat_id = :lichdatId
-                order by bsi.created_at
-                """, Map.of("lichdatId", lichdatId), (rs, rowNum) -> new ChiTietDichVuSummaryResult(
-                rs.getObject("dich_vu_id", UUID.class),
-                rs.getString("name"),
-                rs.getInt("quantity"),
-                rs.getBigDecimal("unit_price"),
-                rs.getBigDecimal("line_total")
-        ));
+                where bsi.lichdat_id in (:lichdatIds)
+                order by bsi.lichdat_id, bsi.created_at
+                """, Map.of("lichdatIds", lichdatIds), (rs, rowNum) -> {
+            final UUID lichdatId = rs.getObject("lichdat_id", UUID.class);
+            grouped.computeIfAbsent(lichdatId, ignored -> new ArrayList<>()).add(new ChiTietDichVuSummaryResult(
+                    rs.getObject("dich_vu_id", UUID.class),
+                    rs.getString("name"),
+                    rs.getInt("quantity"),
+                    rs.getBigDecimal("unit_price"),
+                    rs.getBigDecimal("line_total")
+            ));
+            return null;
+        });
+        return grouped;
     }
 
     private List<ThanhToanSummaryResult> thanhtoans(final UUID lichdatId) {
@@ -182,6 +249,13 @@ class FrontendQueryRepositoryAdapter implements FrontendQueryRepository {
                 rs.getTimestamp("paid_at").toLocalDateTime()
         ));
     }
+
+    private record ScheduleRow(UUID id, String lichdatCode, UUID loaisanId, String loaisanCode,
+                               java.time.LocalDateTime startTime, java.time.LocalDateTime endTime,
+                               String status, java.math.BigDecimal depositAmount, UUID khachhangId,
+                               String khachhangName, String khachhangPhone,
+                               java.time.LocalDateTime actualEndTime, java.math.BigDecimal loaisanAmount,
+                               java.math.BigDecimal overtimeAmount, java.math.BigDecimal serviceAmount,
+                               java.math.BigDecimal discountAmount, java.math.BigDecimal finalAmount) {
+    }
 }
-
-

@@ -34,6 +34,12 @@ class LichDatJpaEntity {
     @Column(name = "khuyenmai_id")
     private UUID khuyenmaiId;
 
+    @Column(name = "khung_gio_id")
+    private UUID khungGioId;
+
+    @Column(name = "he_so_gia_snapshot", nullable = false, precision = 4, scale = 2)
+    private BigDecimal heSoGiaSnapshot = BigDecimal.ONE;
+
     @Column(name = "start_time", nullable = false)
     private LocalDateTime startTime;
 
@@ -122,6 +128,22 @@ class LichDatJpaEntity {
 
     void setKhuyenMaiId(final UUID khuyenmaiId) {
         this.khuyenmaiId = khuyenmaiId;
+    }
+
+    UUID getKhungGioId() {
+        return khungGioId;
+    }
+
+    void setKhungGioId(final UUID khungGioId) {
+        this.khungGioId = khungGioId;
+    }
+
+    BigDecimal getHeSoGiaSnapshot() {
+        return heSoGiaSnapshot;
+    }
+
+    void setHeSoGiaSnapshot(final BigDecimal heSoGiaSnapshot) {
+        this.heSoGiaSnapshot = heSoGiaSnapshot;
     }
 
     LocalDateTime getStartTime() {
