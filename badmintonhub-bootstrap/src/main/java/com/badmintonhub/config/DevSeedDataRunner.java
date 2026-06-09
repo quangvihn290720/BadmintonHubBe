@@ -7,8 +7,8 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
-import java.time.LocalDateTime;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.UUID;
 
@@ -69,7 +69,7 @@ class DevSeedDataRunner implements ApplicationRunner {
     }
 
     private void seedLoaiSan(final String id, final String code, final BigDecimal price, final String note,
-                           final String status) {
+                             final String status) {
         jdbcTemplate.update("""
                 insert into loaisans (id, code, base_price_per_hour, location_note, status)
                 values (?, ?, ?, ?, ?)
@@ -82,7 +82,7 @@ class DevSeedDataRunner implements ApplicationRunner {
     }
 
     private void seedKhachHang(final String id, final String fullName, final String phone, final String email,
-                              final String status) {
+                               final String status) {
         jdbcTemplate.update("""
                 insert into khachhangs (id, full_name, phone_number, email, status)
                 values (?, ?, ?, ?, ?)
@@ -95,7 +95,7 @@ class DevSeedDataRunner implements ApplicationRunner {
     }
 
     private void seedKhungGio(final String id, final String name, final LocalTime startTime, final LocalTime endTime,
-                               final BigDecimal multiplier) {
+                              final BigDecimal multiplier) {
         jdbcTemplate.update("""
                 insert into khung_gio (id, name, start_time, end_time, multiplier, effective_from, status)
                 values (?, ?, ?, ?, ?, ?, 'ACTIVE')

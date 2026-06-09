@@ -1,0 +1,64 @@
+# Render + Neon + Aiven Kafka + Upstash Redis
+# Activate with: SPRING_PROFILES_ACTIVE=prod,prod-managed
+#
+# Aiven Kafka (default): Client certificate / mTLS — no password needed.
+#   AIVEN_KAFKA_AUTH_METHOD=mtls (default)
+#   AIVEN_KAFKA_BOOTSTRAP_SERVERS=<host>:<port>
+#   AIVEN_KAFKA_ACCESS_CERT, AIVEN_KAFKA_ACCESS_KEY, AIVEN_KAFKA_CA_CERT
+#
+# Alternative: switch Aiven UI to "SASL", then set:
+#   AIVEN_KAFKA_AUTH_METHOD=sasl
+#   AIVEN_KAFKA_USERNAME, AIVEN_KAFKA_PASSWORD, AIVEN_KAFKA_CA_CERT
+#
+# Upstash: SPRING_DATA_REDIS_URL=rediss://default:<token>@<host>:6379
+
+spring:
+  data:
+    redis:
+      url: ${SPRING_DATA_REDIS_URL:}
+      host: ${UPSTASH_REDIS_HOST:}
+      port: ${UPSTASH_REDIS_PORT:6379}
+      password: ${UPSTASH_REDIS_PASSWORD:}
+      username: ${UPSTASH_REDIS_USERNAME:default}
+      ssl:
+        enabled: ${REDIS_SSL_ENABLED:true}
+      timeout: 2s
+      connect-timeout: 3s
+      lettuce:
+        pool:
+          max-active: 8
+          max-idle: 4
+          min-idle: 1
+          max-wait: 1s
+        shutdown-timeout: 100ms
+
+  kafka:
+    bootstrap-servers: ${AIVEN_KAFKA_BOOTSTRAP_SERVERS}
+    producer:
+      acks: all
+      retries: 3
+      properties:
+        delivery.timeout.ms: 30000
+        request.timeout.ms: 10000
+        linger.ms: 5
+        enable.idempotence: true
+        max.in.flight.requests.per.connection: 1
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+
+badmintonhub:
+  redis:
+    enabled: true
+  kafka:
+    enabled: true
+    lichdat-events-topic: ${KAFKA_LICHDAT_EVENTS_TOPIC:badmintonhub.lichdat.events}
+  outbox:
+    relay:
+      enabled: true
+      fixed-delay: 10000
+      batch-size: 10
+
+management:
+  health:
+    redis:
+      enabled: true

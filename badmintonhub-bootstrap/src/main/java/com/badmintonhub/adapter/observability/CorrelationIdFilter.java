@@ -18,8 +18,7 @@ class CorrelationIdFilter extends OncePerRequestFilter {
     private static final String MDC_KEY = "requestId";
 
     @Override
-    protected void doFilterInternal(final HttpServletRequest request, final HttpServletResponse response,
-                                    final FilterChain filterChain) throws ServletException, IOException {
+    protected void doFilterInternal(final HttpServletRequest request, final HttpServletResponse response, final FilterChain filterChain) throws ServletException, IOException {
         final String requestId = requestId(request);
         MDC.put(MDC_KEY, requestId);
         response.setHeader(HEADER, requestId);

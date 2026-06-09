@@ -27,11 +27,59 @@ class AuditLogJpaEntity {
     @Column(name = "created_at", nullable = false)
     private LocalDateTime createdAt;
 
-    void setId(UUID id) { this.id = id; }
-    void setActorId(UUID actorId) { this.actorId = actorId; }
-    void setAction(String action) { this.action = action; }
-    void setEntityType(String entityType) { this.entityType = entityType; }
-    void setEntityId(UUID entityId) { this.entityId = entityId; }
-    void setNewValue(String newValue) { this.newValue = newValue; }
-    void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
+    void setId(UUID id) {
+        this.id = id;
+    }
+
+    void setActorId(UUID actorId) {
+        this.actorId = actorId;
+    }
+
+    void setAction(String action) {
+        this.action = action;
+    }
+
+    void setEntityType(String entityType) {
+        this.entityType = entityType;
+    }
+
+    void setEntityId(UUID entityId) {
+        this.entityId = entityId;
+    }
+
+    void setNewValue(String newValue) {
+        this.newValue = newValue;
+    }
+
+    void setCreatedAt(LocalDateTime createdAt) {
+        this.createdAt = createdAt;
+    }
+
+    UUID getId() {
+        return id;
+    }
+
+    UUID getActorId() {
+        return actorId;
+    }
+
+    String getAction() {
+        return action;
+    }
+
+    String getEntityType() {
+        return entityType;
+    }
+
+    UUID getEntityId() {
+        return entityId;
+    }
+
+    String getNewValue() {
+        return newValue;
+    }
+
+    LocalDateTime getCreatedAt() {
+        return createdAt;
+    }
 }

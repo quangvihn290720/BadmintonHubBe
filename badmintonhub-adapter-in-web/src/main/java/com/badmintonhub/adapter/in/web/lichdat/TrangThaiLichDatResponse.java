@@ -4,11 +4,7 @@ import com.badmintonhub.domain.lichdat.TrangThaiLichDat;
 
 import java.util.UUID;
 
-public record TrangThaiLichDatResponse(
-        UUID lichdatId,
-        String lichdatCode,
-        TrangThaiLichDat status
-) {
+public record TrangThaiLichDatResponse(UUID lichdatId, String lichdatCode, TrangThaiLichDat status) {
 }
 
 

@@ -144,6 +144,18 @@ public class LichDat {
     this.discountAmount = Objects.requireNonNull(discountAmount);
   }
 
+  public LichDat withSchedule(final LoaiSanId loaisanId, final TimeRange timeRange) {
+    if (status != TrangThaiLichDat.DA_COC) {
+      throw new BusinessException(ErrorCode.VALIDATION_ERROR,
+          "Only deposited lichdat can be rescheduled");
+    }
+
+    return LichDat.restore(id, lichdatCode, khachhangId, nhanvienId,
+        Objects.requireNonNull(loaisanId), Objects.requireNonNull(timeRange),
+        actualEndTime, depositAmount, loaisanAmount, overtimeAmount, serviceAmount,
+        discountAmount, finalAmount, status, cancelledReason, khuyenmaiId);
+  }
+
   public void cancel(final String reason) {
     if (status == TrangThaiLichDat.HOAN_THANH) {
       throw new BusinessException(ErrorCode.VALIDATION_ERROR,

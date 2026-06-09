@@ -12,11 +12,7 @@ import org.springframework.context.annotation.Configuration;
 class AuthApplicationConfiguration {
 
     @Bean
-    LoginUseCase loginUseCase(
-            final NhanVienCredentialRepository nhanvienCredentialRepository,
-            final PasswordVerifier passwordVerifier,
-            final AccessTokenGenerator accessTokenGenerator
-    ) {
+    LoginUseCase loginUseCase(final NhanVienCredentialRepository nhanvienCredentialRepository, final PasswordVerifier passwordVerifier, final AccessTokenGenerator accessTokenGenerator) {
         return new AuthApplicationService(nhanvienCredentialRepository, passwordVerifier, accessTokenGenerator);
     }
 }

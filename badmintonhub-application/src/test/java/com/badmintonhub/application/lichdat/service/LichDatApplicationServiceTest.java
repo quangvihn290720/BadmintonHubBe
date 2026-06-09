@@ -46,6 +46,7 @@ class LichDatApplicationServiceTest {
     private LichDatSlotLockPort lichdatSlotLockPort;
     private LichDatEventPublisher lichdatEventPublisher;
     private ThanhToanRepository thanhtoanRepository;
+    private com.badmintonhub.application.notification.port.out.NotificationPort notificationPort;
     private LichDatApplicationService service;
 
     @BeforeEach
@@ -56,8 +57,10 @@ class LichDatApplicationServiceTest {
         lichdatSlotLockPort = mock(LichDatSlotLockPort.class);
         lichdatEventPublisher = mock(LichDatEventPublisher.class);
         thanhtoanRepository = mock(ThanhToanRepository.class);
+        notificationPort = mock(com.badmintonhub.application.notification.port.out.NotificationPort.class);
 
-        service = new LichDatApplicationService(lichdatRepository, loaisanAvailabilityPort, lichdatCodeGenerator, lichdatSlotLockPort, lichdatEventPublisher, thanhtoanRepository);
+        service = new LichDatApplicationService(lichdatRepository, loaisanAvailabilityPort, lichdatCodeGenerator,
+                lichdatSlotLockPort, lichdatEventPublisher, thanhtoanRepository, notificationPort);
     }
 
     @Test

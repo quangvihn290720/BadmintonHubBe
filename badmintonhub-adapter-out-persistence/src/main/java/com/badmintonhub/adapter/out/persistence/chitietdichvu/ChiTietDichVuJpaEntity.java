@@ -25,11 +25,28 @@ class ChiTietDichVuJpaEntity {
     @Column(name = "note", length = 255)
     private String note;
 
-    void setId(UUID id) { this.id = id; }
-    void setLichDatId(UUID lichdatId) { this.lichdatId = lichdatId; }
-    void setDichVuId(UUID dichVuId) { this.dichVuId = dichVuId; }
-    void setQuantity(int quantity) { this.quantity = quantity; }
-    void setUnitPrice(BigDecimal unitPrice) { this.unitPrice = unitPrice; }
-    void setNote(String note) { this.note = note; }
+    void setId(UUID id) {
+        this.id = id;
+    }
+
+    void setLichDatId(UUID lichdatId) {
+        this.lichdatId = lichdatId;
+    }
+
+    void setDichVuId(UUID dichVuId) {
+        this.dichVuId = dichVuId;
+    }
+
+    void setQuantity(int quantity) {
+        this.quantity = quantity;
+    }
+
+    void setUnitPrice(BigDecimal unitPrice) {
+        this.unitPrice = unitPrice;
+    }
+
+    void setNote(String note) {
+        this.note = note;
+    }
 }
 

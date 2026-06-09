@@ -74,7 +74,8 @@ class LichDatLifecycleApplicationServiceTest {
                 thanhtoanRepository,
                 loaisanPricingPort,
                 mock(LichDatEventPublisher.class),
-                mock(AuditLogPort.class)
+                mock(AuditLogPort.class),
+                mock(com.badmintonhub.application.notification.port.out.NotificationPort.class)
         );
     }
 

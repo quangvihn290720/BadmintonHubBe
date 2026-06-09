@@ -33,43 +33,26 @@ class KhachHangManagementRepositoryAdapter implements KhachHangManagementReposit
                    or lower(coalesce(c.email, '')) like :keyword
                 group by c.id, c.full_name, c.phone_number, c.email, c.status, c.created_at
                 order by c.created_at desc, c.full_name
-                """, Map.of("keyword", like), (rs, rowNum) -> new KhachHangResult(
-                rs.getObject("id", UUID.class),
-                rs.getString("full_name"),
-                rs.getString("phone_number"),
-                rs.getString("email"),
-                rs.getString("status"),
-                rs.getLong("total_lichdats"),
-                rs.getTimestamp("created_at").toLocalDateTime()
-        ));
+                """, Map.of("keyword", like), (rs, rowNum) -> new KhachHangResult(rs.getObject("id", UUID.class), rs.getString("full_name"), rs.getString("phone_number"), rs.getString("email"), rs.getString("status"), rs.getLong("total_lichdats"), rs.getTimestamp("created_at").toLocalDateTime()));
     }
 
     @Override
     public Optional<KhachHangResult> findByPhone(final String phoneNumber) {
-        return listKhachHangs(phoneNumber).stream()
-                .filter(khachhang -> khachhang.phoneNumber().equals(phoneNumber))
-                .findFirst();
+        return listKhachHangs(phoneNumber).stream().filter(khachhang -> khachhang.phoneNumber().equals(phoneNumber)).findFirst();
     }
 
     @Override
-    public KhachHangResult createKhachHang(final String fullName, final String phoneNumber, final String email,
-                                         final String status) {
+    public KhachHangResult createKhachHang(final String fullName, final String phoneNumber, final String email, final String status) {
         final UUID id = UUID.randomUUID();
         jdbcTemplate.update("""
                 insert into khachhangs (id, full_name, phone_number, email, status)
                 values (:id, :fullName, :phoneNumber, :email, :status)
-                """, new MapSqlParameterSource()
-                .addValue("id", id)
-                .addValue("fullName", fullName)
-                .addValue("phoneNumber", phoneNumber)
-                .addValue("email", email)
-                .addValue("status", status));
+                """, new MapSqlParameterSource().addValue("id", id).addValue("fullName", fullName).addValue("phoneNumber", phoneNumber).addValue("email", email).addValue("status", status));
         return findByPhone(phoneNumber).orElseThrow();
     }
 
     @Override
-    public KhachHangResult updateKhachHang(final UUID khachhangId, final String fullName, final String phoneNumber,
-                                         final String email, final String status) {
+    public KhachHangResult updateKhachHang(final UUID khachhangId, final String fullName, final String phoneNumber, final String email, final String status) {
         jdbcTemplate.update("""
                 update khachhangs
                 set full_name = :fullName,
@@ -78,12 +61,7 @@ class KhachHangManagementRepositoryAdapter implements KhachHangManagementReposit
                     status = :status,
                     updated_at = current_timestamp
                 where id = :id
-                """, new MapSqlParameterSource()
-                .addValue("id", khachhangId)
-                .addValue("fullName", fullName)
-                .addValue("phoneNumber", phoneNumber)
-                .addValue("email", email)
-                .addValue("status", status));
+                """, new MapSqlParameterSource().addValue("id", khachhangId).addValue("fullName", fullName).addValue("phoneNumber", phoneNumber).addValue("email", email).addValue("status", status));
         return findByPhone(phoneNumber).orElseThrow();
     }
 
@@ -102,15 +80,7 @@ class KhachHangManagementRepositoryAdapter implements KhachHangManagementReposit
                 left join lichdats b on b.khachhang_id = c.id
                 where c.id = :id
                 group by c.id, c.full_name, c.phone_number, c.email, c.status, c.created_at
-                """, Map.of("id", khachhangId), (rs, rowNum) -> new KhachHangResult(
-                rs.getObject("id", UUID.class),
-                rs.getString("full_name"),
-                rs.getString("phone_number"),
-                rs.getString("email"),
-                rs.getString("status"),
-                rs.getLong("total_lichdats"),
-                rs.getTimestamp("created_at").toLocalDateTime()
-        )).stream().findFirst().orElseThrow();
+                """, Map.of("id", khachhangId), (rs, rowNum) -> new KhachHangResult(rs.getObject("id", UUID.class), rs.getString("full_name"), rs.getString("phone_number"), rs.getString("email"), rs.getString("status"), rs.getLong("total_lichdats"), rs.getTimestamp("created_at").toLocalDateTime())).stream().findFirst().orElseThrow();
     }
 }
 

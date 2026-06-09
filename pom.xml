@@ -20,6 +20,8 @@
         <module>badmintonhub-adapter-out-persistence</module>
         <module>badmintonhub-adapter-out-redis</module>
         <module>badmintonhub-adapter-out-kafka</module>
+        <module>badmintonhub-adapter-out-notification</module>
+        <module>badmintonhub-adapter-in-kafka</module>
         <module>badmintonhub-adapter-security</module>
         <module>badmintonhub-bootstrap</module>
     </modules>

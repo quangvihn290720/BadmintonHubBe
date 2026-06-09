@@ -11,6 +11,8 @@ public interface LichDatRepository {
 
     boolean existsOverlappingLichDat(LoaiSanId loaisanId, TimeRange timeRange);
 
+    boolean existsOverlappingLichDatExcluding(LoaiSanId loaisanId, TimeRange timeRange, LichDatId excludeLichDatId);
+
     Optional<LichDat> findById(LichDatId lichdatId);
 
     LichDat save(LichDat lichdat);

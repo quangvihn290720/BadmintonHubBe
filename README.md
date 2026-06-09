@@ -63,61 +63,99 @@ Recommended free-tier course/demo setup:
 
 - Backend: Render Web Service using the included `Dockerfile` or `render.yaml`
 - Database: Neon PostgreSQL
+- Message broker: Aiven Kafka (free tier)
+- Cache/lock: Upstash Redis (free tier)
 - Frontend: Vercel
-- Backend profile: `prod-free`
+- Backend profile: `prod,prod-managed` (or `prod-free` for PostgreSQL-only)
+
+### Profile `prod,prod-managed` (Neon + Aiven + Upstash)
 
 Render environment variables:
 
 | Variable | Example | Notes |
 | --- | --- | --- |
-| `SPRING_PROFILES_ACTIVE` | `prod-free` | PostgreSQL-only free deployment profile. |
+| `SPRING_PROFILES_ACTIVE` | `prod,prod-managed` | Enables managed Kafka/Redis settings. |
 | `PORT` | Render-provided | App binds to `${PORT:8080}`. |
-| `SPRING_DATASOURCE_URL` | `jdbc:postgresql://host/db?sslmode=require` | Use Neon JDBC URL with SSL required. |
-| `SPRING_DATASOURCE_USERNAME` | `<neon-user>` | From Neon connection details. |
-| `SPRING_DATASOURCE_PASSWORD` | `<neon-password>` | From Neon connection details. |
+| `SPRING_DATASOURCE_URL` | `jdbc:postgresql://host/db?sslmode=require` | Neon JDBC URL with SSL. |
+| `SPRING_DATASOURCE_USERNAME` | `<neon-user>` | From Neon. |
+| `SPRING_DATASOURCE_PASSWORD` | `<neon-password>` | From Neon. |
 | `JWT_SECRET` | long random secret | Required in production. |
 | `JWT_EXPIRATION` | `PT24H` | ISO-8601 duration. |
 | `APP_CORS_ALLOWED_ORIGINS` | `https://your-app.vercel.app` | Comma-separated frontend origins. |
-| `OUTBOX_RELAY_ENABLED` | `false` | Disable Kafka relay on free tier. |
-| `KAFKA_ENABLED` | `false` | Avoid requiring Kafka on Render free. |
-| `REDIS_ENABLED` | `false` | Use no-op lock; PostgreSQL overlap constraint remains authoritative. |
-| `DEMO_SEED_ENABLED` | `true` for demo seed | Idempotent. Leave `false` for real data. |
-| `SPRING_FLYWAY_ENABLED` | `true` | Let Flyway create/update schema. |
-| `SPRINGDOC_ENABLED` | `false` | Swagger disabled by default in prod. |
+| `SPRING_DATA_REDIS_URL` | `rediss://default:token@host.upstash.io:6379` | **Recommended.** Copy from Upstash console. |
+| `UPSTASH_REDIS_HOST` | `host.upstash.io` | Alternative to URL if you split credentials. |
+| `UPSTASH_REDIS_PASSWORD` | `<token>` | Upstash password/token. |
+| `REDIS_SSL_ENABLED` | `true` | Required for Upstash free tier. |
+| `AIVEN_KAFKA_AUTH_METHOD` | `mtls` | Default on Aiven UI ("Client certificate"). Use `sasl` only if you switch auth in Aiven. |
+| `AIVEN_KAFKA_BOOTSTRAP_SERVERS` | `kafka-xx.aivencloud.com:24339` | Host + Port from Aiven (not the full Service URI). |
+| `AIVEN_KAFKA_ACCESS_CERT` | PEM | Show/download **Access certificate** from Aiven. |
+| `AIVEN_KAFKA_ACCESS_KEY` | PEM | Show/download **Access key** (private key) from Aiven. |
+| `AIVEN_KAFKA_CA_CERT` | PEM | Show/download **CA certificate** from Aiven. |
+| `AIVEN_KAFKA_USERNAME` | `avnadmin` | Only when `AIVEN_KAFKA_AUTH_METHOD=sasl`. |
+| `AIVEN_KAFKA_PASSWORD` | `<password>` | Only when using SASL in Aiven UI. |
+| `KAFKA_LICHDAT_EVENTS_TOPIC` | `badmintonhub.lichdat.events` | Create this topic in Aiven first. |
+| `DEMO_SEED_ENABLED` | `false` | Set `true` once for demo seed. |
+| `SPRINGDOC_ENABLED` | `false` | Swagger disabled in prod. |
+
+Upstash setup:
+
+1. Open your Upstash Redis database in the console.
+2. Copy the **Redis URL** (`rediss://...`) into `SPRING_DATA_REDIS_URL` on Render.
+3. Free tier uses TLS (`rediss://`); no extra config needed when using the URL.
+
+Aiven Kafka setup (Client certificate — no password):
+
+1. In Aiven → Connect → keep **Client certificate** selected (not SASL).
+2. Create topic `badmintonhub.lichdat.events`.
+3. Set `AIVEN_KAFKA_BOOTSTRAP_SERVERS` = `<Host>:<Port>` (e.g. `kafka-xxx.h.aivencloud.com:24339`).
+4. Click **Show** on Access certificate, Access key, CA certificate — paste each into Render env vars.
+   Use `\n` for line breaks on Render (the app converts them automatically).
+5. Deploy; outbox relay publishes lichdat events every 10 seconds.
+
+If you prefer username/password: switch Aiven to **SASL**, set `AIVEN_KAFKA_AUTH_METHOD=sasl`, then use `AIVEN_KAFKA_USERNAME` + `AIVEN_KAFKA_PASSWORD`.
 
 Neon setup:
 
 1. Create a Neon project and database.
-2. Copy the JDBC connection string.
-3. Ensure the URL includes `?sslmode=require`.
-4. Put datasource URL, username, and password into Render environment variables.
-5. Let Flyway run on first deploy.
-6. For a seeded demo database, set `DEMO_SEED_ENABLED=true` for first deploy. Set it back to `false` if you do not want future seed updates.
+2. Copy the JDBC connection string with `?sslmode=require`.
+3. Put datasource URL, username, and password into Render environment variables.
+4. Let Flyway run on first deploy.
+
+### Profile `prod-free` (PostgreSQL only)
+
+Use when you do not want managed Kafka/Redis:
+
+| Variable | Value |
+| --- | --- |
+| `SPRING_PROFILES_ACTIVE` | `prod-free` |
+| `KAFKA_ENABLED` | `false` |
+| `REDIS_ENABLED` | `false` |
+| `OUTBOX_RELAY_ENABLED` | `false` |
+
+LichDat overlap safety still relies on PostgreSQL constraints. Outbox rows persist but are not relayed.
 
 Render free limitations:
 
 - Service may sleep when idle, so first request can be slow.
 - Local filesystem is ephemeral.
-- `prod-free` runs without Redis/Kafka. LichDat overlap safety still relies on PostgreSQL constraints. Outbox rows persist, but are not relayed until Kafka is enabled.
-- This is suitable for a course/demo deployment, not production operations.
+- Managed free tiers have connection and throughput limits; outbox relay uses small batches (10 events / 10s).
+- Suitable for course/demo deployment, not production operations.
 
 ## Environment Variables
 
-- `SPRING_PROFILES_ACTIVE`
-- `SPRING_DATASOURCE_URL`
-- `SPRING_DATASOURCE_USERNAME`
-- `SPRING_DATASOURCE_PASSWORD`
-- `SPRING_DATA_REDIS_HOST`
-- `SPRING_DATA_REDIS_PORT`
-- `SPRING_KAFKA_BOOTSTRAP_SERVERS`
-- `JWT_SECRET`
-- `JWT_EXPIRATION`
-- `APP_CORS_ALLOWED_ORIGINS`
-- `REDIS_ENABLED`
-- `KAFKA_ENABLED`
-- `OUTBOX_RELAY_ENABLED`
-- `DEMO_SEED_ENABLED`
-- `SPRINGDOC_ENABLED`
+Local (`dev` / `docker`):
+
+- `SPRING_DATASOURCE_*`, `SPRING_DATA_REDIS_HOST`, `SPRING_KAFKA_BOOTSTRAP_SERVERS`, `JWT_*`
+
+Managed (`prod,prod-managed` on Render):
+
+- `SPRING_DATA_REDIS_URL` (Upstash `rediss://` URL — recommended)
+- `AIVEN_KAFKA_BOOTSTRAP_SERVERS`, `AIVEN_KAFKA_USERNAME`, `AIVEN_KAFKA_PASSWORD`, `AIVEN_KAFKA_CA_CERT`
+- `KAFKA_LICHDAT_EVENTS_TOPIC` (default: `badmintonhub.lichdat.events`)
+
+Feature flags (local / `prod-free` only):
+
+- `REDIS_ENABLED`, `KAFKA_ENABLED`, `OUTBOX_RELAY_ENABLED`
 
 See `.env.example` for demo values.
 

@@ -56,6 +56,19 @@ class OutboxLichDatEventPublisher implements LichDatEventPublisher {
     }
 
     @Override
+    public void publishLichDatRescheduled(final LichDat lichdat) {
+        saveLichDatEvent(lichdat, "LichDatRescheduledEvent", """
+                {"lichdatId":"%s","lichdatCode":"%s","loaisanId":"%s","startTime":"%s","endTime":"%s","status":"%s"}
+                """.formatted(
+                lichdat.getId().value(),
+                lichdat.getLichDatCode(),
+                lichdat.getLoaiSanId().value(),
+                lichdat.getTimeRange().startTime(),
+                lichdat.getTimeRange().endTime(),
+                lichdat.getStatus()).trim());
+    }
+
+    @Override
     public void publishThanhToanCreated(final ThanhToan thanhtoan) {
         final OutboxEventJpaEntity event = new OutboxEventJpaEntity();
         event.setId(UUID.randomUUID());

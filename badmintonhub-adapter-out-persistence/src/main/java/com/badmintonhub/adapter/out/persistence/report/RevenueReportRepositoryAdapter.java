@@ -36,9 +36,7 @@ class RevenueReportRepositoryAdapter implements RevenueReportRepository {
         final long completedCount = countLichDats(params, "HOAN_THANH");
         final long cancelledCount = countLichDats(params, "DA_HUY");
         final Map<PhuongThuc, SignedAmount> breakdown = thanhtoanBreakdown(params);
-        return new DailyRevenueReportResult(date, totalLoaiSan, totalService, totalDeposit, totalFinal,
-                totalRefund, totalDiscount, totalDeposit.add(totalFinal).subtract(totalRefund),
-                completedCount, cancelledCount, totalService, breakdown);
+        return new DailyRevenueReportResult(date, totalLoaiSan, totalService, totalDeposit, totalFinal, totalRefund, totalDiscount, totalDeposit.add(totalFinal).subtract(totalRefund), completedCount, cancelledCount, totalService, breakdown);
     }
 
     private Money sumThanhToan(final Map<String, Object> params, final String type) {
@@ -82,9 +80,7 @@ class RevenueReportRepositoryAdapter implements RevenueReportRepository {
                 where status = 'SUCCESS'
                   and cast(paid_at as date) = :date
                 group by thanhtoan_method
-                """, params, (RowCallbackHandler) row -> result.put(
-                PhuongThuc.valueOf(row.getString("thanhtoan_method")),
-                SignedAmount.of(row.getBigDecimal("amount"))));
+                """, params, (RowCallbackHandler) row -> result.put(PhuongThuc.valueOf(row.getString("thanhtoan_method")), SignedAmount.of(row.getBigDecimal("amount"))));
         return result;
     }
 

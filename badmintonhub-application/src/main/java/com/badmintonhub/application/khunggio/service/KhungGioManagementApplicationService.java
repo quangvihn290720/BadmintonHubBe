@@ -24,20 +24,13 @@ public class KhungGioManagementApplicationService implements KhungGioManagementU
     }
 
     @Override
-    public KhungGioResult createKhungGio(final String name, final LocalTime startTime, final LocalTime endTime,
-                                           final BigDecimal multiplier, final LocalDate effectiveFrom,
-                                           final LocalDate effectiveTo, final String status) {
-        return repository.createKhungGio(name, startTime, endTime, multiplier, effectiveFrom, effectiveTo,
-                normalizeStatus(status));
+    public KhungGioResult createKhungGio(final String name, final LocalTime startTime, final LocalTime endTime, final BigDecimal multiplier, final LocalDate effectiveFrom, final LocalDate effectiveTo, final String status) {
+        return repository.createKhungGio(name, startTime, endTime, multiplier, effectiveFrom, effectiveTo, normalizeStatus(status));
     }
 
     @Override
-    public KhungGioResult updateKhungGio(final UUID khungGioId, final String name, final LocalTime startTime,
-                                           final LocalTime endTime, final BigDecimal multiplier,
-                                           final LocalDate effectiveFrom, final LocalDate effectiveTo,
-                                           final String status) {
-        return repository.updateKhungGio(khungGioId, name, startTime, endTime, multiplier, effectiveFrom,
-                effectiveTo, normalizeStatus(status));
+    public KhungGioResult updateKhungGio(final UUID khungGioId, final String name, final LocalTime startTime, final LocalTime endTime, final BigDecimal multiplier, final LocalDate effectiveFrom, final LocalDate effectiveTo, final String status) {
+        return repository.updateKhungGio(khungGioId, name, startTime, endTime, multiplier, effectiveFrom, effectiveTo, normalizeStatus(status));
     }
 
     @Override

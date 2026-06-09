@@ -4,8 +4,9 @@ services:
     runtime: docker
     plan: free
     envVars:
+      # prod-free = Neon only | prod,prod-managed = Neon + Aiven + Upstash
       - key: SPRING_PROFILES_ACTIVE
-        value: prod-free
+        value: prod,prod-managed
       - key: SPRING_DATASOURCE_URL
         sync: false
       - key: SPRING_DATASOURCE_USERNAME
@@ -18,11 +19,37 @@ services:
         value: PT24H
       - key: APP_CORS_ALLOWED_ORIGINS
         sync: false
-      - key: OUTBOX_RELAY_ENABLED
-        value: "false"
-      - key: KAFKA_ENABLED
-        value: "false"
-      - key: REDIS_ENABLED
-        value: "false"
       - key: DEMO_SEED_ENABLED
         value: "false"
+      - key: SPRINGDOC_ENABLED
+        value: "false"
+      # Upstash Redis — paste the full rediss:// URL from Upstash console (recommended)
+      - key: SPRING_DATA_REDIS_URL
+        sync: false
+      # Or use discrete vars if you prefer:
+      - key: UPSTASH_REDIS_HOST
+        sync: false
+      - key: UPSTASH_REDIS_PORT
+        sync: false
+      - key: UPSTASH_REDIS_PASSWORD
+        sync: false
+      - key: REDIS_SSL_ENABLED
+        value: "true"
+      # Aiven Kafka — Client certificate (mTLS), default on Aiven free tier UI
+      - key: AIVEN_KAFKA_AUTH_METHOD
+        value: mtls
+      - key: AIVEN_KAFKA_BOOTSTRAP_SERVERS
+        sync: false
+      - key: AIVEN_KAFKA_ACCESS_CERT
+        sync: false
+      - key: AIVEN_KAFKA_ACCESS_KEY
+        sync: false
+      - key: AIVEN_KAFKA_CA_CERT
+        sync: false
+      # Only if you switch Aiven UI to SASL:
+      - key: AIVEN_KAFKA_USERNAME
+        sync: false
+      - key: AIVEN_KAFKA_PASSWORD
+        sync: false
+      - key: KAFKA_LICHDAT_EVENTS_TOPIC
+        value: badmintonhub.lichdat.events

@@ -20,15 +20,7 @@ class KhuyenMaiRepositoryAdapter implements KhuyenMaiRepository {
 
     @Override
     public Optional<KhuyenMai> findByCode(final String code) {
-        return repository.findByCode(code).map(entity -> new KhuyenMai(
-                new KhuyenMaiId(entity.getId()),
-                entity.getCode(),
-                entity.getLoaiGiamGia(),
-                Money.of(entity.getDiscountValue()),
-                entity.getRemainingQuantity(),
-                entity.getExpiredAt(),
-                entity.getStatus()
-        ));
+        return repository.findByCode(code).map(entity -> new KhuyenMai(new KhuyenMaiId(entity.getId()), entity.getCode(), entity.getLoaiGiamGia(), Money.of(entity.getDiscountValue()), entity.getRemainingQuantity(), entity.getExpiredAt(), entity.getStatus()));
     }
 
     @Override

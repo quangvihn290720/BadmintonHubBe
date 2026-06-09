@@ -23,6 +23,9 @@ public interface LichDatEventPublisher {
     default void publishLichDatCancelled(final LichDat lichdat) {
     }
 
+    default void publishLichDatRescheduled(final LichDat lichdat) {
+    }
+
     default void publishThanhToanCreated(final ThanhToan thanhtoan) {
     }
 }

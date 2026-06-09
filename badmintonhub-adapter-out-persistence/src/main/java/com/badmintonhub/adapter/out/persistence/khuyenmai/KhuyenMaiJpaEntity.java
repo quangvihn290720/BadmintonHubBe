@@ -29,13 +29,33 @@ class KhuyenMaiJpaEntity {
     @Column(name = "status", nullable = false, length = 30)
     private TrangThaiKhuyenMai status;
 
-    UUID getId() { return id; }
-    String getCode() { return code; }
-    LoaiGiamGia getLoaiGiamGia() { return loaiGiamGia; }
-    BigDecimal getDiscountValue() { return discountValue; }
-    int getRemainingQuantity() { return remainingQuantity; }
-    LocalDateTime getExpiredAt() { return expiredAt; }
-    TrangThaiKhuyenMai getStatus() { return status; }
+    UUID getId() {
+        return id;
+    }
+
+    String getCode() {
+        return code;
+    }
+
+    LoaiGiamGia getLoaiGiamGia() {
+        return loaiGiamGia;
+    }
+
+    BigDecimal getDiscountValue() {
+        return discountValue;
+    }
+
+    int getRemainingQuantity() {
+        return remainingQuantity;
+    }
+
+    LocalDateTime getExpiredAt() {
+        return expiredAt;
+    }
+
+    TrangThaiKhuyenMai getStatus() {
+        return status;
+    }
 }
 
 

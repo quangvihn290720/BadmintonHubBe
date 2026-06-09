@@ -9,13 +9,11 @@ import com.badmintonhub.domain.shared.Money;
 import com.badmintonhub.domain.shared.TimeRange;
 import com.badmintonhub.domain.thanhtoan.PhuongThuc;
 
-public record CreateLichDatCommand(KhachHangId khachhangId, NhanVienId nhanvienId, LoaiSanId loaisanId, TimeRange timeRange,
-                                   Money depositAmount, PhuongThuc depositPhuongThuc,
+public record CreateLichDatCommand(KhachHangId khachhangId, NhanVienId nhanvienId, LoaiSanId loaisanId,
+                                   TimeRange timeRange, Money depositAmount, PhuongThuc depositPhuongThuc,
                                    String depositTransactionCode) {
 
-    public CreateLichDatCommand(final KhachHangId khachhangId, final NhanVienId nhanvienId,
-                                final LoaiSanId loaisanId, final TimeRange timeRange,
-                                final Money depositAmount) {
+    public CreateLichDatCommand(final KhachHangId khachhangId, final NhanVienId nhanvienId, final LoaiSanId loaisanId, final TimeRange timeRange, final Money depositAmount) {
         this(khachhangId, nhanvienId, loaisanId, timeRange, depositAmount, PhuongThuc.TIEN_MAT, null);
     }
 

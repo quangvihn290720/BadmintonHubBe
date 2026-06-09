@@ -56,6 +56,9 @@ class LichDatControllerTest {
     @MockitoBean
     private CancelLichDatUseCase cancelLichDatUseCase;
 
+    @MockitoBean
+    private com.badmintonhub.application.lichdat.port.in.RescheduleLichDatUseCase rescheduleLichDatUseCase;
+
     @SpringBootConfiguration
     static class TestApplication {
     }

@@ -42,44 +42,8 @@ class SecurityConfig {
 
     @Bean
     SecurityFilterChain securityFilterChain(final HttpSecurity http) {
-        return http
-                .cors(cors -> {
-                })
-                .csrf(AbstractHttpConfigurer::disable)
-                .authorizeHttpRequests(auth -> auth
-                        .requestMatchers(devOnlyPaths()).permitAll()
-                        .requestMatchers(SecurityConstants.PUBLIC_ENDPOINTS).permitAll()
-                        .requestMatchers(HttpMethod.POST, SecurityConstants.BOOKINGS_PATH)
-                        .hasAnyRole(ROLE_ADMIN, ROLE_QUAN_LY, ROLE_THU_NGAN)
-                        .requestMatchers(HttpMethod.POST, SecurityConstants.BOOKING_CHECK_IN_PATH)
-                        .hasAnyRole(ROLE_ADMIN, ROLE_QUAN_LY, ROLE_THU_NGAN)
-                        .requestMatchers(HttpMethod.POST, SecurityConstants.BOOKING_SERVICE_ITEMS_PATH)
-                        .hasAnyRole(ROLE_ADMIN, ROLE_QUAN_LY, ROLE_THU_NGAN)
-                        .requestMatchers(HttpMethod.POST, SecurityConstants.BOOKING_CHECK_OUT_PATH)
-                        .hasAnyRole(ROLE_ADMIN, ROLE_QUAN_LY, ROLE_THU_NGAN)
-                        .requestMatchers(HttpMethod.POST, SecurityConstants.BOOKING_PROMOTION_PATH)
-                        .hasAnyRole(ROLE_ADMIN, ROLE_QUAN_LY, ROLE_THU_NGAN)
-                        .requestMatchers(HttpMethod.POST, SecurityConstants.BOOKING_CANCEL_PATH)
-                        .hasAnyRole(ROLE_ADMIN, ROLE_QUAN_LY, ROLE_THU_NGAN)
-                        .requestMatchers(HttpMethod.GET, SecurityConstants.GENERAL_GET_ENDPOINTS)
-                        .hasAnyRole(ROLE_ADMIN, ROLE_QUAN_LY, ROLE_THU_NGAN)
-                        .requestMatchers(HttpMethod.GET, SecurityConstants.REPORT_ENDPOINTS)
-                        .hasAnyRole(ROLE_ADMIN, ROLE_QUAN_LY)
-                        .requestMatchers(SecurityConstants.ADMIN_EMPLOYEES_PATH)
-                        .hasRole(ROLE_ADMIN)
-                        .requestMatchers(SecurityConstants.ADMIN_AND_QUAN_LY_PATHS)
-                        .hasAnyRole(ROLE_ADMIN, ROLE_QUAN_LY)
-                        .anyRequest().authenticated()
-                )
-                .exceptionHandling(exceptions -> exceptions
-                        .authenticationEntryPoint((request, response, exception) ->
-                                writeFailure(response, HttpServletResponse.SC_UNAUTHORIZED,
-                                        ErrorCode.UNAUTHORIZED.name(), "Authentication is required"))
-                        .accessDeniedHandler((request, response, exception) ->
-                                writeFailure(response, HttpServletResponse.SC_FORBIDDEN,
-                                        ErrorCode.FORBIDDEN.name(), "Access is denied")))
-                .oauth2ResourceServer(oauth2 -> oauth2.jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter())))
-                .build();
+        return http.cors(cors -> {
+        }).csrf(AbstractHttpConfigurer::disable).authorizeHttpRequests(auth -> auth.requestMatchers(devOnlyPaths()).permitAll().requestMatchers(SecurityConstants.PUBLIC_ENDPOINTS).permitAll().requestMatchers(HttpMethod.POST, SecurityConstants.BOOKINGS_PATH).hasAnyRole(ROLE_ADMIN, ROLE_QUAN_LY, ROLE_THU_NGAN).requestMatchers(HttpMethod.POST, SecurityConstants.BOOKING_CHECK_IN_PATH).hasAnyRole(ROLE_ADMIN, ROLE_QUAN_LY, ROLE_THU_NGAN).requestMatchers(HttpMethod.POST, SecurityConstants.BOOKING_SERVICE_ITEMS_PATH).hasAnyRole(ROLE_ADMIN, ROLE_QUAN_LY, ROLE_THU_NGAN).requestMatchers(HttpMethod.POST, SecurityConstants.BOOKING_CHECK_OUT_PATH).hasAnyRole(ROLE_ADMIN, ROLE_QUAN_LY, ROLE_THU_NGAN).requestMatchers(HttpMethod.POST, SecurityConstants.BOOKING_PROMOTION_PATH).hasAnyRole(ROLE_ADMIN, ROLE_QUAN_LY, ROLE_THU_NGAN).requestMatchers(HttpMethod.POST, SecurityConstants.BOOKING_CANCEL_PATH).hasAnyRole(ROLE_ADMIN, ROLE_QUAN_LY, ROLE_THU_NGAN).requestMatchers(HttpMethod.PUT, SecurityConstants.BOOKING_SCHEDULE_PATH).hasAnyRole(ROLE_ADMIN, ROLE_QUAN_LY, ROLE_THU_NGAN).requestMatchers(HttpMethod.POST, SecurityConstants.PAYMENT_INTENTS_PATH).hasAnyRole(ROLE_ADMIN, ROLE_QUAN_LY, ROLE_THU_NGAN).requestMatchers(HttpMethod.GET, SecurityConstants.PAYMENT_INTENTS_DETAIL_PATH).hasAnyRole(ROLE_ADMIN, ROLE_QUAN_LY, ROLE_THU_NGAN).requestMatchers(HttpMethod.GET, SecurityConstants.GENERAL_GET_ENDPOINTS).hasAnyRole(ROLE_ADMIN, ROLE_QUAN_LY, ROLE_THU_NGAN).requestMatchers(HttpMethod.GET, SecurityConstants.REPORT_ENDPOINTS).hasAnyRole(ROLE_ADMIN, ROLE_QUAN_LY).requestMatchers(SecurityConstants.ADMIN_EMPLOYEES_PATH).hasRole(ROLE_ADMIN).requestMatchers(SecurityConstants.ADMIN_AND_QUAN_LY_PATHS).hasAnyRole(ROLE_ADMIN, ROLE_QUAN_LY).anyRequest().authenticated()).exceptionHandling(exceptions -> exceptions.authenticationEntryPoint((request, response, exception) -> writeFailure(response, HttpServletResponse.SC_UNAUTHORIZED, ErrorCode.UNAUTHORIZED.name(), "Authentication is required")).accessDeniedHandler((request, response, exception) -> writeFailure(response, HttpServletResponse.SC_FORBIDDEN, ErrorCode.FORBIDDEN.name(), "Access is denied"))).oauth2ResourceServer(oauth2 -> oauth2.jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter()))).build();
     }
 
     @Bean
@@ -87,7 +51,7 @@ class SecurityConfig {
         final CorsConfiguration configuration = new CorsConfiguration();
         configuration.setAllowedOrigins(allowedOrigins());
         configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
-        configuration.setAllowedHeaders(List.of("Authorization", "Content-Type", "Idempotency-Key", "X-Request-Id"));
+        configuration.setAllowedHeaders(List.of("Authorization", "Content-Type", "Idempotency-Key", "X-Request-Id", "X-Webhook-Secret"));
         configuration.setExposedHeaders(List.of("X-Request-Id"));
         configuration.setAllowCredentials(true);
 
@@ -99,17 +63,9 @@ class SecurityConfig {
     private List<String> allowedOrigins() {
         final String configured = environment.getProperty("app.cors.allowed-origins");
         if (configured != null && !configured.isBlank()) {
-            return Arrays.stream(configured.split(","))
-                    .map(String::trim)
-                    .filter(origin -> !origin.isBlank())
-                    .toList();
+            return Arrays.stream(configured.split(",")).map(String::trim).filter(origin -> !origin.isBlank()).toList();
         }
-        return List.of(
-                "http://localhost:4200",
-                "http://127.0.0.1:4200",
-                "http://localhost:5173",
-                "http://127.0.0.1:5173",
-                "http://localhost:3000");
+        return List.of("http://localhost:4200", "http://127.0.0.1:4200", "http://localhost:5173", "http://127.0.0.1:5173", "http://localhost:3000");
     }
 
     private Converter<Jwt, ? extends AbstractAuthenticationToken> jwtAuthenticationConverter() {
@@ -124,19 +80,15 @@ class SecurityConfig {
     }
 
     private String[] devOnlyPaths() {
-        return Arrays.asList(environment.getActiveProfiles()).contains("dev")
-                ? SecurityConstants.DEV_ONLY_ENDPOINTS
-                : new String[0];
+        return Arrays.asList(environment.getActiveProfiles()).contains("dev") ? SecurityConstants.DEV_ONLY_ENDPOINTS : new String[0];
     }
 
-    private void writeFailure(final HttpServletResponse response, final int status,
-                              final String code, final String message) throws IOException {
+    private void writeFailure(final HttpServletResponse response, final int status, final String code, final String message) throws IOException {
         final ApiResponse<Void> body = ApiResponse.failure(code, message);
         response.setStatus(status);
         response.setContentType(MediaType.APPLICATION_JSON_VALUE);
         response.getWriter().write("""
-                {"success":false,"code":"%s","message":"%s","data":null,"timestamp":"%s"}"""
-                .formatted(escape(body.code()), escape(body.message()), body.timestamp()));
+                {"success":false,"code":"%s","message":"%s","data":null,"timestamp":"%s"}""".formatted(escape(body.code()), escape(body.message()), body.timestamp()));
     }
 
     private String escape(final String value) {

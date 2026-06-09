@@ -6,10 +6,7 @@ import jakarta.validation.constraints.NotNull;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
-public record CheckOutLichDatRequest(
-        @NotNull LocalDateTime actualEndTime,
-        @JsonAlias("paymentMethod") String thanhtoanMethod,
-        String transactionCode,
-        BigDecimal overtimeAmount
-) {
+public record CheckOutLichDatRequest(@NotNull LocalDateTime actualEndTime,
+                                     @JsonAlias("paymentMethod") String thanhtoanMethod, String transactionCode,
+                                     BigDecimal overtimeAmount) {
 }

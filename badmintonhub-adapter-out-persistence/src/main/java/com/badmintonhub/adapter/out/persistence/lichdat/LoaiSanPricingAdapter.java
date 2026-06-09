@@ -18,9 +18,7 @@ class LoaiSanPricingAdapter implements LoaiSanPricingPort {
 
     @Override
     public Money basePricePerHour(final LoaiSanId loaisanId) {
-        return repository.findById(loaisanId.value())
-                .map(entity -> Money.of(entity.getBasePricePerHour()))
-                .orElseThrow(() -> new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "LoaiSan not found"));
+        return repository.findById(loaisanId.value()).map(entity -> Money.of(entity.getBasePricePerHour())).orElseThrow(() -> new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "LoaiSan not found"));
     }
 }
 

@@ -38,6 +38,14 @@ class LichDatRepositoryAdapter implements LichDatRepository {
     }
 
     @Override
+    public boolean existsOverlappingLichDatExcluding(final LoaiSanId loaisanId, final TimeRange timeRange,
+            final com.badmintonhub.domain.lichdat.LichDatId excludeLichDatId) {
+        return lichdatJpaRepository.existsActiveOverlapExcluding(
+                loaisanId.value(), timeRange.startTime(), timeRange.endTime(),
+                excludeLichDatId.value(), ACTIVE_STATUSES);
+    }
+
+    @Override
     public Optional<LichDat> findById(final com.badmintonhub.domain.lichdat.LichDatId lichdatId) {
         return lichdatJpaRepository.findById(lichdatId.value()).map(mapper::toDomain);
     }

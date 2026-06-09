@@ -14,10 +14,7 @@ class KafkaOutboxEventPublisher implements OutboxEventPublisher {
     private final KafkaTemplate<String, String> kafkaTemplate;
     private final String topic;
 
-    KafkaOutboxEventPublisher(
-            final KafkaTemplate<String, String> kafkaTemplate,
-            @Value("${badmintonhub.kafka.lichdat-events-topic:badmintonhub.lichdat.events}") final String topic
-    ) {
+    KafkaOutboxEventPublisher(final KafkaTemplate<String, String> kafkaTemplate, @Value("${badmintonhub.kafka.lichdat-events-topic:badmintonhub.lichdat.events}") final String topic) {
         this.kafkaTemplate = kafkaTemplate;
         this.topic = topic;
     }

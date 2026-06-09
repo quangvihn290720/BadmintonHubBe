@@ -1,6 +1,7 @@
 package com.badmintonhub.adapter.out.persistence.thanhtoan;
 
 import com.badmintonhub.application.thanhtoan.port.out.ThanhToanRepository;
+import com.badmintonhub.application.thanhtoan.result.ThanhToanSummaryResult;
 import com.badmintonhub.domain.lichdat.LichDatId;
 import com.badmintonhub.domain.nhanvien.NhanVienId;
 import com.badmintonhub.domain.thanhtoan.LoaiGiaoDich;
@@ -10,6 +11,8 @@ import com.badmintonhub.domain.thanhtoan.TrangThaiThanhToan;
 import com.badmintonhub.domain.shared.Money;
 import org.springframework.stereotype.Repository;
 
+import java.time.LocalDate;
+import java.util.List;
 import java.util.Optional;
 
 @Repository
@@ -48,6 +51,34 @@ class ThanhToanRepositoryAdapter implements ThanhToanRepository {
         return repository.findFirstByLichdatIdAndThanhtoanTypeAndStatusOrderByPaidAtDesc(
                         lichdatId.value(), type, TrangThaiThanhToan.SUCCESS)
                 .map(this::toDomain);
+    }
+
+    @Override
+    public List<ThanhToanSummaryResult> listByDate(final LocalDate date) {
+        return repository.findByPaidAtBetween(date.atStartOfDay(), date.plusDays(1).atStartOfDay())
+                .stream()
+                .map(this::toSummary)
+                .toList();
+    }
+
+    @Override
+    public List<ThanhToanSummaryResult> listByLichDatId(final LichDatId lichdatId) {
+        return repository.findByLichdatIdOrderByPaidAtDesc(lichdatId.value())
+                .stream()
+                .map(this::toSummary)
+                .toList();
+    }
+
+    private ThanhToanSummaryResult toSummary(final ThanhToanJpaEntity entity) {
+        return new ThanhToanSummaryResult(
+                entity.getId(),
+                entity.getLichDatId(),
+                entity.getThanhtoanType().name(),
+                entity.getThanhtoanMethod().name(),
+                entity.getAmount(),
+                entity.getStatus().name(),
+                entity.getPaidAt()
+        );
     }
 
     private ThanhToan toDomain(final ThanhToanJpaEntity entity) {

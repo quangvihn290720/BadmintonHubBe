@@ -6,9 +6,6 @@ import jakarta.validation.constraints.NotNull;
 
 import java.util.UUID;
 
-public record AddChiTietDichVuRequest(
-        @NotNull @JsonAlias("serviceItemId") UUID dichVuId,
-        @Min(1) int quantity,
-        String note
-) {
+public record AddChiTietDichVuRequest(@NotNull @JsonAlias("serviceItemId") UUID dichVuId, @Min(1) int quantity,
+                                      String note) {
 }

@@ -20,15 +20,7 @@ class DichVuRepositoryAdapter implements DichVuRepository {
 
     @Override
     public Optional<DichVu> findById(final DichVuId dichVuId) {
-        return repository.findById(dichVuId.value())
-                .map(entity -> new DichVu(
-                        new DichVuId(entity.getId()),
-                        entity.getName(),
-                        entity.getType(),
-                        Money.of(entity.getPrice()),
-                        entity.getStockQuantity(),
-                        entity.getStatus()
-                ));
+        return repository.findById(dichVuId.value()).map(entity -> new DichVu(new DichVuId(entity.getId()), entity.getName(), entity.getType(), Money.of(entity.getPrice()), entity.getStockQuantity(), entity.getStatus()));
     }
 
     @Override

@@ -26,12 +26,29 @@ class DichVuJpaEntity {
     @Column(name = "status", nullable = false, length = 30)
     private TrangThaiDichVu status;
 
-    UUID getId() { return id; }
-    String getName() { return name; }
-    LoaiDichVu getType() { return type; }
-    BigDecimal getPrice() { return price; }
-    int getStockQuantity() { return stockQuantity; }
-    TrangThaiDichVu getStatus() { return status; }
+    UUID getId() {
+        return id;
+    }
+
+    String getName() {
+        return name;
+    }
+
+    LoaiDichVu getType() {
+        return type;
+    }
+
+    BigDecimal getPrice() {
+        return price;
+    }
+
+    int getStockQuantity() {
+        return stockQuantity;
+    }
+
+    TrangThaiDichVu getStatus() {
+        return status;
+    }
 }
 
 

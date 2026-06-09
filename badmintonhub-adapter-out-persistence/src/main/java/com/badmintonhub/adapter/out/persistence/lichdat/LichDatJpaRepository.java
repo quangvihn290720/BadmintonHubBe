@@ -25,6 +25,23 @@ interface LichDatJpaRepository extends JpaRepository<LichDatJpaEntity, UUID> {
             @Param("endTime") LocalDateTime endTime,
             @Param("activeStatuses") Collection<TrangThaiLichDat> activeStatuses
     );
+
+    @Query("""
+            select count(b) > 0
+            from LichDatJpaEntity b
+            where b.loaisanId = :loaisanId
+              and b.id <> :excludeLichDatId
+              and b.status in :activeStatuses
+              and b.startTime < :endTime
+              and :startTime < b.endTime
+            """)
+    boolean existsActiveOverlapExcluding(
+            @Param("loaisanId") UUID loaisanId,
+            @Param("startTime") LocalDateTime startTime,
+            @Param("endTime") LocalDateTime endTime,
+            @Param("excludeLichDatId") UUID excludeLichDatId,
+            @Param("activeStatuses") Collection<TrangThaiLichDat> activeStatuses
+    );
 }
 
 

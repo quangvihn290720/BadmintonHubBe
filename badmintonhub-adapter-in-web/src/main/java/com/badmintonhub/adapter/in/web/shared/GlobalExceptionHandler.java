@@ -14,50 +14,42 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
-  private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
+    private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
-  @ExceptionHandler(BusinessException.class)
-  ResponseEntity<ApiResponse<Void>> handleBusinessException(final BusinessException exception) {
-    return ResponseEntity.status(resolveStatus(exception.getErrorCode()))
-        .body(ApiResponse.failure(exception.getErrorCode().name(), exception.getMessage()));
-  }
+    @ExceptionHandler(BusinessException.class)
+    ResponseEntity<ApiResponse<Void>> handleBusinessException(final BusinessException exception) {
+        return ResponseEntity.status(resolveStatus(exception.getErrorCode())).body(ApiResponse.failure(exception.getErrorCode().name(), exception.getMessage()));
+    }
 
-  @ExceptionHandler(MethodArgumentNotValidException.class)
-  ResponseEntity<ApiResponse<Void>> handleMethodArgumentNotValidException(
-      final MethodArgumentNotValidException exception) {
-    final String message = exception.getBindingResult().getFieldErrors().stream().findFirst()
-        .map(error -> error.getField() + ": " + error.getDefaultMessage())
-        .orElse("Invalid request data");
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    ResponseEntity<ApiResponse<Void>> handleMethodArgumentNotValidException(final MethodArgumentNotValidException exception) {
+        final String message = exception.getBindingResult().getFieldErrors().stream().findFirst().map(error -> error.getField() + ": " + error.getDefaultMessage()).orElse("Invalid request data");
 
-    return ResponseEntity.badRequest()
-        .body(ApiResponse.failure(ErrorCode.VALIDATION_ERROR.name(), message));
-  }
+        return ResponseEntity.badRequest().body(ApiResponse.failure(ErrorCode.VALIDATION_ERROR.name(), message));
+    }
 
-  @ExceptionHandler(ConstraintViolationException.class)
-  ResponseEntity<ApiResponse<Void>> handleConstraintViolationException(
-      final ConstraintViolationException exception) {
-    return ResponseEntity.badRequest()
-        .body(ApiResponse.failure(ErrorCode.VALIDATION_ERROR.name(), exception.getMessage()));
-  }
+    @ExceptionHandler(ConstraintViolationException.class)
+    ResponseEntity<ApiResponse<Void>> handleConstraintViolationException(final ConstraintViolationException exception) {
+        return ResponseEntity.badRequest().body(ApiResponse.failure(ErrorCode.VALIDATION_ERROR.name(), exception.getMessage()));
+    }
 
-  @ExceptionHandler(Exception.class)
-  ResponseEntity<ApiResponse<Void>> handleException(final Exception exception) {
-    log.error("Unhandled application exception", exception);
-    return ResponseEntity.internalServerError()
-        .body(ApiResponse.failure(ErrorCode.INTERNAL_ERROR.name(), "Internal server error"));
-  }
+    @ExceptionHandler(Exception.class)
+    ResponseEntity<ApiResponse<Void>> handleException(final Exception exception) {
+        log.error("Unhandled application exception", exception);
+        return ResponseEntity.internalServerError().body(ApiResponse.failure(ErrorCode.INTERNAL_ERROR.name(), "Internal server error"));
+    }
 
-  private HttpStatus resolveStatus(final ErrorCode errorCode) {
-    return switch (errorCode) {
-      case VALIDATION_ERROR -> HttpStatus.BAD_REQUEST;
+    private HttpStatus resolveStatus(final ErrorCode errorCode) {
+        return switch (errorCode) {
+            case VALIDATION_ERROR -> HttpStatus.BAD_REQUEST;
             case RESOURCE_NOT_FOUND -> HttpStatus.NOT_FOUND;
             case PAYMENT_REQUIRED -> HttpStatus.PAYMENT_REQUIRED;
-      case BOOKING_TIME_CONFLICT, COURT_UNSAN_SONG, CUSTOMER_BLACKLIST, INSUFFICIENT_STOCK,
-           PROMOTION_NOT_SAN_SONG -> HttpStatus.CONFLICT;
-      case UNAUTHORIZED -> HttpStatus.UNAUTHORIZED;
-      case FORBIDDEN -> HttpStatus.FORBIDDEN;
-      case INTERNAL_ERROR -> HttpStatus.INTERNAL_SERVER_ERROR;
-    };
-  }
+            case BOOKING_TIME_CONFLICT, COURT_UNSAN_SONG, CUSTOMER_BLACKLIST, INSUFFICIENT_STOCK,
+                 PROMOTION_NOT_SAN_SONG -> HttpStatus.CONFLICT;
+            case UNAUTHORIZED -> HttpStatus.UNAUTHORIZED;
+            case FORBIDDEN -> HttpStatus.FORBIDDEN;
+            case INTERNAL_ERROR -> HttpStatus.INTERNAL_SERVER_ERROR;
+        };
+    }
 }
 

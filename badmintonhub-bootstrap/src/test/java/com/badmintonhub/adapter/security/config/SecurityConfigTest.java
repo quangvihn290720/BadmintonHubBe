@@ -92,6 +92,9 @@ class SecurityConfigTest {
     private CancelLichDatUseCase cancelLichDatUseCase;
 
     @MockitoBean
+    private com.badmintonhub.application.lichdat.port.in.RescheduleLichDatUseCase rescheduleLichDatUseCase;
+
+    @MockitoBean
     private GetDailyRevenueReportUseCase getDailyRevenueReportUseCase;
 
     @MockitoBean

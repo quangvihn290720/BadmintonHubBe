@@ -1,16 +1,8 @@
 package com.badmintonhub.application.query.service;
 
-import com.badmintonhub.application.query.port.in.GetLichDatDetailUseCase;
-import com.badmintonhub.application.query.port.in.GetScheduleUseCase;
-import com.badmintonhub.application.query.port.in.ListAvailableKhuyenMaisUseCase;
-import com.badmintonhub.application.query.port.in.ListLoaiSansUseCase;
-import com.badmintonhub.application.query.port.in.ListDichVusUseCase;
+import com.badmintonhub.application.query.port.in.*;
 import com.badmintonhub.application.query.port.out.FrontendQueryRepository;
-import com.badmintonhub.application.query.result.LichDatDetailResult;
-import com.badmintonhub.application.query.result.LoaiSanSummaryResult;
-import com.badmintonhub.application.query.result.KhuyenMaiSummaryResult;
-import com.badmintonhub.application.query.result.ScheduleLichDatResult;
-import com.badmintonhub.application.query.result.DichVuSummaryResult;
+import com.badmintonhub.application.query.result.*;
 import com.badmintonhub.domain.shared.BusinessException;
 import com.badmintonhub.domain.shared.ErrorCode;
 

@@ -37,19 +37,16 @@ class AdminManagementRepositoryAdapter implements AdminManagementRepository {
     }
 
     @Override
-    public AdminLoaiSanResult insertLoaiSan(final UUID id, final String code, final BigDecimal basePricePerHour,
-                                        final String locationNote, final String status) {
+    public AdminLoaiSanResult insertLoaiSan(final UUID id, final String code, final BigDecimal basePricePerHour, final String locationNote, final String status) {
         jdbcTemplate.update("""
                 insert into loaisans(id, code, base_price_per_hour, location_note, status)
                 values (:id, :code, :price, :locationNote, :status)
-                """, Map.of("id", id, "code", code, "price", basePricePerHour,
-                "locationNote", nullable(locationNote), "status", status));
+                """, Map.of("id", id, "code", code, "price", basePricePerHour, "locationNote", nullable(locationNote), "status", status));
         return findLoaiSan(id).orElseThrow();
     }
 
     @Override
-    public Optional<AdminLoaiSanResult> updateLoaiSan(final UUID id, final String code, final BigDecimal basePricePerHour,
-                                                  final String locationNote, final String status) {
+    public Optional<AdminLoaiSanResult> updateLoaiSan(final UUID id, final String code, final BigDecimal basePricePerHour, final String locationNote, final String status) {
         jdbcTemplate.update("""
                 update loaisans
                 set code = :code,
@@ -58,8 +55,7 @@ class AdminManagementRepositoryAdapter implements AdminManagementRepository {
                     status = :status,
                     updated_at = current_timestamp
                 where id = :id
-                """, Map.of("id", id, "code", code, "price", basePricePerHour,
-                "locationNote", nullable(locationNote), "status", status));
+                """, Map.of("id", id, "code", code, "price", basePricePerHour, "locationNote", nullable(locationNote), "status", status));
         return findLoaiSan(id);
     }
 
@@ -76,31 +72,20 @@ class AdminManagementRepositoryAdapter implements AdminManagementRepository {
         return jdbcTemplate.query("""
                 select id, code, base_price_per_hour, location_note, status
                 from loaisans order by code
-                """, Map.of(), (rs, rowNum) -> new AdminLoaiSanResult(
-                rs.getObject("id", UUID.class),
-                rs.getString("code"),
-                rs.getBigDecimal("base_price_per_hour"),
-                rs.getString("location_note"),
-                rs.getString("status")
-        ));
+                """, Map.of(), (rs, rowNum) -> new AdminLoaiSanResult(rs.getObject("id", UUID.class), rs.getString("code"), rs.getBigDecimal("base_price_per_hour"), rs.getString("location_note"), rs.getString("status")));
     }
 
     @Override
-    public AdminDichVuResult insertDichVu(final UUID id, final String name, final String type,
-                                                    final BigDecimal price, final int stockQuantity,
-                                                    final String status) {
+    public AdminDichVuResult insertDichVu(final UUID id, final String name, final String type, final BigDecimal price, final int stockQuantity, final String status) {
         jdbcTemplate.update("""
                 insert into dich_vu(id, name, type, price, stock_quantity, status)
                 values (:id, :name, :type, :price, :stock, :status)
-                """, Map.of("id", id, "name", name, "type", type, "price", price,
-                "stock", stockQuantity, "status", status));
+                """, Map.of("id", id, "name", name, "type", type, "price", price, "stock", stockQuantity, "status", status));
         return findDichVu(id).orElseThrow();
     }
 
     @Override
-    public Optional<AdminDichVuResult> updateDichVu(final UUID id, final String name, final String type,
-                                                              final BigDecimal price, final int stockQuantity,
-                                                              final String status) {
+    public Optional<AdminDichVuResult> updateDichVu(final UUID id, final String name, final String type, final BigDecimal price, final int stockQuantity, final String status) {
         jdbcTemplate.update("""
                 update dich_vu
                 set name = :name,
@@ -110,8 +95,7 @@ class AdminManagementRepositoryAdapter implements AdminManagementRepository {
                     status = :status,
                     updated_at = current_timestamp
                 where id = :id
-                """, Map.of("id", id, "name", name, "type", type, "price", price,
-                "stock", stockQuantity, "status", status));
+                """, Map.of("id", id, "name", name, "type", type, "price", price, "stock", stockQuantity, "status", status));
         return findDichVu(id);
     }
 
@@ -140,14 +124,7 @@ class AdminManagementRepositoryAdapter implements AdminManagementRepository {
         return jdbcTemplate.query("""
                 select id, name, type, price, stock_quantity, status
                 from dich_vu order by type, name
-                """, Map.of(), (rs, rowNum) -> new AdminDichVuResult(
-                rs.getObject("id", UUID.class),
-                rs.getString("name"),
-                rs.getString("type"),
-                rs.getBigDecimal("price"),
-                rs.getInt("stock_quantity"),
-                rs.getString("status")
-        ));
+                """, Map.of(), (rs, rowNum) -> new AdminDichVuResult(rs.getObject("id", UUID.class), rs.getString("name"), rs.getString("type"), rs.getBigDecimal("price"), rs.getInt("stock_quantity"), rs.getString("status")));
     }
 
     @Override
@@ -163,21 +140,16 @@ class AdminManagementRepositoryAdapter implements AdminManagementRepository {
     }
 
     @Override
-    public AdminKhuyenMaiResult insertKhuyenMai(final UUID id, final String code, final String loaiGiamGia,
-                                                final BigDecimal discountValue, final int remainingQuantity,
-                                                final LocalDateTime expiredAt, final String status) {
+    public AdminKhuyenMaiResult insertKhuyenMai(final UUID id, final String code, final String loaiGiamGia, final BigDecimal discountValue, final int remainingQuantity, final LocalDateTime expiredAt, final String status) {
         jdbcTemplate.update("""
                 insert into khuyenmais(id, code, discount_type, discount_value, remaining_quantity, expired_at, status)
                 values (:id, :code, :type, :value, :quantity, :expiredAt, :status)
-                """, Map.of("id", id, "code", code, "type", loaiGiamGia, "value", discountValue,
-                "quantity", remainingQuantity, "expiredAt", expiredAt, "status", status));
+                """, Map.of("id", id, "code", code, "type", loaiGiamGia, "value", discountValue, "quantity", remainingQuantity, "expiredAt", expiredAt, "status", status));
         return findKhuyenMai(id).orElseThrow();
     }
 
     @Override
-    public Optional<AdminKhuyenMaiResult> updateKhuyenMai(final UUID id, final String code, final String loaiGiamGia,
-                                                          final BigDecimal discountValue, final int remainingQuantity,
-                                                          final LocalDateTime expiredAt, final String status) {
+    public Optional<AdminKhuyenMaiResult> updateKhuyenMai(final UUID id, final String code, final String loaiGiamGia, final BigDecimal discountValue, final int remainingQuantity, final LocalDateTime expiredAt, final String status) {
         jdbcTemplate.update("""
                 update khuyenmais
                 set code = :code,
@@ -188,8 +160,7 @@ class AdminManagementRepositoryAdapter implements AdminManagementRepository {
                     status = :status,
                     updated_at = current_timestamp
                 where id = :id
-                """, Map.of("id", id, "code", code, "type", loaiGiamGia, "value", discountValue,
-                "quantity", remainingQuantity, "expiredAt", expiredAt, "status", status));
+                """, Map.of("id", id, "code", code, "type", loaiGiamGia, "value", discountValue, "quantity", remainingQuantity, "expiredAt", expiredAt, "status", status));
         return findKhuyenMai(id);
     }
 
@@ -206,15 +177,7 @@ class AdminManagementRepositoryAdapter implements AdminManagementRepository {
         return jdbcTemplate.query("""
                 select id, code, discount_type, discount_value, remaining_quantity, expired_at, status
                 from khuyenmais order by code
-                """, Map.of(), (rs, rowNum) -> new AdminKhuyenMaiResult(
-                rs.getObject("id", UUID.class),
-                rs.getString("code"),
-                rs.getString("discount_type"),
-                rs.getBigDecimal("discount_value"),
-                rs.getInt("remaining_quantity"),
-                rs.getTimestamp("expired_at").toLocalDateTime(),
-                rs.getString("status")
-        ));
+                """, Map.of(), (rs, rowNum) -> new AdminKhuyenMaiResult(rs.getObject("id", UUID.class), rs.getString("code"), rs.getString("discount_type"), rs.getBigDecimal("discount_value"), rs.getInt("remaining_quantity"), rs.getTimestamp("expired_at").toLocalDateTime(), rs.getString("status")));
     }
 
     @Override
@@ -223,13 +186,11 @@ class AdminManagementRepositoryAdapter implements AdminManagementRepository {
     }
 
     @Override
-    public AdminNhanVienResult insertNhanVien(final UUID id, final String fullName, final String username,
-                                              final String passwordHash, final String role, final String status) {
+    public AdminNhanVienResult insertNhanVien(final UUID id, final String fullName, final String username, final String passwordHash, final String role, final String status) {
         jdbcTemplate.update("""
                 insert into nhanviens(id, full_name, username, password_hash, role, status)
                 values (:id, :fullName, :username, :passwordHash, :role, :status)
-                """, Map.of("id", id, "fullName", fullName, "username", username,
-                "passwordHash", passwordHash, "role", role, "status", status));
+                """, Map.of("id", id, "fullName", fullName, "username", username, "passwordHash", passwordHash, "role", role, "status", status));
         return findNhanVien(id).orElseThrow();
     }
 
@@ -254,61 +215,32 @@ class AdminManagementRepositoryAdapter implements AdminManagementRepository {
         return jdbcTemplate.query("""
                 select id, full_name, username, role, status
                 from nhanviens order by username
-                """, Map.of(), (rs, rowNum) -> new AdminNhanVienResult(
-                rs.getObject("id", UUID.class),
-                rs.getString("full_name"),
-                rs.getString("username"),
-                rs.getString("role"),
-                rs.getString("status")
-        ));
+                """, Map.of(), (rs, rowNum) -> new AdminNhanVienResult(rs.getObject("id", UUID.class), rs.getString("full_name"), rs.getString("username"), rs.getString("role"), rs.getString("status")));
     }
 
     private Optional<AdminLoaiSanResult> findLoaiSan(final UUID id) {
         return listOne("""
                 select id, code, base_price_per_hour, location_note, status from loaisans where id = :id
-                """, Map.of("id", id), (rs, rowNum) -> new AdminLoaiSanResult(
-                rs.getObject("id", UUID.class),
-                rs.getString("code"),
-                rs.getBigDecimal("base_price_per_hour"),
-                rs.getString("location_note"),
-                rs.getString("status")));
+                """, Map.of("id", id), (rs, rowNum) -> new AdminLoaiSanResult(rs.getObject("id", UUID.class), rs.getString("code"), rs.getBigDecimal("base_price_per_hour"), rs.getString("location_note"), rs.getString("status")));
     }
 
     private Optional<AdminDichVuResult> findDichVu(final UUID id) {
         return listOne("""
                 select id, name, type, price, stock_quantity, status from dich_vu where id = :id
-                """, Map.of("id", id), (rs, rowNum) -> new AdminDichVuResult(
-                rs.getObject("id", UUID.class),
-                rs.getString("name"),
-                rs.getString("type"),
-                rs.getBigDecimal("price"),
-                rs.getInt("stock_quantity"),
-                rs.getString("status")));
+                """, Map.of("id", id), (rs, rowNum) -> new AdminDichVuResult(rs.getObject("id", UUID.class), rs.getString("name"), rs.getString("type"), rs.getBigDecimal("price"), rs.getInt("stock_quantity"), rs.getString("status")));
     }
 
     private Optional<AdminKhuyenMaiResult> findKhuyenMai(final UUID id) {
         return listOne("""
                 select id, code, discount_type, discount_value, remaining_quantity, expired_at, status
                 from khuyenmais where id = :id
-                """, Map.of("id", id), (rs, rowNum) -> new AdminKhuyenMaiResult(
-                rs.getObject("id", UUID.class),
-                rs.getString("code"),
-                rs.getString("discount_type"),
-                rs.getBigDecimal("discount_value"),
-                rs.getInt("remaining_quantity"),
-                rs.getTimestamp("expired_at").toLocalDateTime(),
-                rs.getString("status")));
+                """, Map.of("id", id), (rs, rowNum) -> new AdminKhuyenMaiResult(rs.getObject("id", UUID.class), rs.getString("code"), rs.getString("discount_type"), rs.getBigDecimal("discount_value"), rs.getInt("remaining_quantity"), rs.getTimestamp("expired_at").toLocalDateTime(), rs.getString("status")));
     }
 
     private Optional<AdminNhanVienResult> findNhanVien(final UUID id) {
         return listOne("""
                 select id, full_name, username, role, status from nhanviens where id = :id
-                """, Map.of("id", id), (rs, rowNum) -> new AdminNhanVienResult(
-                rs.getObject("id", UUID.class),
-                rs.getString("full_name"),
-                rs.getString("username"),
-                rs.getString("role"),
-                rs.getString("status")));
+                """, Map.of("id", id), (rs, rowNum) -> new AdminNhanVienResult(rs.getObject("id", UUID.class), rs.getString("full_name"), rs.getString("username"), rs.getString("role"), rs.getString("status")));
     }
 
     private boolean exists(final String sql, final Map<String, Object> parameters) {
@@ -316,8 +248,7 @@ class AdminManagementRepositoryAdapter implements AdminManagementRepository {
         return count != null && count > 0;
     }
 
-    private <T> Optional<T> listOne(final String sql, final Map<String, Object> parameters,
-                                    final org.springframework.jdbc.core.RowMapper<T> mapper) {
+    private <T> Optional<T> listOne(final String sql, final Map<String, Object> parameters, final org.springframework.jdbc.core.RowMapper<T> mapper) {
         return jdbcTemplate.query(sql, parameters, mapper).stream().findFirst();
     }
 

@@ -17,7 +17,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
-@Component
+@Component("frontendQueryRepositoryAdapter")
 class FrontendQueryRepositoryAdapter implements FrontendQueryRepository {
 
     private final NamedParameterJdbcTemplate jdbcTemplate;
