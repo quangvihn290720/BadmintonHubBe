@@ -24,16 +24,16 @@ class KhachHangManagementRepositoryAdapter implements KhachHangManagementReposit
     public List<KhachHangResult> listKhachHangs(final String keyword) {
         final String like = keyword == null || keyword.isBlank() ? "%" : "%" + keyword.trim().toLowerCase() + "%";
         return jdbcTemplate.query("""
-                select c.id, c.full_name, c.phone_number, c.email, c.status, c.created_at,
+                select c.id, c.full_name, c.phone_number, c.email, c.status, c.blacklist_reason, c.created_at,
                        count(b.id) as total_lichdats
                 from khachhangs c
                 left join lichdats b on b.khachhang_id = c.id
                 where lower(c.full_name) like :keyword
                    or lower(c.phone_number) like :keyword
                    or lower(coalesce(c.email, '')) like :keyword
-                group by c.id, c.full_name, c.phone_number, c.email, c.status, c.created_at
+                group by c.id, c.full_name, c.phone_number, c.email, c.status, c.blacklist_reason, c.created_at
                 order by c.created_at desc, c.full_name
-                """, Map.of("keyword", like), (rs, rowNum) -> new KhachHangResult(rs.getObject("id", UUID.class), rs.getString("full_name"), rs.getString("phone_number"), rs.getString("email"), rs.getString("status"), rs.getLong("total_lichdats"), rs.getTimestamp("created_at").toLocalDateTime()));
+                """, Map.of("keyword", like), (rs, rowNum) -> new KhachHangResult(rs.getObject("id", UUID.class), rs.getString("full_name"), rs.getString("phone_number"), rs.getString("email"), rs.getString("status"), rs.getString("blacklist_reason"), rs.getLong("total_lichdats"), rs.getTimestamp("created_at").toLocalDateTime()));
     }
 
     @Override
@@ -73,14 +73,41 @@ class KhachHangManagementRepositoryAdapter implements KhachHangManagementReposit
                     updated_at = current_timestamp
                 where id = :id
                 """, Map.of("id", khachhangId, "status", status));
+        return findKhachHangById(khachhangId);
+    }
+
+    @Override
+    public KhachHangResult blacklistKhachHang(final UUID khachhangId, final String reason) {
+        jdbcTemplate.update("""
+                update khachhangs
+                set status = 'BLACKLIST',
+                    blacklist_reason = :reason,
+                    updated_at = current_timestamp
+                where id = :id
+                """, Map.of("id", khachhangId, "reason", reason));
+        return findKhachHangById(khachhangId);
+    }
+
+    @Override
+    public KhachHangResult activateKhachHang(final UUID khachhangId) {
+        jdbcTemplate.update("""
+                update khachhangs
+                set status = 'ACTIVE',
+                    blacklist_reason = null,
+                    updated_at = current_timestamp
+                where id = :id
+                """, Map.of("id", khachhangId));
+        return findKhachHangById(khachhangId);
+    }
+
+    private KhachHangResult findKhachHangById(final UUID khachhangId) {
         return jdbcTemplate.query("""
-                select c.id, c.full_name, c.phone_number, c.email, c.status, c.created_at,
+                select c.id, c.full_name, c.phone_number, c.email, c.status, c.blacklist_reason, c.created_at,
                        count(b.id) as total_lichdats
                 from khachhangs c
                 left join lichdats b on b.khachhang_id = c.id
                 where c.id = :id
-                group by c.id, c.full_name, c.phone_number, c.email, c.status, c.created_at
-                """, Map.of("id", khachhangId), (rs, rowNum) -> new KhachHangResult(rs.getObject("id", UUID.class), rs.getString("full_name"), rs.getString("phone_number"), rs.getString("email"), rs.getString("status"), rs.getLong("total_lichdats"), rs.getTimestamp("created_at").toLocalDateTime())).stream().findFirst().orElseThrow();
+                group by c.id, c.full_name, c.phone_number, c.email, c.status, c.blacklist_reason, c.created_at
+                """, Map.of("id", khachhangId), (rs, rowNum) -> new KhachHangResult(rs.getObject("id", UUID.class), rs.getString("full_name"), rs.getString("phone_number"), rs.getString("email"), rs.getString("status"), rs.getString("blacklist_reason"), rs.getLong("total_lichdats"), rs.getTimestamp("created_at").toLocalDateTime())).stream().findFirst().orElseThrow();
     }
 }
-

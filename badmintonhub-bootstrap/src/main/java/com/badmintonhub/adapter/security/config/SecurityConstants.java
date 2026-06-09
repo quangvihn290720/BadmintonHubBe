@@ -32,6 +32,8 @@ public final class SecurityConstants {
     public static final String ADMIN_EMPLOYEES_PATH = "/api/v1/admin/nhanviens/**";
 
     public static final String[] ADMIN_AND_QUAN_LY_PATHS = {"/api/v1/admin/loaisans/**", "/api/v1/admin/service-items/**", "/api/v1/admin/khuyenmais/**", "/api/v1/admin/price-rules/**", "/api/v1/admin/audit-logs", "/api/v1/admin/audit-logs/**"};
+
+    public static final String[] KHACH_HANG_WRITE_PATHS = {"/api/v1/khachhangs", "/api/v1/khachhangs/**"};
 }
 
 

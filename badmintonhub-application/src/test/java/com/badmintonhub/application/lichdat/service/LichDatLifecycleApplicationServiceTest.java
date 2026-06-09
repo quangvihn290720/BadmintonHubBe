@@ -1,6 +1,7 @@
 package com.badmintonhub.application.lichdat.service;
 
 import com.badmintonhub.application.audit.port.out.AuditLogPort;
+import com.badmintonhub.application.khachhang.port.out.KhachHangVipRepository;
 import com.badmintonhub.application.lichdat.command.AddChiTietDichVuCommand;
 import com.badmintonhub.application.lichdat.command.CheckInLichDatCommand;
 import com.badmintonhub.application.lichdat.command.CheckOutLichDatCommand;
@@ -10,7 +11,6 @@ import com.badmintonhub.application.lichdat.result.AddChiTietDichVuResult;
 import com.badmintonhub.application.lichdat.result.TrangThaiLichDatResult;
 import com.badmintonhub.application.lichdat.result.CheckOutLichDatResult;
 import com.badmintonhub.application.chitietdichvu.port.out.ChiTietDichVuRepository;
-import com.badmintonhub.application.loaisan.port.out.LoaiSanPricingPort;
 import com.badmintonhub.application.thanhtoan.port.out.ThanhToanRepository;
 import com.badmintonhub.application.dichvu.port.out.DichVuRepository;
 import com.badmintonhub.domain.lichdat.LichDat;
@@ -57,7 +57,7 @@ class LichDatLifecycleApplicationServiceTest {
     private DichVuRepository dichVuRepository;
     private ChiTietDichVuRepository chiTietDichVuRepository;
     private ThanhToanRepository thanhtoanRepository;
-    private LoaiSanPricingPort loaisanPricingPort;
+    private LichDatPricingCalculator pricingCalculator;
     private LichDatLifecycleApplicationService service;
 
     @BeforeEach
@@ -66,16 +66,17 @@ class LichDatLifecycleApplicationServiceTest {
         dichVuRepository = mock(DichVuRepository.class);
         chiTietDichVuRepository = mock(ChiTietDichVuRepository.class);
         thanhtoanRepository = mock(ThanhToanRepository.class);
-        loaisanPricingPort = mock(LoaiSanPricingPort.class);
+        pricingCalculator = mock(LichDatPricingCalculator.class);
         service = new LichDatLifecycleApplicationService(
                 lichdatRepository,
                 dichVuRepository,
                 chiTietDichVuRepository,
                 thanhtoanRepository,
-                loaisanPricingPort,
+                pricingCalculator,
                 mock(LichDatEventPublisher.class),
                 mock(AuditLogPort.class),
-                mock(com.badmintonhub.application.notification.port.out.NotificationPort.class)
+                mock(com.badmintonhub.application.notification.port.out.NotificationPort.class),
+                mock(KhachHangVipRepository.class)
         );
     }
 
@@ -133,7 +134,8 @@ class LichDatLifecycleApplicationServiceTest {
     void checkOutCompletesPlayingLichDatAndCreatesFinalThanhToan() {
         final LichDat lichdat = playingLichDat();
         when(lichdatRepository.findById(BOOKING_ID)).thenReturn(Optional.of(lichdat));
-        when(loaisanPricingPort.basePricePerHour(COURT_ID)).thenReturn(Money.of(BigDecimal.valueOf(100000)));
+        when(pricingCalculator.calculateLoaiSanAmount(any(LichDat.class), any(LocalDateTime.class))).thenReturn(Money.of(BigDecimal.valueOf(200000)));
+        when(pricingCalculator.calculateOvertimeAmount(any(LichDat.class), any(LocalDateTime.class))).thenReturn(Money.zero());
         when(lichdatRepository.save(any(LichDat.class))).thenAnswer(invocation -> invocation.getArgument(0));
         when(thanhtoanRepository.save(any(ThanhToan.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
@@ -159,7 +161,8 @@ class LichDatLifecycleApplicationServiceTest {
     void checkOutWithOvertimeIncludesOvertimeInFinalAmount() {
         final LichDat lichdat = playingLichDat();
         when(lichdatRepository.findById(BOOKING_ID)).thenReturn(Optional.of(lichdat));
-        when(loaisanPricingPort.basePricePerHour(COURT_ID)).thenReturn(Money.of(BigDecimal.valueOf(100000)));
+        when(pricingCalculator.calculateLoaiSanAmount(any(LichDat.class), any(LocalDateTime.class))).thenReturn(Money.of(BigDecimal.valueOf(200000)));
+        when(pricingCalculator.calculateOvertimeAmount(any(LichDat.class), any(LocalDateTime.class))).thenReturn(Money.of(BigDecimal.valueOf(50000)));
         when(lichdatRepository.save(any(LichDat.class))).thenAnswer(invocation -> invocation.getArgument(0));
         when(thanhtoanRepository.save(any(ThanhToan.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
@@ -168,8 +171,8 @@ class LichDatLifecycleApplicationServiceTest {
                 Money.of(BigDecimal.valueOf(50000))));
 
         assertEquals(BigDecimal.valueOf(50000).setScale(2), result.overtimeAmount().amount());
-        assertEquals(BigDecimal.valueOf(250000).setScale(2), result.loaisanAmount().amount());
-        assertEquals(BigDecimal.valueOf(250000).setScale(2), result.finalAmount().amount());
+        assertEquals(BigDecimal.valueOf(200000).setScale(2), result.loaisanAmount().amount());
+        assertEquals(BigDecimal.valueOf(200000).setScale(2), result.finalAmount().amount());
     }
 
     @Test
@@ -187,10 +190,6 @@ class LichDatLifecycleApplicationServiceTest {
         verify(thanhtoanRepository, never()).save(any(ThanhToan.class));
     }
 
-    private LichDat pendingLichDat() {
-        return LichDat.restore(BOOKING_ID, "BK-1", null, EMPLOYEE_ID, COURT_ID, TIME_RANGE, null, Money.zero(), Money.zero(), Money.zero(), Money.zero(), Money.zero(), Money.zero(), TrangThaiLichDat.DA_COC, null);
-    }
-
     private LichDat depositedLichDat() {
         return LichDat.restore(BOOKING_ID, "BK-1", null, EMPLOYEE_ID, COURT_ID, TIME_RANGE, null, Money.of(BigDecimal.valueOf(50000)), Money.zero(), Money.zero(), Money.zero(), Money.zero(), Money.zero(), TrangThaiLichDat.DA_COC, null);
     }
@@ -203,5 +202,3 @@ class LichDatLifecycleApplicationServiceTest {
         return LichDat.restore(BOOKING_ID, "BK-1", null, EMPLOYEE_ID, COURT_ID, TIME_RANGE, null, Money.of(BigDecimal.valueOf(50000)), Money.zero(), Money.zero(), Money.zero(), Money.zero(), Money.zero(), TrangThaiLichDat.DA_HUY, "cancelled");
     }
 }
-
-

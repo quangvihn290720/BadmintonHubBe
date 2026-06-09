@@ -1,7 +1,6 @@
 package com.badmintonhub.adapter.in.kafka.lichdat;
 
-import com.badmintonhub.application.notification.NotificationChannel;
-import com.badmintonhub.application.notification.NotificationCommand;
+import com.badmintonhub.application.notification.LichDatEventNotificationFormatter;
 import com.badmintonhub.application.notification.port.out.NotificationPort;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -26,6 +25,7 @@ class LichDatEventKafkaConsumer {
     @KafkaListener(topics = "${badmintonhub.kafka.lichdat-events-topic:badmintonhub.lichdat.events}")
     void onLichDatEvent(final String payload) {
         LOGGER.info("Received lichdat event: {}", payload);
-        notificationPort.send(new NotificationCommand(NotificationChannel.TELEGRAM, "LichDat event received", payload));
+        LichDatEventNotificationFormatter.toTelegramNotification(payload)
+                .ifPresent(notificationPort::send);
     }
 }

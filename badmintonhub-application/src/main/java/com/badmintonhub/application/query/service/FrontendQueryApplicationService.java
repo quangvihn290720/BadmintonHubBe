@@ -11,7 +11,7 @@ import java.util.List;
 import java.util.UUID;
 
 public class FrontendQueryApplicationService implements ListLoaiSansUseCase, ListDichVusUseCase,
-        ListAvailableKhuyenMaisUseCase, GetLichDatDetailUseCase, GetScheduleUseCase {
+        ListAvailableKhuyenMaisUseCase, GetLichDatDetailUseCase, GetScheduleUseCase, GetCustomerLichDatsUseCase {
 
     private final FrontendQueryRepository repository;
 
@@ -43,6 +43,11 @@ public class FrontendQueryApplicationService implements ListLoaiSansUseCase, Lis
     @Override
     public List<ScheduleLichDatResult> getSchedule(final LocalDate date) {
         return repository.schedule(date);
+    }
+
+    @Override
+    public List<ScheduleLichDatResult> getLichDatsByKhachHang(final UUID khachhangId) {
+        return repository.listLichDatsByKhachHang(khachhangId);
     }
 }
 

@@ -34,6 +34,11 @@ spring:
 
   kafka:
     bootstrap-servers: ${AIVEN_KAFKA_BOOTSTRAP_SERVERS}
+    consumer:
+      group-id: badmintonhub-api
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
     producer:
       acks: all
       retries: 3
@@ -52,6 +57,9 @@ badmintonhub:
   kafka:
     enabled: true
     lichdat-events-topic: ${KAFKA_LICHDAT_EVENTS_TOPIC:badmintonhub.lichdat.events}
+  notification:
+    telegram:
+      enabled: ${TELEGRAM_NOTIFICATION_ENABLED:true}
   outbox:
     relay:
       enabled: true

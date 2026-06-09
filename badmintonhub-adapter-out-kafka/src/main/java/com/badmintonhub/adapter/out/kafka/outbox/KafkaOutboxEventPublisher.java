@@ -21,7 +21,10 @@ class KafkaOutboxEventPublisher implements OutboxEventPublisher {
 
     @Override
     public void publish(final OutboxEvent event) {
-        kafkaTemplate.send(topic, event.aggregateId().toString(), event.payload()).join();
+        final String envelope = """
+                {"eventType":"%s","aggregateType":"%s","aggregateId":"%s","payload":%s}
+                """.formatted(event.eventType(), event.aggregateType(), event.aggregateId(), event.payload()).trim();
+        kafkaTemplate.send(topic, event.aggregateId().toString(), envelope).join();
     }
 }
 

@@ -41,6 +41,19 @@ public class KhachHangManagementApplicationService implements KhachHangManagemen
         return repository.updateKhachHangStatus(khachhangId, normalizeStatus(status));
     }
 
+    @Override
+    public KhachHangResult blacklistKhachHang(final UUID khachhangId, final String reason) {
+        if (reason == null || reason.isBlank()) {
+            throw new IllegalArgumentException("Blacklist reason is required");
+        }
+        return repository.blacklistKhachHang(khachhangId, reason.trim());
+    }
+
+    @Override
+    public KhachHangResult activateKhachHang(final UUID khachhangId) {
+        return repository.activateKhachHang(khachhangId);
+    }
+
     private String normalizeStatus(final String status) {
         return status == null || status.isBlank() ? "ACTIVE" : status.trim().toUpperCase();
     }
