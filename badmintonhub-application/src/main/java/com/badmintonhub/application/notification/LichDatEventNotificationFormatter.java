@@ -3,14 +3,16 @@ package com.badmintonhub.application.notification;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 public final class LichDatEventNotificationFormatter {
 
+    private static final Pattern EVENT_ID = Pattern.compile("\"eventId\"\\s*:\\s*\"([^\"]+)\"");
     private static final Pattern EVENT_TYPE = Pattern.compile("\"eventType\"\\s*:\\s*\"([^\"]+)\"");
+    private static final Pattern AGGREGATE_ID = Pattern.compile("\"aggregateId\"\\s*:\\s*\"([^\"]+)\"");
     private static final Pattern LICHDAT_CODE = Pattern.compile("\"lichdatCode\"\\s*:\\s*\"([^\"]+)\"");
-    private static final Pattern LICHDAT_ID = Pattern.compile("\"lichdatId\"\\s*:\\s*\"([^\"]+)\"");
     private static final Pattern STATUS = Pattern.compile("\"status\"\\s*:\\s*\"([^\"]+)\"");
     private static final Pattern START_TIME = Pattern.compile("\"startTime\"\\s*:\\s*\"([^\"]+)\"");
     private static final Pattern END_TIME = Pattern.compile("\"endTime\"\\s*:\\s*\"([^\"]+)\"");
@@ -18,15 +20,39 @@ public final class LichDatEventNotificationFormatter {
     private static final Pattern CUSTOMER_NAME = Pattern.compile("\"customerName\"\\s*:\\s*\"([^\"]+)\"");
     private static final Pattern CUSTOMER_PHONE = Pattern.compile("\"customerPhone\"\\s*:\\s*\"([^\"]+)\"");
     private static final Pattern DEPOSIT_AMOUNT = Pattern.compile("\"depositAmount\"\\s*:\\s*([0-9]+(?:\\.[0-9]+)?)");
-    private static final Pattern KHUYENMAI_CODE = Pattern.compile("\"khuyenmaiCode\"\\s*:\\s*\"([^\"]+)\"");
+
+    private static final Set<String> OWNER_ALERT_EVENT_TYPES = Set.of(
+            "LichDatCreated",
+            "LichDatCheckedInEvent",
+            "LichDatCompletedEvent",
+            "LichDatCancelledEvent",
+            "LichDatRescheduledEvent"
+    );
 
     private LichDatEventNotificationFormatter() {
+    }
+
+    public static boolean shouldNotifyOwner(final String kafkaMessage) {
+        if (kafkaMessage == null || kafkaMessage.isBlank()) {
+            return false;
+        }
+        return OWNER_ALERT_EVENT_TYPES.contains(
+                firstMatch(EVENT_TYPE, kafkaMessage).orElse("")
+        );
+    }
+
+    public static String dedupKey(final String kafkaMessage, final NotificationChannel channel) {
+        return baseEventKey(kafkaMessage) + ":" + channel.name();
     }
 
     public static List<NotificationCommand> toNotifications(final String kafkaMessage) {
         return buildContent(kafkaMessage)
                 .map(LichDatEventNotificationFormatter::toChannelCommands)
                 .orElse(List.of());
+    }
+
+    public static List<NotificationCommand> toOwnerNotifications(final String kafkaMessage) {
+        return toNotifications(kafkaMessage);
     }
 
     public static Optional<NotificationCommand> toTelegramNotification(final String kafkaMessage) {
@@ -53,38 +79,37 @@ public final class LichDatEventNotificationFormatter {
     }
 
     private static Optional<NotificationContent> buildContent(final String kafkaMessage) {
-        if (kafkaMessage == null || kafkaMessage.isBlank()) {
+        if (!shouldNotifyOwner(kafkaMessage)) {
             return Optional.empty();
         }
 
         final String eventType = firstMatch(EVENT_TYPE, kafkaMessage).orElse("LichDatEvent");
         final String code = firstMatch(LICHDAT_CODE, kafkaMessage).orElse("N/A");
-        final String lichdatId = firstMatch(LICHDAT_ID, kafkaMessage).orElse("");
         final String status = firstMatch(STATUS, kafkaMessage).orElse("");
 
         return switch (eventType) {
             case "LichDatCreated" -> Optional.of(buildBookingCreatedContent(kafkaMessage, code, status));
             case "LichDatCheckedInEvent" -> Optional.of(genericContent(
-                    "Check-in san",
-                    "Khach da nhan san",
-                    "Ma don: %s".formatted(code)
+                    "Check-in",
+                    "Khách đã nhận sân",
+                    "Mã đơn: %s".formatted(code)
             ));
             case "LichDatCompletedEvent" -> Optional.of(genericContent(
-                    "Check-out hoan tat",
-                    "Phien choi ket thuc",
-                    "Ma don: %s".formatted(code)
+                    "Check-out hoàn tất",
+                    "Phiên chơi kết thúc",
+                    "Mã đơn: %s".formatted(code)
             ));
             case "LichDatCancelledEvent" -> Optional.of(genericContent(
-                    "Huy lich dat san",
-                    "Don da bi huy",
-                    "Ma don: %s".formatted(code)
+                    "Hủy lịch",
+                    "Đơn đặt sân đã bị hủy",
+                    "Mã đơn: %s".formatted(code)
             ));
             case "LichDatRescheduledEvent" -> Optional.of(genericContent(
-                    "Doi lich dat san",
-                    "Don da duoc doi lich",
+                    "Đổi lịch",
+                    "Đơn đặt sân đã được đổi lịch",
                     """
-                    Ma don: %s
-                    Thoi gian moi: %s
+                    Mã đơn: %s
+                    Thời gian mới: %s
                     """.formatted(
                             code,
                             OwnerNotificationTemplates.formatTimeRange(
@@ -93,27 +118,18 @@ public final class LichDatEventNotificationFormatter {
                             )
                     ).trim()
             ));
-            case "KhuyenMaiAppliedEvent" -> Optional.of(genericContent(
-                    "Ap ma khuyen mai",
-                    "Don duoc ap khuyen mai",
-                    "Ma don: %s · KM: %s".formatted(code, firstMatch(KHUYENMAI_CODE, kafkaMessage).orElse("N/A"))
-            ));
-            case "ChiTietDichVuAddedEvent" -> Optional.of(genericContent(
-                    "Them dich vu",
-                    "Don duoc them dich vu",
-                    "Ma lich: %s".formatted(lichdatId.isBlank() ? code : lichdatId)
-            ));
-            case "ThanhToanCreatedEvent" -> Optional.of(genericContent(
-                    "Thu tien",
-                    "Giao dich thanh toan moi",
-                    "Ma lich: %s".formatted(lichdatId.isBlank() ? code : lichdatId)
-            ));
-            default -> Optional.of(genericContent(
-                    "Cap nhat don dat san",
-                    eventType,
-                    "Ma don: %s".formatted(code)
-            ));
+            default -> Optional.empty();
         };
+    }
+
+    private static String baseEventKey(final String kafkaMessage) {
+        final Optional<String> eventId = firstMatch(EVENT_ID, kafkaMessage);
+        if (eventId.isPresent()) {
+            return eventId.get();
+        }
+        final String eventType = firstMatch(EVENT_TYPE, kafkaMessage).orElse("unknown");
+        final String aggregateId = firstMatch(AGGREGATE_ID, kafkaMessage).orElse("unknown");
+        return eventType + ":" + aggregateId;
     }
 
     private static NotificationContent buildBookingCreatedContent(
@@ -126,7 +142,7 @@ public final class LichDatEventNotificationFormatter {
                 firstMatch(LOAISAN_CODE, kafkaMessage).orElse("—"),
                 firstMatch(START_TIME, kafkaMessage).orElse(""),
                 firstMatch(END_TIME, kafkaMessage).orElse(""),
-                firstMatch(CUSTOMER_NAME, kafkaMessage).orElse("Khach vang lai"),
+                firstMatch(CUSTOMER_NAME, kafkaMessage).orElse("Khách vãng lai"),
                 firstMatch(CUSTOMER_PHONE, kafkaMessage).orElse("—"),
                 firstMatch(DEPOSIT_AMOUNT, kafkaMessage).orElse("0"),
                 statusLabel(status)
@@ -142,7 +158,7 @@ public final class LichDatEventNotificationFormatter {
 
     private static NotificationContent genericContent(final String subject, final String title, final String body) {
         return new NotificationContent(
-                "[BadmintonHub] " + subject,
+                OwnerNotificationTemplates.emailSubject(subject),
                 OwnerNotificationTemplates.telegramGeneric(title, body),
                 title + "\n\n" + body,
                 OwnerNotificationTemplates.emailHtmlGeneric(title, body)

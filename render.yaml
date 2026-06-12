@@ -23,18 +23,9 @@ services:
         value: "false"
       - key: SPRINGDOC_ENABLED
         value: "false"
-      # Upstash Redis — paste the full rediss:// URL from Upstash console (recommended)
+      # Upstash — copy full URL from console (must start with rediss://)
       - key: SPRING_DATA_REDIS_URL
         sync: false
-      # Or use discrete vars if you prefer:
-      - key: UPSTASH_REDIS_HOST
-        sync: false
-      - key: UPSTASH_REDIS_PORT
-        sync: false
-      - key: UPSTASH_REDIS_PASSWORD
-        sync: false
-      - key: REDIS_SSL_ENABLED
-        value: "true"
       # Aiven Kafka — Client certificate (mTLS), default on Aiven free tier UI
       - key: AIVEN_KAFKA_AUTH_METHOD
         value: mtls
@@ -61,18 +52,14 @@ services:
         sync: false
       - key: TELEGRAM_CHAT_ID
         sync: false
-      # Optional email via Resend SMTP (free ~100 emails/day): https://resend.com
+      # Email via Resend HTTP API (Render blocks SMTP port 587)
       - key: EMAIL_NOTIFICATION_ENABLED
-        value: "false"
-      - key: SMTP_HOST
-        sync: false
-      - key: SMTP_PORT
-        value: "587"
-      - key: SMTP_USERNAME
-        sync: false
-      - key: SMTP_PASSWORD
+        value: "true"
+      - key: EMAIL_NOTIFICATION_PROVIDER
+        value: resend
+      - key: RESEND_API_KEY
         sync: false
       - key: NOTIFICATION_EMAIL_FROM
-        sync: false
+        value: onboarding@resend.dev
       - key: NOTIFICATION_EMAIL_TO
         sync: false

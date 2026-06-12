@@ -1,6 +1,7 @@
 package com.badmintonhub.config;
 
 import com.badmintonhub.adapter.out.notification.LoggingNotificationAdapter;
+import com.badmintonhub.adapter.out.notification.ResendEmailNotificationAdapter;
 import com.badmintonhub.adapter.out.notification.SmtpEmailNotificationAdapter;
 import com.badmintonhub.adapter.out.notification.TelegramNotificationAdapter;
 import com.badmintonhub.application.notification.port.out.NotificationPort;
@@ -24,7 +25,24 @@ class NotificationConfiguration {
 
     @Bean
     @ConditionalOnProperty(prefix = "badmintonhub.notification.email", name = "enabled", havingValue = "true")
-    JavaMailSender javaMailSender(@Value("${SMTP_HOST:localhost}") final String host, @Value("${SMTP_PORT:587}") final int port, @Value("${SMTP_USERNAME:}") final String username, @Value("${SMTP_PASSWORD:}") final String password) {
+    @ConditionalOnProperty(prefix = "badmintonhub.notification.email", name = "provider", havingValue = "resend", matchIfMissing = true)
+    ResendEmailNotificationAdapter resendEmailNotificationAdapter(
+            @Value("${RESEND_API_KEY:}") final String apiKey,
+            @Value("${NOTIFICATION_EMAIL_FROM:}") final String fromAddress,
+            @Value("${NOTIFICATION_EMAIL_TO:}") final String toAddress
+    ) {
+        return new ResendEmailNotificationAdapter(apiKey, fromAddress, toAddress);
+    }
+
+    @Bean
+    @ConditionalOnProperty(prefix = "badmintonhub.notification.email", name = "enabled", havingValue = "true")
+    @ConditionalOnProperty(prefix = "badmintonhub.notification.email", name = "provider", havingValue = "smtp")
+    JavaMailSender javaMailSender(
+            @Value("${SMTP_HOST:localhost}") final String host,
+            @Value("${SMTP_PORT:587}") final int port,
+            @Value("${SMTP_USERNAME:}") final String username,
+            @Value("${SMTP_PASSWORD:}") final String password
+    ) {
         final JavaMailSenderImpl mailSender = new JavaMailSenderImpl();
         mailSender.setHost(host);
         mailSender.setPort(port);
@@ -38,6 +56,7 @@ class NotificationConfiguration {
 
     @Bean
     @ConditionalOnProperty(prefix = "badmintonhub.notification.email", name = "enabled", havingValue = "true")
+    @ConditionalOnProperty(prefix = "badmintonhub.notification.email", name = "provider", havingValue = "smtp")
     SmtpEmailNotificationAdapter smtpEmailNotificationAdapter(
             final JavaMailSender javaMailSender,
             @Value("${NOTIFICATION_EMAIL_FROM:}") final String fromAddress,
@@ -48,14 +67,18 @@ class NotificationConfiguration {
 
     @Bean
     @ConditionalOnProperty(prefix = "badmintonhub.notification.telegram", name = "enabled", havingValue = "true")
-    TelegramNotificationAdapter telegramNotificationAdapter(@Value("${TELEGRAM_BOT_TOKEN:}") final String botToken, @Value("${TELEGRAM_CHAT_ID:}") final String chatId) {
+    TelegramNotificationAdapter telegramNotificationAdapter(
+            @Value("${TELEGRAM_BOT_TOKEN:}") final String botToken,
+            @Value("${TELEGRAM_CHAT_ID:}") final String chatId
+    ) {
         return new TelegramNotificationAdapter(botToken, chatId);
     }
 
     @Bean
     NotificationPort notificationPort(
             final LoggingNotificationAdapter loggingAdapter,
-            final ObjectProvider<SmtpEmailNotificationAdapter> emailAdapterProvider,
+            final ObjectProvider<ResendEmailNotificationAdapter> resendEmailAdapterProvider,
+            final ObjectProvider<SmtpEmailNotificationAdapter> smtpEmailAdapterProvider,
             final ObjectProvider<TelegramNotificationAdapter> telegramAdapterProvider,
             @Value("${NOTIFICATION_ENABLED:true}") final boolean enabled
     ) {
@@ -64,7 +87,12 @@ class NotificationConfiguration {
                 return;
             }
             loggingAdapter.send(command);
-            emailAdapterProvider.ifAvailable(adapter -> {
+            resendEmailAdapterProvider.ifAvailable(adapter -> {
+                if (adapter.supports(command)) {
+                    adapter.send(command);
+                }
+            });
+            smtpEmailAdapterProvider.ifAvailable(adapter -> {
                 if (adapter.supports(command)) {
                     adapter.send(command);
                 }

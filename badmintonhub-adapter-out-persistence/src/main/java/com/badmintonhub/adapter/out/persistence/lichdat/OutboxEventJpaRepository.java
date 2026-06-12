@@ -9,5 +9,7 @@ import java.util.UUID;
 interface OutboxEventJpaRepository extends JpaRepository<OutboxEventJpaEntity, UUID> {
 
     List<OutboxEventJpaEntity> findByStatusInOrderByCreatedAtAsc(List<String> statuses, Pageable pageable);
+
+    List<OutboxEventJpaEntity> findByStatusOrderByCreatedAtAsc(String status, Pageable pageable);
 }
 

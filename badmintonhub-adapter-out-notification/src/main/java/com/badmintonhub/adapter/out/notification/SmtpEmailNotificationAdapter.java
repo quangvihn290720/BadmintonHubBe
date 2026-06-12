@@ -1,7 +1,7 @@
 package com.badmintonhub.adapter.out.notification;
 
-import com.badmintonhub.application.notification.NotificationCommand;
 import com.badmintonhub.application.notification.NotificationChannel;
+import com.badmintonhub.application.notification.NotificationCommand;
 import jakarta.mail.MessagingException;
 import jakarta.mail.internet.MimeMessage;
 import org.slf4j.Logger;

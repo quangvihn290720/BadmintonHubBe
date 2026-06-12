@@ -40,6 +40,10 @@ public final class OwnerNotificationTemplates {
         return "[BadmintonHub] Đơn đặt sân mới";
     }
 
+    public static String emailSubject(final String title) {
+        return "[BadmintonHub] " + title;
+    }
+
     public static String emailPlainBookingCreated(final OwnerBookingDetails details) {
         return telegramBookingCreated(details);
     }
@@ -74,6 +78,30 @@ public final class OwnerNotificationTemplates {
                 """.formatted(htmlRows(details));
     }
 
+    public static String emailHtml(final String title, final String body) {
+        return """
+                <!DOCTYPE html>
+                <html lang="vi">
+                <head><meta charset="UTF-8"></head>
+                <body style="margin:0;padding:24px;background:#f1f5f9;font-family:Segoe UI,Arial,sans-serif;color:#0f172a;">
+                  <div style="max-width:560px;margin:0 auto;background:#ffffff;border-radius:12px;border:1px solid #e2e8f0;overflow:hidden;">
+                    <div style="background:#2563eb;color:#ffffff;padding:20px 24px;">
+                      <div style="font-size:13px;opacity:0.9;">BADMINTONHUB</div>
+                      <h1 style="margin:8px 0 0;font-size:22px;font-weight:700;">%s</h1>
+                    </div>
+                    <div style="padding:24px;">
+                      <p style="margin:0;line-height:1.7;white-space:pre-line;">%s</p>
+                      <p style="margin:24px 0 0;font-size:13px;color:#64748b;">Vui lòng kiểm tra Dashboard để xử lý.</p>
+                    </div>
+                    <div style="padding:16px 24px;background:#f8fafc;border-top:1px solid #e2e8f0;font-size:12px;color:#94a3b8;">
+                      Email tự động từ BadmintonHub — không trả lời email này.
+                    </div>
+                  </div>
+                </body>
+                </html>
+                """.formatted(escapeHtml(title), escapeHtml(body));
+    }
+
     public static String telegramGeneric(final String title, final String body) {
         return """
                 BADMINTONHUB — %s
@@ -83,18 +111,7 @@ public final class OwnerNotificationTemplates {
     }
 
     public static String emailHtmlGeneric(final String title, final String body) {
-        return """
-                <!DOCTYPE html>
-                <html lang="vi">
-                <head><meta charset="UTF-8"></head>
-                <body style="margin:0;padding:24px;background:#f1f5f9;font-family:Segoe UI,Arial,sans-serif;">
-                  <div style="max-width:560px;margin:0 auto;background:#fff;border-radius:12px;border:1px solid #e2e8f0;padding:24px;">
-                    <h2 style="margin:0 0 12px;color:#2563eb;">%s</h2>
-                    <p style="margin:0;line-height:1.6;white-space:pre-line;">%s</p>
-                  </div>
-                </body>
-                </html>
-                """.formatted(escapeHtml(title), escapeHtml(body));
+        return emailHtml(title, body);
     }
 
     private static String htmlRows(final OwnerBookingDetails details) {
