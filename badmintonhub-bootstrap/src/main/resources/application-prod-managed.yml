@@ -15,21 +15,16 @@
 spring:
   data:
     redis:
-      url: ${SPRING_DATA_REDIS_URL:}
-      host: ${UPSTASH_REDIS_HOST:}
-      port: ${UPSTASH_REDIS_PORT:6379}
-      password: ${UPSTASH_REDIS_PASSWORD:}
-      username: ${UPSTASH_REDIS_USERNAME:default}
-      ssl:
-        enabled: ${REDIS_SSL_ENABLED:true}
-      timeout: 2s
-      connect-timeout: 3s
+      # Use SPRING_DATA_REDIS_URL only — do not set empty host/password alongside URL (breaks Upstash)
+      url: ${SPRING_DATA_REDIS_URL}
+      timeout: 5s
+      connect-timeout: 5s
       lettuce:
         pool:
           max-active: 8
           max-idle: 4
           min-idle: 1
-          max-wait: 1s
+          max-wait: 2s
         shutdown-timeout: 100ms
 
   kafka:
@@ -37,6 +32,10 @@ spring:
     consumer:
       group-id: badmintonhub-api
       auto-offset-reset: earliest
+      max-poll-records: 5
+      properties:
+        max.poll.interval.ms: 300000
+        session.timeout.ms: 45000
       key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
       value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
     producer:
@@ -65,6 +64,7 @@ badmintonhub:
       enabled: ${TELEGRAM_NOTIFICATION_ENABLED:true}
     email:
       enabled: ${EMAIL_NOTIFICATION_ENABLED:false}
+      provider: ${EMAIL_NOTIFICATION_PROVIDER:resend}
   outbox:
     relay:
       enabled: true

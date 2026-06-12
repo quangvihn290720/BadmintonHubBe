@@ -24,7 +24,7 @@ class OutboxEventRepositoryAdapter implements OutboxEventRepository {
 
     @Override
     public List<OutboxEvent> findPublishable(final int limit) {
-        return repository.findByStatusInOrderByCreatedAtAsc(List.of(PENDING, FAILED), PageRequest.of(0, limit)).stream()
+        return repository.findByStatusOrderByCreatedAtAsc(PENDING, PageRequest.of(0, limit)).stream()
                 .map(this::toOutboxEvent)
                 .toList();
     }

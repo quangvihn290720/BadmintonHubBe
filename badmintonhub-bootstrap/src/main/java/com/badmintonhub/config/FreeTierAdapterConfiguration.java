@@ -1,6 +1,7 @@
 package com.badmintonhub.config;
 
 import com.badmintonhub.application.lichdat.port.out.LichDatSlotLockPort;
+import com.badmintonhub.application.notification.port.out.NotificationDedupPort;
 import com.badmintonhub.application.notification.port.out.NotificationPort;
 import com.badmintonhub.application.outbox.model.OutboxEvent;
 import com.badmintonhub.application.outbox.port.out.OutboxEventPublisher;
@@ -27,6 +28,12 @@ class FreeTierAdapterConfiguration {
                 // PostgreSQL overlap constraints remain the source of truth in free deployments.
             }
         };
+    }
+
+    @Bean
+    @ConditionalOnMissingBean
+    NotificationDedupPort noOpNotificationDedupPort() {
+        return dedupKey -> true;
     }
 
     @Bean

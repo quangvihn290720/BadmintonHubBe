@@ -18,6 +18,15 @@ class ManagedRedisConfiguration {
 
     @Bean
     LettuceClientConfigurationBuilderCustomizer upstashLettuceCustomizer() {
-        return builder -> builder.commandTimeout(Duration.ofSeconds(2)).clientOptions(ClientOptions.builder().socketOptions(SocketOptions.builder().connectTimeout(Duration.ofSeconds(3)).keepAlive(true).build()).timeoutOptions(TimeoutOptions.enabled(Duration.ofSeconds(2))).autoReconnect(true).build());
+        return builder -> builder
+                .commandTimeout(Duration.ofSeconds(5))
+                .clientOptions(ClientOptions.builder()
+                        .socketOptions(SocketOptions.builder()
+                                .connectTimeout(Duration.ofSeconds(5))
+                                .keepAlive(true)
+                                .build())
+                        .timeoutOptions(TimeoutOptions.enabled(Duration.ofSeconds(5)))
+                        .autoReconnect(true)
+                        .build());
     }
 }

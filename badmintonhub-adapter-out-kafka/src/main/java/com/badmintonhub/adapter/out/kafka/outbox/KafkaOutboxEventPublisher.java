@@ -31,8 +31,8 @@ class KafkaOutboxEventPublisher implements OutboxEventPublisher {
     @Override
     public void publish(final OutboxEvent event) {
         final String envelope = """
-                {"eventType":"%s","aggregateType":"%s","aggregateId":"%s","payload":%s}
-                """.formatted(event.eventType(), event.aggregateType(), event.aggregateId(), event.payload()).trim();
+                {"eventId":"%s","eventType":"%s","aggregateType":"%s","aggregateId":"%s","payload":%s}
+                """.formatted(event.id(), event.eventType(), event.aggregateType(), event.aggregateId(), event.payload()).trim();
         try {
             kafkaTemplate.send(topic, event.aggregateId().toString(), envelope)
                     .get(SEND_TIMEOUT_SECONDS, TimeUnit.SECONDS);
@@ -59,4 +59,3 @@ class KafkaOutboxEventPublisher implements OutboxEventPublisher {
         return current.getClass().getSimpleName() + ": " + current.getMessage();
     }
 }
-
