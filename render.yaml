@@ -53,9 +53,26 @@ services:
         sync: false
       - key: KAFKA_LICHDAT_EVENTS_TOPIC
         value: badmintonhub.lichdat.events
+      - key: KAFKA_LICHDAT_EVENTS_REPLICAS
+        value: "2"
       - key: TELEGRAM_NOTIFICATION_ENABLED
         value: "true"
       - key: TELEGRAM_BOT_TOKEN
         sync: false
       - key: TELEGRAM_CHAT_ID
+        sync: false
+      # Optional email via Resend SMTP (free ~100 emails/day): https://resend.com
+      - key: EMAIL_NOTIFICATION_ENABLED
+        value: "false"
+      - key: SMTP_HOST
+        sync: false
+      - key: SMTP_PORT
+        value: "587"
+      - key: SMTP_USERNAME
+        sync: false
+      - key: SMTP_PASSWORD
+        sync: false
+      - key: NOTIFICATION_EMAIL_FROM
+        sync: false
+      - key: NOTIFICATION_EMAIL_TO
         sync: false

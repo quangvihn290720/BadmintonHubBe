@@ -27,6 +27,10 @@ class LoaiSanJpaEntity {
     @Column(name = "status", nullable = false, length = 30)
     private String status;
 
+    String getCode() {
+        return code;
+    }
+
     BigDecimal getBasePricePerHour() {
         return basePricePerHour;
     }
