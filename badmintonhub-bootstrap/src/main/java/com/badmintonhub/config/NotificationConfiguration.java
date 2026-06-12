@@ -18,6 +18,11 @@ import java.util.Properties;
 class NotificationConfiguration {
 
     @Bean
+    LoggingNotificationAdapter loggingNotificationAdapter() {
+        return new LoggingNotificationAdapter();
+    }
+
+    @Bean
     @ConditionalOnProperty(prefix = "badmintonhub.notification.email", name = "enabled", havingValue = "true")
     JavaMailSender javaMailSender(@Value("${SMTP_HOST:localhost}") final String host, @Value("${SMTP_PORT:587}") final int port, @Value("${SMTP_USERNAME:}") final String username, @Value("${SMTP_PASSWORD:}") final String password) {
         final JavaMailSenderImpl mailSender = new JavaMailSenderImpl();

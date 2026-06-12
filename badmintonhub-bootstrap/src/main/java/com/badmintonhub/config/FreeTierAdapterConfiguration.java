@@ -1,6 +1,7 @@
 package com.badmintonhub.config;
 
 import com.badmintonhub.application.lichdat.port.out.LichDatSlotLockPort;
+import com.badmintonhub.application.notification.port.out.NotificationPort;
 import com.badmintonhub.application.outbox.model.OutboxEvent;
 import com.badmintonhub.application.outbox.port.out.OutboxEventPublisher;
 import com.badmintonhub.domain.loaisan.LoaiSanId;
@@ -25,6 +26,14 @@ class FreeTierAdapterConfiguration {
             public void release(final LoaiSanId loaisanId, final TimeRange timeRange) {
                 // PostgreSQL overlap constraints remain the source of truth in free deployments.
             }
+        };
+    }
+
+    @Bean
+    @ConditionalOnMissingBean
+    NotificationPort noOpNotificationPort() {
+        return command -> {
+            // Notifications are optional in local/free deployments.
         };
     }
 
