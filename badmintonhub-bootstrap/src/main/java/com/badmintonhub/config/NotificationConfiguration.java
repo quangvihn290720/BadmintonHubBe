@@ -38,8 +38,12 @@ class NotificationConfiguration {
 
     @Bean
     @ConditionalOnProperty(prefix = "badmintonhub.notification.email", name = "enabled", havingValue = "true")
-    SmtpEmailNotificationAdapter smtpEmailNotificationAdapter(final JavaMailSender javaMailSender, @Value("${NOTIFICATION_EMAIL_FROM:}") final String fromAddress) {
-        return new SmtpEmailNotificationAdapter(javaMailSender, fromAddress);
+    SmtpEmailNotificationAdapter smtpEmailNotificationAdapter(
+            final JavaMailSender javaMailSender,
+            @Value("${NOTIFICATION_EMAIL_FROM:}") final String fromAddress,
+            @Value("${NOTIFICATION_EMAIL_TO:}") final String toAddress
+    ) {
+        return new SmtpEmailNotificationAdapter(javaMailSender, fromAddress, toAddress);
     }
 
     @Bean
@@ -49,7 +53,12 @@ class NotificationConfiguration {
     }
 
     @Bean
-    NotificationPort notificationPort(final LoggingNotificationAdapter loggingAdapter, final ObjectProvider<SmtpEmailNotificationAdapter> emailAdapterProvider, final ObjectProvider<TelegramNotificationAdapter> telegramAdapterProvider, @Value("${NOTIFICATION_ENABLED:true}") final boolean enabled) {
+    NotificationPort notificationPort(
+            final LoggingNotificationAdapter loggingAdapter,
+            final ObjectProvider<SmtpEmailNotificationAdapter> emailAdapterProvider,
+            final ObjectProvider<TelegramNotificationAdapter> telegramAdapterProvider,
+            @Value("${NOTIFICATION_ENABLED:true}") final boolean enabled
+    ) {
         return command -> {
             if (!enabled) {
                 return;

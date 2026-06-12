@@ -56,10 +56,15 @@ badmintonhub:
     enabled: true
   kafka:
     enabled: true
+    auto-create-topics: ${KAFKA_AUTO_CREATE_TOPICS:true}
     lichdat-events-topic: ${KAFKA_LICHDAT_EVENTS_TOPIC:badmintonhub.lichdat.events}
+    lichdat-events-partitions: ${KAFKA_LICHDAT_EVENTS_PARTITIONS:1}
+    lichdat-events-replicas: ${KAFKA_LICHDAT_EVENTS_REPLICAS:2}
   notification:
     telegram:
       enabled: ${TELEGRAM_NOTIFICATION_ENABLED:true}
+    email:
+      enabled: ${EMAIL_NOTIFICATION_ENABLED:false}
   outbox:
     relay:
       enabled: true
