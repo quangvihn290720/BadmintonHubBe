@@ -35,7 +35,10 @@ badmintonhub:
     enabled: ${REDIS_ENABLED:true}
   kafka:
     enabled: ${KAFKA_ENABLED:true}
+    auto-create-topics: ${KAFKA_AUTO_CREATE_TOPICS:true}
     lichdat-events-topic: badmintonhub.lichdat.events
+    lichdat-events-partitions: ${KAFKA_LICHDAT_EVENTS_PARTITIONS:1}
+    lichdat-events-replicas: ${KAFKA_LICHDAT_EVENTS_REPLICAS:1}
   seed:
     enabled: ${BADMINTONHUB_SEED_ENABLED:true}
   outbox:

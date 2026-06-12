@@ -1,12 +1,17 @@
 package com.badmintonhub.adapter.out.persistence.lichdat;
 
 import com.badmintonhub.application.lichdat.port.out.LichDatEventPublisher;
-import com.badmintonhub.domain.lichdat.LichDat;
 import com.badmintonhub.domain.chitietdichvu.ChiTietDichVu;
+import com.badmintonhub.domain.khachhang.KhachHangId;
+import com.badmintonhub.domain.lichdat.LichDat;
+import com.badmintonhub.domain.loaisan.LoaiSanId;
 import com.badmintonhub.domain.thanhtoan.ThanhToan;
+import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
+import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Repository;
 
 import java.time.LocalDateTime;
+import java.util.Optional;
 import java.util.UUID;
 
 @Repository
@@ -16,14 +21,22 @@ class OutboxLichDatEventPublisher implements LichDatEventPublisher {
     private static final String PENDING_STATUS = "PENDING";
 
     private final OutboxEventJpaRepository outboxEventJpaRepository;
+    private final NamedParameterJdbcTemplate jdbcTemplate;
+    private final LoaiSanJpaRepository loaiSanJpaRepository;
 
-    OutboxLichDatEventPublisher(final OutboxEventJpaRepository outboxEventJpaRepository) {
+    OutboxLichDatEventPublisher(
+            final OutboxEventJpaRepository outboxEventJpaRepository,
+            final NamedParameterJdbcTemplate jdbcTemplate,
+            final LoaiSanJpaRepository loaiSanJpaRepository
+    ) {
         this.outboxEventJpaRepository = outboxEventJpaRepository;
+        this.jdbcTemplate = jdbcTemplate;
+        this.loaiSanJpaRepository = loaiSanJpaRepository;
     }
 
     @Override
     public void publishLichDatCreated(final LichDat lichdat) {
-        saveLichDatEvent(lichdat, "LichDatCreated", toPayload(lichdat));
+        saveLichDatEvent(lichdat, "LichDatCreated", toCreatedPayload(lichdat));
     }
 
     @Override
@@ -58,11 +71,12 @@ class OutboxLichDatEventPublisher implements LichDatEventPublisher {
     @Override
     public void publishLichDatRescheduled(final LichDat lichdat) {
         saveLichDatEvent(lichdat, "LichDatRescheduledEvent", """
-                {"lichdatId":"%s","lichdatCode":"%s","loaisanId":"%s","startTime":"%s","endTime":"%s","status":"%s"}
+                {"lichdatId":"%s","lichdatCode":"%s","loaisanId":"%s","loaisanCode":"%s","startTime":"%s","endTime":"%s","status":"%s"}
                 """.formatted(
                 lichdat.getId().value(),
-                lichdat.getLichDatCode(),
+                jsonEscape(lichdat.getLichDatCode()),
                 lichdat.getLoaiSanId().value(),
+                jsonEscape(resolveLoaiSanCode(lichdat.getLoaiSanId())),
                 lichdat.getTimeRange().startTime(),
                 lichdat.getTimeRange().endTime(),
                 lichdat.getStatus()).trim());
@@ -100,7 +114,57 @@ class OutboxLichDatEventPublisher implements LichDatEventPublisher {
     private String toPayload(final LichDat lichdat) {
         return """
                 {"lichdatId":"%s","lichdatCode":"%s","status":"%s"}
-                """.formatted(lichdat.getId().value(), lichdat.getLichDatCode(), lichdat.getStatus()).trim();
+                """.formatted(lichdat.getId().value(), jsonEscape(lichdat.getLichDatCode()), lichdat.getStatus()).trim();
+    }
+
+    private String toCreatedPayload(final LichDat lichdat) {
+        final CustomerSnapshot customer = resolveCustomer(lichdat.getKhachHangId());
+        return """
+                {"lichdatId":"%s","lichdatCode":"%s","status":"%s","startTime":"%s","endTime":"%s","depositAmount":%s,"loaisanCode":"%s","customerName":"%s","customerPhone":"%s"}
+                """.formatted(
+                lichdat.getId().value(),
+                jsonEscape(lichdat.getLichDatCode()),
+                lichdat.getStatus(),
+                lichdat.getTimeRange().startTime(),
+                lichdat.getTimeRange().endTime(),
+                lichdat.getDepositAmount().amount(),
+                jsonEscape(resolveLoaiSanCode(lichdat.getLoaiSanId())),
+                jsonEscape(customer.name()),
+                jsonEscape(customer.phone())
+        ).trim();
+    }
+
+    private String resolveLoaiSanCode(final LoaiSanId loaiSanId) {
+        return loaiSanJpaRepository.findById(loaiSanId.value())
+                .map(LoaiSanJpaEntity::getCode)
+                .orElse("—");
+    }
+
+    private CustomerSnapshot resolveCustomer(final KhachHangId khachhangId) {
+        if (khachhangId == null) {
+            return new CustomerSnapshot("Khách vãng lai", "—");
+        }
+        final var rows = jdbcTemplate.query("""
+                        select full_name, phone_number
+                        from khachhangs
+                        where id = :id
+                        """,
+                new MapSqlParameterSource("id", khachhangId.value()),
+                (rs, rowNum) -> new CustomerSnapshot(
+                        Optional.ofNullable(rs.getString("full_name")).orElse("Khách"),
+                        Optional.ofNullable(rs.getString("phone_number")).orElse("—")
+                )
+        );
+        return rows.isEmpty() ? new CustomerSnapshot("Khách", "—") : rows.getFirst();
+    }
+
+    private static String jsonEscape(final String value) {
+        if (value == null) {
+            return "";
+        }
+        return value.replace("\\", "\\\\").replace("\"", "\\\"");
+    }
+
+    private record CustomerSnapshot(String name, String phone) {
     }
 }
-

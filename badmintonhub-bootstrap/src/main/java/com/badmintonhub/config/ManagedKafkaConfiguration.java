@@ -15,6 +15,7 @@ import org.springframework.kafka.config.ConcurrentKafkaListenerContainerFactory;
 import org.springframework.kafka.core.ConsumerFactory;
 import org.springframework.kafka.core.DefaultKafkaConsumerFactory;
 import org.springframework.kafka.core.DefaultKafkaProducerFactory;
+import org.springframework.kafka.core.KafkaAdmin;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.kafka.core.ProducerFactory;
 import org.springframework.util.StringUtils;
@@ -26,6 +27,24 @@ import java.util.Map;
 @Profile("prod-managed")
 @ConditionalOnProperty(prefix = "badmintonhub.kafka", name = "enabled", havingValue = "true")
 class ManagedKafkaConfiguration {
+
+    @Bean
+    @Primary
+    KafkaAdmin managedKafkaAdmin(
+            final KafkaProperties kafkaProperties,
+            @Value("${AIVEN_KAFKA_AUTH_METHOD:mtls}") final String authMethod,
+            @Value("${AIVEN_KAFKA_CA_CERT:}") final String caCertificate,
+            @Value("${AIVEN_KAFKA_ACCESS_CERT:}") final String accessCertificate,
+            @Value("${AIVEN_KAFKA_ACCESS_KEY:}") final String accessKey,
+            @Value("${AIVEN_KAFKA_USERNAME:}") final String username,
+            @Value("${AIVEN_KAFKA_PASSWORD:}") final String password
+    ) {
+        final Map<String, Object> properties = new HashMap<>(kafkaProperties.buildAdminProperties());
+        applySecurityProperties(properties, authMethod, caCertificate, accessCertificate, accessKey, username, password);
+        final KafkaAdmin admin = new KafkaAdmin(properties);
+        admin.setAutoCreate(true);
+        return admin;
+    }
 
     @Bean
     @Primary

@@ -106,7 +106,11 @@ Upstash setup:
 Aiven Kafka setup (Client certificate — no password):
 
 1. In Aiven → Connect → keep **Client certificate** selected (not SASL).
-2. Create topic `badmintonhub.lichdat.events`.
+2. **Topics → Add topic** (required — Aiven does not auto-create topics):
+   - Name: `badmintonhub.lichdat.events`
+   - Partitions: `1`
+   - Replication: `2` (or match your plan; set `KAFKA_LICHDAT_EVENTS_REPLICAS` accordingly)
+   - Without this step you will see: `UnknownTopicOrPartitionException` / `Topic ... not present in metadata`.
 3. Set `AIVEN_KAFKA_BOOTSTRAP_SERVERS` = `<Host>:<Port>` (e.g. `kafka-xxx.h.aivencloud.com:24339`).
 4. Click **Show** on Access certificate, Access key, CA certificate — paste each into Render env vars.
    Use `\n` for line breaks on Render (the app converts them automatically).
@@ -270,9 +274,8 @@ CI is defined in `.github/workflows/ci.yml` and runs existing tests plus a packa
 - ThanhToan gateway behavior is simulated; there is no real bank, card, or MoMo integration.
 - Kafka is used for outbox/event relay and demo integration, not as a full distributed microservices platform.
 - Pricing rules are still simplified for a course demo and may not cover every real venue khunggio edge case.
-- No real email, SMS, or Zalo notification integration yet.
+- Notifications: Telegram + optional admin email via SMTP (Resend). See [docs/notifications-free-tier.md](docs/notifications-free-tier.md). No SMS/Zalo. Customer email not routed (admin inbox only).
 - Authentication uses access tokens only; there is no production-grade refresh-token flow yet.
-- There is no real cloud deployment configuration yet, only local Docker/demo setup.
 - This is a modular monolith by design, not a distributed microservices system.
 - Docker defaults are demo-friendly. Set strong secrets and review profile exposure for production.
 
