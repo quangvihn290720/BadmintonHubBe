@@ -10,6 +10,8 @@ COPY badmintonhub-adapter-in-web/pom.xml badmintonhub-adapter-in-web/pom.xml
 COPY badmintonhub-adapter-out-persistence/pom.xml badmintonhub-adapter-out-persistence/pom.xml
 COPY badmintonhub-adapter-out-redis/pom.xml badmintonhub-adapter-out-redis/pom.xml
 COPY badmintonhub-adapter-out-kafka/pom.xml badmintonhub-adapter-out-kafka/pom.xml
+COPY badmintonhub-adapter-out-notification/pom.xml badmintonhub-adapter-out-notification/pom.xml
+COPY badmintonhub-adapter-in-kafka/pom.xml badmintonhub-adapter-in-kafka/pom.xml
 COPY badmintonhub-adapter-security/pom.xml badmintonhub-adapter-security/pom.xml
 COPY badmintonhub-bootstrap/pom.xml badmintonhub-bootstrap/pom.xml
 
