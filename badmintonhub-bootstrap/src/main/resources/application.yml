@@ -50,6 +50,11 @@ badmintonhub:
     jwt:
       secret: ${JWT_SECRET:badmintonhub-local-dev-secret-change-me-32-bytes-minimum}
       expires-in: ${JWT_EXPIRATION:PT1H}
+    # Brute-force protection for POST /api/v1/auth/login (counters in Redis, in memory when Redis is off).
+    login-throttle:
+      max-failures-per-username: ${LOGIN_MAX_FAILURES_PER_USERNAME:5}
+      max-failures-per-ip: ${LOGIN_MAX_FAILURES_PER_IP:20}
+      window: ${LOGIN_THROTTLE_WINDOW:PT15M}
 
 server:
   port: ${PORT:8080}

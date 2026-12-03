@@ -16,24 +16,27 @@ import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 class AuthApplicationServiceTest {
 
+    private static final String IP = "203.0.113.10";
+    private static final Duration WINDOW = Duration.ofMinutes(15);
+    private static final LoginThrottlePolicy POLICY = new LoginThrottlePolicy(5, 20, WINDOW);
+
     private final NhanVienCredentialRepository repository = mock(NhanVienCredentialRepository.class);
     private final PasswordVerifier passwordVerifier = mock(PasswordVerifier.class);
     private final AccessTokenGenerator tokenGenerator = mock(AccessTokenGenerator.class);
-    private final AuthApplicationService service = new AuthApplicationService(repository, passwordVerifier, tokenGenerator);
+    private final FakeLoginAttemptStore attemptStore = new FakeLoginAttemptStore();
+    private final AuthApplicationService service = new AuthApplicationService(repository, passwordVerifier, tokenGenerator, attemptStore, POLICY);
 
     @Test
     void loginReturnsTokenForValidActiveNhanVien() {
-        final NhanVienCredential nhanvien = activeNhanVien();
-        when(repository.findByUsername("admin")).thenReturn(Optional.of(nhanvien));
-        when(passwordVerifier.matches("admin123", "hash")).thenReturn(true);
-        when(tokenGenerator.generate(nhanvien)).thenReturn(new AccessToken("jwt", Duration.ofHours(1)));
+        final NhanVienCredential nhanvien = givenAdminWithPassword("admin123");
 
-        final LoginResult result = service.login(new LoginCommand("admin", "admin123"));
+        final LoginResult result = service.login(new LoginCommand("admin", "admin123", IP));
 
         assertEquals("jwt", result.accessToken());
         assertEquals("Bearer", result.tokenType());
@@ -45,11 +48,10 @@ class AuthApplicationServiceTest {
 
     @Test
     void loginRejectsInvalidCredentials() {
-        when(repository.findByUsername("admin")).thenReturn(Optional.of(activeNhanVien()));
-        when(passwordVerifier.matches("wrong", "hash")).thenReturn(false);
+        givenAdminWithPassword("admin123");
 
         final BusinessException exception = assertThrows(BusinessException.class,
-                () -> service.login(new LoginCommand("admin", "wrong")));
+                () -> service.login(new LoginCommand("admin", "wrong", IP)));
 
         assertEquals(ErrorCode.UNAUTHORIZED, exception.getErrorCode());
     }
@@ -60,14 +62,125 @@ class AuthApplicationServiceTest {
         when(repository.findByUsername("admin")).thenReturn(Optional.of(inactive));
 
         final BusinessException exception = assertThrows(BusinessException.class,
-                () -> service.login(new LoginCommand("admin", "admin123")));
+                () -> service.login(new LoginCommand("admin", "admin123", IP)));
 
         assertEquals(ErrorCode.UNAUTHORIZED, exception.getErrorCode());
     }
 
-    private static NhanVienCredential activeNhanVien() {
-        return new NhanVienCredential(UUID.randomUUID(), "admin", "hash", VaiTro.ADMIN, TrangThaiNhanVien.ACTIVE);
+    @Test
+    void lockedUsernameIsRejectedEvenWithCorrectPassword() {
+        givenAdminWithPassword("admin123");
+        failLogins("admin", 5, IP);
+
+        final LoginThrottledException exception = assertThrows(LoginThrottledException.class,
+                () -> service.login(new LoginCommand("admin", "admin123", IP)));
+
+        assertEquals(ErrorCode.TOO_MANY_REQUESTS, exception.getErrorCode());
+        assertEquals(WINDOW, exception.retryAfter());
+    }
+
+    @Test
+    void usernameIsNotLockedBeforeReachingLimit() {
+        givenAdminWithPassword("admin123");
+        failLogins("admin", 4, IP);
+
+        final LoginResult result = service.login(new LoginCommand("admin", "admin123", IP));
+
+        assertEquals("jwt", result.accessToken());
+    }
+
+    @Test
+    void usernameLockIgnoresLetterCaseAndSurroundingSpaces() {
+        givenAdminWithPassword("admin123");
+        failLogins("ADMIN", 3, IP);
+        failLogins(" Admin ", 2, IP);
+
+        assertThrows(LoginThrottledException.class,
+                () -> service.login(new LoginCommand("admin", "admin123", IP)));
+    }
+
+    @Test
+    void usernameLockAppliesFromAnyIp() {
+        givenAdminWithPassword("admin123");
+        for (int i = 0; i < 5; i++) {
+            failLogins("admin", 1, "198.51.100." + i);
+        }
+
+        assertThrows(LoginThrottledException.class,
+                () -> service.login(new LoginCommand("admin", "admin123", "192.0.2.99")));
+    }
+
+    @Test
+    void successfulLoginClearsUsernameFailures() {
+        givenAdminWithPassword("admin123");
+        failLogins("admin", 4, IP);
+        service.login(new LoginCommand("admin", "admin123", IP));
+
+        failLogins("admin", 4, IP);
+        final LoginResult result = service.login(new LoginCommand("admin", "admin123", IP));
+
+        assertEquals("jwt", result.accessToken());
+    }
+
+    @Test
+    void unknownUsernamesCountTowardsTheirOwnLock() {
+        when(repository.findByUsername("ghost")).thenReturn(Optional.empty());
+        failLogins("ghost", 5, IP);
+
+        assertThrows(LoginThrottledException.class,
+                () -> service.login(new LoginCommand("ghost", "anything", IP)));
+    }
+
+    @Test
+    void ipIsBlockedAfterTooManyFailuresAcrossDifferentUsernames() {
+        when(repository.findByUsername(anyString())).thenReturn(Optional.empty());
+        givenAdminWithPassword("admin123");
+        for (int i = 0; i < 20; i++) {
+            failLogins("user" + i, 1, IP);
+        }
+
+        final LoginThrottledException exception = assertThrows(LoginThrottledException.class,
+                () -> service.login(new LoginCommand("admin", "admin123", IP)));
+
+        assertEquals(WINDOW, exception.retryAfter());
+    }
+
+    @Test
+    void otherIpsAreNotAffectedByABlockedIp() {
+        when(repository.findByUsername(anyString())).thenReturn(Optional.empty());
+        givenAdminWithPassword("admin123");
+        for (int i = 0; i < 20; i++) {
+            failLogins("user" + i, 1, IP);
+        }
+
+        final LoginResult result = service.login(new LoginCommand("admin", "admin123", "192.0.2.50"));
+
+        assertEquals("jwt", result.accessToken());
+    }
+
+    @Test
+    void lockIsLiftedOnceTheWindowExpires() {
+        givenAdminWithPassword("admin123");
+        failLogins("admin", 5, IP);
+        attemptStore.expireAll();
+
+        final LoginResult result = service.login(new LoginCommand("admin", "admin123", IP));
+
+        assertEquals("jwt", result.accessToken());
+    }
+
+    private void failLogins(final String username, final int times, final String ip) {
+        for (int i = 0; i < times; i++) {
+            assertThrows(BusinessException.class, () -> service.login(new LoginCommand(username, "wrong-password", ip)));
+        }
+    }
+
+    private NhanVienCredential givenAdminWithPassword(final String password) {
+        final NhanVienCredential nhanvien = new NhanVienCredential(UUID.randomUUID(), "admin", "hash", VaiTro.ADMIN, TrangThaiNhanVien.ACTIVE);
+        when(repository.findByUsername("admin")).thenReturn(Optional.of(nhanvien));
+        when(passwordVerifier.matches(anyString(), org.mockito.ArgumentMatchers.eq("hash"))).thenReturn(false);
+        when(passwordVerifier.matches(password, "hash")).thenReturn(true);
+        when(tokenGenerator.generate(nhanvien)).thenReturn(new AccessToken("jwt", Duration.ofHours(1)));
+        return nhanvien;
     }
 }
-
-

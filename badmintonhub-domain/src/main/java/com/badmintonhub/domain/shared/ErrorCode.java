@@ -11,6 +11,7 @@ public enum ErrorCode {
     PROMOTION_NOT_SAN_SONG,
     UNAUTHORIZED,
     FORBIDDEN,
+    TOO_MANY_REQUESTS,
     INTERNAL_ERROR
 }
 

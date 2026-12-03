@@ -145,6 +145,25 @@ Render free limitations:
 - Managed free tiers have connection and throughput limits; outbox relay uses small batches (10 events / 10s).
 - Suitable for course/demo deployment, not production operations.
 
+## Login Brute-Force Protection
+
+`POST /api/v1/auth/login` counts failed logins per username and per client IP in a fixed window
+(Redis keys `auth:login:failures:*`; an in-memory store is used when Redis is disabled).
+
+- A username is locked after 5 failures, a client IP after 20, each for 15 minutes from its first failure.
+- While locked the endpoint answers `429 TOO_MANY_REQUESTS` with a `Retry-After` header, even for the right password.
+- A successful login clears that username's failures. Unknown users, inactive users and wrong passwords get the same `401`.
+- In `prod` / `prod-free` the client IP comes from `X-Forwarded-For` via `server.forward-headers-strategy=native`, which
+  trusts only internal proxy hops; elsewhere the header is ignored, so it cannot be forged to dodge the IP limit.
+
+| Variable | Default |
+| --- | --- |
+| `LOGIN_MAX_FAILURES_PER_USERNAME` | `5` |
+| `LOGIN_MAX_FAILURES_PER_IP` | `20` |
+| `LOGIN_THROTTLE_WINDOW` | `PT15M` |
+
+To unlock during a demo: `redis-cli --scan --pattern 'auth:login:failures:*' | xargs redis-cli del`.
+
 ## Environment Variables
 
 Local (`dev` / `docker`):
