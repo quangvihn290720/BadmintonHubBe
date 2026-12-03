@@ -6,7 +6,7 @@ public final class SecurityConstants {
         // Prevent instantiation
     }
 
-    public static final String[] PUBLIC_ENDPOINTS = {"/api/v1/health", "/api/v1/auth/login", "/actuator/health", "/api/v1/webhooks/payments/mock"};
+    public static final String[] PUBLIC_ENDPOINTS = {"/api/v1/health", "/api/v1/auth/login", "/api/v1/auth/refresh", "/actuator/health", "/api/v1/webhooks/payments/mock"};
 
     public static final String[] DEV_ONLY_ENDPOINTS = {"/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**"};
 

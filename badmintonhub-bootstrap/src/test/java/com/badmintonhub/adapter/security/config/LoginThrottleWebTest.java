@@ -47,11 +47,17 @@ class LoginThrottleWebTest {
     private LoginUseCase loginUseCase;
 
     @MockitoBean
+    private com.badmintonhub.application.auth.port.in.RefreshAccessTokenUseCase refreshAccessTokenUseCase;
+
+    @MockitoBean
+    private com.badmintonhub.application.auth.port.in.LogoutUseCase logoutUseCase;
+
+    @MockitoBean
     private JwtDecoder jwtDecoder;
 
     @Test
     void loginPassesClientIpToUseCase() throws Exception {
-        when(loginUseCase.login(any())).thenReturn(new LoginResult("jwt", "Bearer", 3600, UUID.randomUUID(), "admin", "ADMIN"));
+        when(loginUseCase.login(any())).thenReturn(new LoginResult("jwt", "Bearer", 3600, UUID.randomUUID(), "admin", "ADMIN", "refresh-1", 604800));
 
         mockMvc.perform(post("/api/v1/auth/login").contentType(APPLICATION_JSON).content(LOGIN_BODY)
                         .with(request -> {

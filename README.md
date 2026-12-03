@@ -80,7 +80,8 @@ Render environment variables:
 | `SPRING_DATASOURCE_USERNAME` | `<neon-user>` | From Neon. |
 | `SPRING_DATASOURCE_PASSWORD` | `<neon-password>` | From Neon. |
 | `JWT_SECRET` | long random secret | Required in production. |
-| `JWT_EXPIRATION` | `PT24H` | ISO-8601 duration. |
+| `JWT_EXPIRATION` | `PT24H` | Access token lifetime (ISO-8601). Use `PT15M` once the frontend calls `/auth/refresh`. |
+| `REFRESH_TOKEN_EXPIRATION` | `P7D` | Refresh token lifetime; renewed on every refresh. |
 | `APP_CORS_ALLOWED_ORIGINS` | `https://your-app.vercel.app` | Comma-separated frontend origins. |
 | `SPRING_DATA_REDIS_URL` | `rediss://default:token@host.upstash.io:6379` | **Recommended.** Copy from Upstash console. |
 | `UPSTASH_REDIS_HOST` | `host.upstash.io` | Alternative to URL if you split credentials. |

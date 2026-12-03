@@ -21,13 +21,15 @@ public class AuthApplicationService implements LoginUseCase {
     private final AccessTokenGenerator tokenGenerator;
     private final LoginAttemptStore attemptStore;
     private final LoginThrottlePolicy throttlePolicy;
+    private final RefreshTokenManager refreshTokens;
 
-    public AuthApplicationService(final NhanVienCredentialRepository repository, final PasswordVerifier passwordVerifier, final AccessTokenGenerator tokenGenerator, final LoginAttemptStore attemptStore, final LoginThrottlePolicy throttlePolicy) {
+    public AuthApplicationService(final NhanVienCredentialRepository repository, final PasswordVerifier passwordVerifier, final AccessTokenGenerator tokenGenerator, final LoginAttemptStore attemptStore, final LoginThrottlePolicy throttlePolicy, final RefreshTokenManager refreshTokens) {
         this.repository = repository;
         this.passwordVerifier = passwordVerifier;
         this.tokenGenerator = tokenGenerator;
         this.attemptStore = attemptStore;
         this.throttlePolicy = throttlePolicy;
+        this.refreshTokens = refreshTokens;
     }
 
     @Override
@@ -47,7 +49,8 @@ public class AuthApplicationService implements LoginUseCase {
 
         attemptStore.reset(usernameKey);
         final AccessToken token = tokenGenerator.generate(nhanvien);
-        return new LoginResult(token.value(), "Bearer", token.expiresIn().toSeconds(), nhanvien.id(), nhanvien.username(), nhanvien.role().name());
+        final IssuedRefreshToken refreshToken = refreshTokens.issue(nhanvien.id());
+        return new LoginResult(token.value(), "Bearer", token.expiresIn().toSeconds(), nhanvien.id(), nhanvien.username(), nhanvien.role().name(), refreshToken.value(), refreshToken.expiresIn().toSeconds());
     }
 
     private void rejectIfLocked(final String key, final int maxFailures) {

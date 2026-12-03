@@ -18,7 +18,7 @@ badmintonhub:
   security:
     jwt:
       secret: ${JWT_SECRET}
-      expires-in: ${JWT_EXPIRATION:PT24H}
+      expires-in: ${JWT_EXPIRATION:PT15M}
 
 springdoc:
   api-docs:

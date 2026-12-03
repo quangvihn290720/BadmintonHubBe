@@ -30,7 +30,9 @@ class AuthApplicationServiceTest {
     private final PasswordVerifier passwordVerifier = mock(PasswordVerifier.class);
     private final AccessTokenGenerator tokenGenerator = mock(AccessTokenGenerator.class);
     private final FakeLoginAttemptStore attemptStore = new FakeLoginAttemptStore();
-    private final AuthApplicationService service = new AuthApplicationService(repository, passwordVerifier, tokenGenerator, attemptStore, POLICY);
+    private final FakeRefreshTokenStore refreshStore = new FakeRefreshTokenStore();
+    private final RefreshTokenManager refreshTokens = new RefreshTokenManager(refreshStore, Duration.ofDays(7));
+    private final AuthApplicationService service = new AuthApplicationService(repository, passwordVerifier, tokenGenerator, attemptStore, POLICY, refreshTokens);
 
     @Test
     void loginReturnsTokenForValidActiveNhanVien() {
@@ -44,6 +46,16 @@ class AuthApplicationServiceTest {
         assertEquals(nhanvien.id(), result.nhanvienId());
         assertEquals("admin", result.username());
         assertEquals("ADMIN", result.role());
+    }
+
+    @Test
+    void loginIssuesRefreshTokenThatCanBeRotated() {
+        final NhanVienCredential nhanvien = givenAdminWithPassword("admin123");
+
+        final LoginResult result = service.login(new LoginCommand("admin", "admin123", IP));
+
+        assertEquals(Duration.ofDays(7).toSeconds(), result.refreshExpiresIn());
+        assertEquals(nhanvien.id(), refreshTokens.rotate(result.refreshToken()).nhanvienId());
     }
 
     @Test

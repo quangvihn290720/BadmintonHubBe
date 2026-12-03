@@ -36,7 +36,10 @@ Content-Type: application/json
   "password": "{{password}}"
 }
 
-> {% client.global.set("adminToken", response.body.data.accessToken); %}
+> {%
+    client.global.set("adminToken", response.body.data.accessToken);
+    client.global.set("adminRefreshToken", response.body.data.refreshToken);
+%}
 
 ### 2. Login as cashier
 # @name cashierLogin
@@ -262,4 +265,38 @@ Content-Type: application/json
   "status": "ACTIVE"
 }
 
+### 16a. Refresh: trade the refresh token for a new pair (no access token needed)
+POST {{baseUrl}}/api/v1/auth/refresh
+Content-Type: application/json
 
+{
+  "refreshToken": "{{adminRefreshToken}}"
+}
+
+> {%
+    client.global.set("oldAdminRefreshToken", client.global.get("adminRefreshToken"));
+    client.global.set("adminToken", response.body.data.accessToken);
+    client.global.set("adminRefreshToken", response.body.data.refreshToken);
+%}
+
+### 16b. Replay the spent refresh token (simulated theft): 401 and the whole session is revoked
+POST {{baseUrl}}/api/v1/auth/refresh
+Content-Type: application/json
+
+{
+  "refreshToken": "{{oldAdminRefreshToken}}"
+}
+
+### 16c. Log in again, then logout: access token is blacklisted, refresh token revoked
+# Run 1. Login as admin first.
+POST {{baseUrl}}/api/v1/auth/logout
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "refreshToken": "{{adminRefreshToken}}"
+}
+
+### 16d. The logged-out access token is rejected (401)
+GET {{baseUrl}}/api/v1/loaisans
+Authorization: Bearer {{adminToken}}

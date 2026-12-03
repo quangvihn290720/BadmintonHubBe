@@ -2,6 +2,8 @@ package com.badmintonhub.adapter.in.web.auth;
 
 import com.badmintonhub.adapter.in.web.shared.GlobalExceptionHandler;
 import com.badmintonhub.application.auth.port.in.LoginUseCase;
+import com.badmintonhub.application.auth.port.in.LogoutUseCase;
+import com.badmintonhub.application.auth.port.in.RefreshAccessTokenUseCase;
 import com.badmintonhub.application.auth.service.LoginCommand;
 import com.badmintonhub.application.auth.service.LoginResult;
 import com.badmintonhub.domain.shared.BusinessException;
@@ -35,6 +37,12 @@ class AuthControllerTest {
     @MockitoBean
     private LoginUseCase loginUseCase;
 
+    @MockitoBean
+    private RefreshAccessTokenUseCase refreshAccessTokenUseCase;
+
+    @MockitoBean
+    private LogoutUseCase logoutUseCase;
+
     @SpringBootConfiguration
     static class TestApplication {
     }
@@ -47,7 +55,9 @@ class AuthControllerTest {
                 3600,
                 EMPLOYEE_ID,
                 "admin",
-                "ADMIN"
+                "ADMIN",
+                "refresh-token",
+                604800
         ));
 
         mockMvc.perform(post("/api/v1/auth/login")
@@ -65,7 +75,9 @@ class AuthControllerTest {
                 .andExpect(jsonPath("$.data.expiresIn").value(3600))
                 .andExpect(jsonPath("$.data.nhanvienId").value(EMPLOYEE_ID.toString()))
                 .andExpect(jsonPath("$.data.username").value("admin"))
-                .andExpect(jsonPath("$.data.role").value("ADMIN"));
+                .andExpect(jsonPath("$.data.role").value("ADMIN"))
+                .andExpect(jsonPath("$.data.refreshToken").value("refresh-token"))
+                .andExpect(jsonPath("$.data.refreshExpiresIn").value(604800));
     }
 
     @Test

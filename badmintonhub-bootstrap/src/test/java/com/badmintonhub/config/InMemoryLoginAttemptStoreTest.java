@@ -2,11 +2,8 @@ package com.badmintonhub.config;
 
 import org.junit.jupiter.api.Test;
 
-import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
-import java.time.ZoneId;
-import java.time.ZoneOffset;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
@@ -54,33 +51,5 @@ class InMemoryLoginAttemptStoreTest {
         store.reset("username:admin");
 
         assertEquals(0, store.failureCount("username:admin"));
-    }
-
-    private static final class MutableClock extends Clock {
-
-        private Instant now;
-
-        private MutableClock(final Instant start) {
-            this.now = start;
-        }
-
-        void advance(final Duration duration) {
-            now = now.plus(duration);
-        }
-
-        @Override
-        public ZoneId getZone() {
-            return ZoneOffset.UTC;
-        }
-
-        @Override
-        public Clock withZone(final ZoneId zone) {
-            return this;
-        }
-
-        @Override
-        public Instant instant() {
-            return now;
-        }
     }
 }

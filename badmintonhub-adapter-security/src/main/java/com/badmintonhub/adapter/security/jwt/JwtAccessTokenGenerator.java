@@ -6,6 +6,7 @@ import com.badmintonhub.application.auth.service.AccessToken;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.UUID;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
@@ -29,7 +30,7 @@ class JwtAccessTokenGenerator implements AccessTokenGenerator {
     @Override
     public AccessToken generate(final NhanVienCredential nhanvien) {
         final Instant now = Instant.now();
-        final JwtClaimsSet claims = JwtClaimsSet.builder().subject(nhanvien.id().toString()).claim("username", nhanvien.username()).claim("role", nhanvien.role().name()).issuedAt(now).expiresAt(now.plus(expiresIn)).build();
+        final JwtClaimsSet claims = JwtClaimsSet.builder().id(UUID.randomUUID().toString()).subject(nhanvien.id().toString()).claim("username", nhanvien.username()).claim("role", nhanvien.role().name()).issuedAt(now).expiresAt(now.plus(expiresIn)).build();
         final JwsHeader header = JwsHeader.with(MacAlgorithm.HS256).build();
 
         return new AccessToken(jwtEncoder.encode(JwtEncoderParameters.from(header, claims)).getTokenValue(), expiresIn);

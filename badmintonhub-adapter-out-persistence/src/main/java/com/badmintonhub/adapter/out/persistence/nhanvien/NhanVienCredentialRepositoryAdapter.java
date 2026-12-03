@@ -7,6 +7,7 @@ import com.badmintonhub.domain.nhanvien.VaiTro;
 import org.springframework.stereotype.Repository;
 
 import java.util.Optional;
+import java.util.UUID;
 
 @Repository
 class NhanVienCredentialRepositoryAdapter implements NhanVienCredentialRepository {
@@ -19,15 +20,21 @@ class NhanVienCredentialRepositoryAdapter implements NhanVienCredentialRepositor
 
     @Override
     public Optional<NhanVienCredential> findByUsername(final String username) {
-        return repository.findByUsername(username)
-                .map(entity -> new NhanVienCredential(
-                        entity.getId(),
-                        entity.getUsername(),
-                        entity.getPasswordHash(),
-                        VaiTro.valueOf(entity.getVaiTro()),
-                        TrangThaiNhanVien.valueOf(entity.getStatus())
-                ));
+        return repository.findByUsername(username).map(NhanVienCredentialRepositoryAdapter::toCredential);
+    }
+
+    @Override
+    public Optional<NhanVienCredential> findById(final UUID id) {
+        return repository.findById(id).map(NhanVienCredentialRepositoryAdapter::toCredential);
+    }
+
+    private static NhanVienCredential toCredential(final NhanVienJpaEntity entity) {
+        return new NhanVienCredential(
+                entity.getId(),
+                entity.getUsername(),
+                entity.getPasswordHash(),
+                VaiTro.valueOf(entity.getVaiTro()),
+                TrangThaiNhanVien.valueOf(entity.getStatus())
+        );
     }
 }
-
-
