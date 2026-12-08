@@ -24,7 +24,7 @@ public class MockPaymentWebhookController {
     @PostMapping("/mock")
     public ApiResponse<PaymentIntentController.PaymentIntentResponse> confirmMockPayment(@RequestHeader(name = "X-Webhook-Secret") final String webhookSecret, @RequestBody final MockPaymentWebhookRequest request) {
         final PaymentIntentResult result = confirmPaymentIntentUseCase.confirmIntent(request.intentId(), webhookSecret);
-        return ApiResponse.success(new PaymentIntentController.PaymentIntentResponse(result.id(), result.lichdatId(), result.amount(), result.status().name(), result.qrPayload(), result.webhookSecret(), result.createdAt(), result.confirmedAt()));
+        return ApiResponse.success(new PaymentIntentController.PaymentIntentResponse(result.id(), result.lichdatId(), result.amount(), result.status().name(), result.qrPayload(), null, result.createdAt(), result.confirmedAt()));
     }
 
     public record MockPaymentWebhookRequest(UUID intentId) {

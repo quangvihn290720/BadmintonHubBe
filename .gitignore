@@ -47,3 +47,8 @@ build/
 
 ### VS Code ###
 .vscode/
+
+# Deploy secrets
+deploy/.env
+deploy/.env.*
+!deploy/.env.prod.example

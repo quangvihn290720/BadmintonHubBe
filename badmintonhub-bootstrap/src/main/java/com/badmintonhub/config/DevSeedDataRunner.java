@@ -13,6 +13,7 @@ import java.time.LocalTime;
 import java.util.UUID;
 
 @Component
+@org.springframework.core.annotation.Order(100)
 @ConditionalOnBooleanProperty(prefix = "badmintonhub.seed", name = "enabled", havingValue = true)
 class DevSeedDataRunner implements ApplicationRunner {
 

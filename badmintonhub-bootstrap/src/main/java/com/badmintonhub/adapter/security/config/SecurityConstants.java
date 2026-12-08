@@ -6,7 +6,13 @@ public final class SecurityConstants {
         // Prevent instantiation
     }
 
-    public static final String[] PUBLIC_ENDPOINTS = {"/api/v1/health", "/api/v1/auth/login", "/actuator/health", "/api/v1/webhooks/payments/mock"};
+    public static final String[] PUBLIC_ENDPOINTS = {"/api/v1/health", "/api/v1/auth/login", "/api/v1/auth/refresh", "/api/v1/auth/logout", "/actuator/health", "/api/v1/webhooks/payments/mock", "/api/v1/customer/auth/**", "/error"};
+
+    // Self-service customer API (role CUSTOMER only)
+    public static final String CUSTOMER_PATHS = "/api/v1/customer/**";
+
+    // ADMIN-only customer account management & email audit
+    public static final String[] ADMIN_ONLY_PATHS = {"/api/v1/admin/nhanviens/**", "/api/v1/admin/customer-accounts", "/api/v1/admin/customer-accounts/**", "/api/v1/admin/email-logs"};
 
     public static final String[] DEV_ONLY_ENDPOINTS = {"/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**"};
 

@@ -1,0 +1,232 @@
+=== BadmintonHub E2E verification 20261208-223753 ===
+API: https://api-badminton.quangvinh.me
+FE:  https://badminton.quangvinh.me
+
+[0] Hạ tầng / domain
+  [PASS] API health qua Cloudflare Tunnel
+         expected: 200
+         actual:   200
+  [PASS] Phản hồi đi qua Cloudflare
+         expected: header cf-ray
+         actual:   a66cda9c39bd5f64-SIN
+  [PASS] Frontend SPA phục vụ được
+         expected: 200 + <app-root>
+         actual:   200
+  [PASS] Frontend cấu hình API domain riêng
+         expected: env.js chứa https://api-badminton.quangvinh.me
+         actual:   window.__BADMINTONHUB_CONFIG__ = { apiBaseUrl: "https://api-badminton.quangvinh.me/api/v1" };
+  [PASS] Truy cập trực tiếp IP VPS cổng 3000 bị chặn (chỉ qua Tunnel)
+         expected: không kết nối được
+         actual:   blocked
+  [PASS] Truy cập trực tiếp IP VPS cổng 8080 bị chặn (chỉ qua Tunnel)
+         expected: không kết nối được
+         actual:   blocked
+  [PASS] Truy cập trực tiếp IP VPS cổng 5432 bị chặn (chỉ qua Tunnel)
+         expected: không kết nối được
+         actual:   blocked
+  [PASS] Truy cập trực tiếp IP VPS cổng 6379 bị chặn (chỉ qua Tunnel)
+         expected: không kết nối được
+         actual:   blocked
+
+[1] HTTP Security Headers & CORS
+  [PASS] API: strict-transport-security
+         expected: có 'max-age'
+         actual:   max-age=31536000 ; includeSubDomains
+  [PASS] API: content-security-policy
+         expected: có 'default-src'
+         actual:   default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'
+  [PASS] API: x-frame-options
+         expected: có 'DENY'
+         actual:   DENY
+  [PASS] API: x-content-type-options
+         expected: có 'nosniff'
+         actual:   nosniff
+  [PASS] API: referrer-policy
+         expected: có 'giá trị'
+         actual:   no-referrer
+  [PASS] Frontend: strict-transport-security
+         expected: có 'max-age'
+         actual:   max-age=31536000; includeSubDomains
+  [PASS] Frontend: content-security-policy
+         expected: có 'default-src'
+         actual:   default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://api-badminton.quangvinh.me; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'
+  [PASS] Frontend: x-frame-options
+         expected: có 'DENY'
+         actual:   DENY
+  [PASS] Frontend: x-content-type-options
+         expected: có 'nosniff'
+         actual:   nosniff
+  [PASS] Frontend: referrer-policy
+         expected: có 'giá trị'
+         actual:   strict-origin-when-cross-origin
+  [PASS] Origin hợp lệ được phép
+         expected: ACAO = https://badminton.quangvinh.me
+         actual:   200 ACAO=https://badminton.quangvinh.me
+  [PASS] Origin lạ bị chặn
+         expected: 403, không có ACAO
+         actual:   403 ACAO=None
+
+[2] Authentication: đăng ký, xác thực email, JWT
+  [PASS] ADMIN đăng nhập (mật khẩu đã xoay vòng, không phải admin123)
+         expected: 200 + accessToken
+         actual:   200
+  [PASS] Mật khẩu demo mặc định admin123 không còn dùng được
+         expected: 401
+         actual:   401
+  [PASS] Đăng ký khách A
+         expected: 201
+         actual:   201 verify.a.1796744273900@example.com
+  [PASS] Đăng ký khách B
+         expected: 201
+         actual:   201 verify.b.1796744273900@example.com
+  [PASS] Input chứa <script> bị từ chối
+         expected: 400 VALIDATION_ERROR
+         actual:   400 Full name is invalid
+  [PASS] Chính sách mật khẩu (thiếu chữ cái) bị từ chối
+         expected: 400
+         actual:   400
+  [PASS] Chưa xác thực email -> không được đăng nhập
+         expected: 403 EMAIL_NOT_VERIFIED
+         actual:   403 EMAIL_NOT_VERIFIED
+  [PASS] Token xác thực email giả bị từ chối
+         expected: 400
+         actual:   400
+  [PASS] Observer kích hoạt email xác thực (Resend) cho A
+         expected: log VERIFY_EMAIL (SENT/SKIPPED/FAILED)
+         actual:   SKIPPED provider=RESEND id=None
+  [PASS] Observer kích hoạt email xác thực (Resend) cho B
+         expected: log VERIFY_EMAIL (SENT/SKIPPED/FAILED)
+         actual:   SKIPPED provider=RESEND id=None
+  [PASS] ADMIN xác thực thủ công tài khoản A
+         expected: 200
+         actual:   200
+  [PASS] Khách A đăng nhập nhận Access + Refresh token
+         expected: 200, role=CUSTOMER, expiresIn=900s
+         actual:   200 role=CUSTOMER expiresIn=900 refreshExpiresIn=604800
+  [PASS] ADMIN xác thực thủ công tài khoản B
+         expected: 200
+         actual:   200
+  [PASS] Khách B đăng nhập nhận Access + Refresh token
+         expected: 200, role=CUSTOMER, expiresIn=900s
+         actual:   200 role=CUSTOMER expiresIn=900 refreshExpiresIn=604800
+  [PASS] JWT có iss/jti/exp, không chứa mật khẩu
+         expected: iss=badmintonhub, jti, exp
+         actual:   {"iss": "badmintonhub", "role": "CUSTOMER", "sub_type": "CUSTOMER", "typ": "access"}
+  [PASS] JWT bị sửa (role=ADMIN) bị từ chối
+         expected: 401
+         actual:   401
+  [PASS] JWT alg=none bị từ chối
+         expected: 401
+         actual:   401
+
+[3] Nghiệp vụ OOAD: đặt sân, chống trùng lịch (race condition), check-in, hủy
+  [PASS] Khách xem danh sách sân
+         expected: 200, >0 sân SAN_SONG
+         actual:   200 8 sân
+  [PASS] 6 request đồng thời (A,B) cùng sân/cùng giờ -> chỉ 1 thành công
+         expected: 1 x 201, 5 x 409 BOOKING_TIME_CONFLICT
+         actual:   [201, 409, 409, 409, 409, 409] sân COURT-05 2026-12-20T06:00:00
+         -> đơn thắng thuộc khách A: BK-20261208-223821-ARED (c50f2d6b-0746-4829-a367-235b3c3c43de)
+
+[4] Authorization: RBAC & chống IDOR/BOLA
+  [PASS] Chủ đơn xem được đơn của mình
+         expected: 200
+         actual:   200
+  [PASS] Khách B xem đơn của A -> bị chặn
+         expected: 403/404
+         actual:   404 RESOURCE_NOT_FOUND
+  [PASS] Khách B hủy đơn của A -> bị chặn
+         expected: 403/404
+         actual:   404
+  [PASS] Khách B check-in đơn của A -> bị chặn
+         expected: 403/404
+         actual:   404
+  [PASS] Danh sách 'đơn của tôi' không lộ đơn người khác
+         expected: không chứa đơn của người khác
+         actual:   200 leaked=0
+  [PASS] CUSTOMER gọi API ADMIN (email-logs) -> 403
+         expected: 403
+         actual:   403
+  [PASS] CUSTOMER gọi API ADMIN (nhanviens) -> 403
+         expected: 403
+         actual:   403
+  [PASS] CUSTOMER gọi API nhân viên (hủy lịch quầy) -> 403
+         expected: 403
+         actual:   403
+  [PASS] CUSTOMER xem báo cáo doanh thu -> 403
+         expected: 403
+         actual:   403
+  [PASS] Không có token -> 401
+         expected: 401
+         actual:   401
+  [PASS] Token nhân viên gọi API khách -> 403
+         expected: 403
+         actual:   403
+
+[5] Vòng đời đơn (State pattern): check-in tự phục vụ & hủy
+  [PASS] Check-in ngoài khung giờ cho phép bị từ chối
+         expected: 400
+         actual:   400 Self check-in is only available from 30 minutes before to 15 minutes after start time
+  [PASS] Khách A đặt sân bắt đầu sau 10 phút
+         expected: 201
+         actual:   ok
+  [PASS] Tự check-in trong khung giờ -> DA_COC => DANG_CHOI
+         expected: 200 status=DANG_CHOI
+         actual:   200 DANG_CHOI
+  [PASS] Không thể hủy online đơn đã check-in / sát giờ chơi (<2h)
+         expected: 400
+         actual:   400 Online cancellation is only allowed at least 120 minutes before start time
+  [PASS] Chủ đơn hủy đơn (>2h trước giờ chơi) -> DA_HUY
+         expected: 200 status=DA_HUY
+         actual:   200 DA_HUY
+  [PASS] Hủy lần 2 bị từ chối (DaHuyState)
+         expected: 400 'already cancelled'
+         actual:   400 LichDat is already cancelled
+  [PASS] Sau khi hủy, khung giờ được giải phóng cho người khác
+         expected: 201
+         actual:   201
+  [PASS] Observer kích hoạt email BOOKING_CREATED
+         expected: có log
+         actual:   có
+  [PASS] Observer kích hoạt email BOOKING_CHECKED_IN
+         expected: có log
+         actual:   có
+  [PASS] Observer kích hoạt email BOOKING_CANCELLED
+         expected: có log
+         actual:   có
+
+[6] Refresh token: rotation + phát hiện dùng lại
+  [PASS] Refresh hợp lệ -> cặp token mới (rotation)
+         expected: 200, refreshToken mới
+         actual:   200
+  [PASS] Dùng lại refresh token cũ -> 401
+         expected: 401
+         actual:   401
+  [PASS] Phát hiện reuse -> thu hồi cả family (token mới cũng chết)
+         expected: 401
+         actual:   401
+  [PASS] Logout thu hồi refresh token
+         expected: logout 200, refresh 401
+         actual:   200/401
+
+[7] Injection
+  [PASS] SQL Injection vào đăng nhập nhân viên -> 401 (không bypass, không 500)
+         expected: 401
+         actual:   401
+
+[8] Rate limiting
+  [PASS] Spam đăng nhập khách (8 lần/phút) -> 429
+         expected: có 429
+         actual:   [401, 401, 429, 429, 429, 429, 429, 429]
+  [PASS] Brute-force đăng nhập nhân viên -> 429
+         expected: có 429
+         actual:   [401, 401, 429, 429, 429, 429, 429, 429]
+  [PASS] 429 kèm Retry-After
+         expected: Retry-After
+         actual:   429 Retry-After=43
+  [PASS] Spam API gửi lại email xác thực (Resend) -> 429
+         expected: có 429
+         actual:   [429, 429, 429, 429, 429, 429]
+
+=== KẾT QUẢ: 69/69 PASS ===
+Báo cáo: D:\CNPM_final_project\BadmintonHubBe\deploy\reports\verify_report_20261208-223753.md

@@ -4,6 +4,7 @@ import com.badmintonhub.domain.loaisan.LoaiSanId;
 import com.badmintonhub.domain.khachhang.KhachHangId;
 import com.badmintonhub.domain.nhanvien.NhanVienId;
 import com.badmintonhub.domain.khuyenmai.KhuyenMaiId;
+import com.badmintonhub.domain.lichdat.state.LichDatState;
 import com.badmintonhub.domain.shared.BusinessException;
 import com.badmintonhub.domain.shared.ErrorCode;
 import com.badmintonhub.domain.shared.Money;
@@ -111,40 +112,23 @@ public class LichDat {
   }
 
   public void confirmDeposit(final Money depositAmount) {
-    if (status != TrangThaiLichDat.DA_COC) {
-      throw new BusinessException(ErrorCode.VALIDATION_ERROR,
-          "Only pending lichdat can be deposited");
-    }
-
+    final TrangThaiLichDat next = state().confirmDeposit();
     this.depositAmount = Objects.requireNonNull(depositAmount);
-    this.status = TrangThaiLichDat.DA_COC;
+    this.status = next;
   }
 
   public void checkIn() {
-    if (status != TrangThaiLichDat.DA_COC) {
-      throw new BusinessException(ErrorCode.VALIDATION_ERROR,
-          "Only deposited lichdat can be checked in");
-    }
-
-    this.status = TrangThaiLichDat.DANG_CHOI;
+    this.status = state().checkIn();
   }
 
   public void addServiceAmount(final Money lineTotal) {
-    if (status != TrangThaiLichDat.DANG_CHOI) {
-      throw new BusinessException(ErrorCode.VALIDATION_ERROR,
-          "Only playing lichdat can add service items");
-    }
-
+    state().ensureCanAddService();
     this.serviceAmount = serviceAmount.add(Objects.requireNonNull(lineTotal));
   }
 
   public void complete(final LocalDateTime actualEndTime, final Money loaisanAmount,
       final Money overtimeAmount, final Money serviceAmount, final Money discountAmount) {
-    if (status != TrangThaiLichDat.DANG_CHOI) {
-      throw new BusinessException(ErrorCode.VALIDATION_ERROR,
-          "Only playing lichdat can be completed");
-    }
-
+    final TrangThaiLichDat next = state().complete();
     this.actualEndTime = Objects.requireNonNull(actualEndTime);
     this.loaisanAmount = Objects.requireNonNull(loaisanAmount);
     this.overtimeAmount = Objects.requireNonNull(overtimeAmount);
@@ -154,25 +138,17 @@ public class LichDat {
     this.finalAmount = loaisanAmount.add(overtimeAmount).add(serviceAmount).subtract(discountAmount)
         .subtract(depositAmount);
 
-    this.status = TrangThaiLichDat.HOAN_THANH;
+    this.status = next;
   }
 
   public void applyKhuyenMai(final KhuyenMaiId khuyenmaiId, final Money discountAmount) {
-    if (status != TrangThaiLichDat.DA_COC && status != TrangThaiLichDat.DANG_CHOI) {
-      throw new BusinessException(ErrorCode.VALIDATION_ERROR,
-          "KhuyenMai can only be applied to active lichdat");
-    }
-
+    state().ensureCanApplyKhuyenMai();
     this.khuyenmaiId = Objects.requireNonNull(khuyenmaiId);
     this.discountAmount = Objects.requireNonNull(discountAmount);
   }
 
   public LichDat withSchedule(final LoaiSanId loaisanId, final TimeRange timeRange) {
-    if (status != TrangThaiLichDat.DA_COC) {
-      throw new BusinessException(ErrorCode.VALIDATION_ERROR,
-          "Only deposited lichdat can be rescheduled");
-    }
-
+    state().ensureCanReschedule();
     return LichDat.restore(id, lichdatCode, khachhangId, nhanvienId,
         Objects.requireNonNull(loaisanId), Objects.requireNonNull(timeRange),
         actualEndTime, depositAmount, loaisanAmount, overtimeAmount, serviceAmount,
@@ -180,21 +156,19 @@ public class LichDat {
   }
 
   public void cancel(final String reason) {
-    if (status == TrangThaiLichDat.HOAN_THANH) {
-      throw new BusinessException(ErrorCode.VALIDATION_ERROR,
-          "Completed lichdat cannot be cancelled");
-    }
-
-    if (status == TrangThaiLichDat.DA_HUY) {
-      throw new BusinessException(ErrorCode.VALIDATION_ERROR, "LichDat is already cancelled");
-    }
-
-    if (status == TrangThaiLichDat.DANG_CHOI) {
-      throw new BusinessException(ErrorCode.VALIDATION_ERROR, "Playing lichdat cannot be cancelled");
-    }
-
+    final TrangThaiLichDat next = state().cancel();
     this.cancelledReason = reason;
-    this.status = TrangThaiLichDat.DA_HUY;
+    this.status = next;
+  }
+
+  /** Trạng thái hiện tại dưới dạng đối tượng State (State pattern). */
+  public LichDatState state() {
+    return LichDatState.of(status);
+  }
+
+  /** Kiểm tra quyền sở hữu (dùng cho chống IDOR ở tầng application). */
+  public boolean isOwnedBy(final KhachHangId candidate) {
+    return candidate != null && candidate.equals(khachhangId);
   }
 
   private String validateLichDatCode(final String lichdatCode) {

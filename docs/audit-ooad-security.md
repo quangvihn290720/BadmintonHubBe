@@ -1,0 +1,123 @@
+# BadmintonHub: audit theo 2 đồ án (OOAD và Bảo mật ứng dụng Web)
+
+Ngày audit: 08/12/2026. Phạm vi: `BadmintonHubBe` (Spring Boot 4, Java 25, Clean Architecture) và `BadmintonHubFe` (Angular 21).
+
+Ký hiệu trạng thái:
+
+- **Đạt**: đã có sẵn trước khi audit.
+- **Đã fix**: thiếu hoặc lỗi, đã sửa hoặc bổ sung trong đợt này.
+- **Ngoài phạm vi**: chưa làm, có ghi chú lý do.
+
+---
+
+## 1. Môn Phân tích và Thiết kế hướng đối tượng (OOAD)
+
+### 1.1 Ánh xạ Domain Model sang Database Schema
+
+| Khái niệm domain | Lớp domain / VO | Bảng DB | Trạng thái |
+|---|---|---|---|
+| User (nhân viên) | `NhanVienCredential`, `VaiTro` (ADMIN/QUAN_LY/THU_NGAN) | `nhanviens` | Đạt |
+| User (khách hàng tự phục vụ) | `CustomerAccount`, `EmailAddress`, `PasswordPolicy`, `TrangThaiTaiKhoan` | `customer_accounts`, `email_verification_tokens` (+ `khachhangs`) | **Đã fix**: trước đây khách không có tài khoản |
+| Court | `LoaiSanId`, `TrangThaiVanHanh` | `loaisans` | Đạt |
+| TimeSlot | `TimeRange` (VO bất biến, tự kiểm tra start < end, `overlaps`) + khung giá `khung_gio` | `lichdats.start_time/end_time`, `khung_gio` | Đạt |
+| Booking | Aggregate `LichDat` | `lichdats` (+ EXCLUDE constraint chống chồng lịch) | Đạt, State pattern **Đã fix** |
+| Payment | `ThanhToan`, `PhuongThuc`, `LoaiGiaoDich`; payment intent | `thanh_toan`, `payment_intents` | Đạt |
+| CheckIn | Chuyển trạng thái `DA_COC → DANG_CHOI` + `audit_logs(BOOKING_CHECKED_IN)` | `lichdats.status`, `audit_logs` | Đạt. Đã bổ sung **self check-in** cho khách |
+| Session / Token | `TokenSubject`, `RefreshTokenService` | `refresh_tokens` | **Đã fix** |
+| Notification | `VerificationEmailRequested`, `CustomerBookingNotification` | `email_notification_logs` | **Đã fix** |
+
+### 1.2 Nguyên lý hướng đối tượng
+
+| Tiêu chí | Hiện thực | Trạng thái |
+|---|---|---|
+| Đóng gói | `LichDat` và `CustomerAccount` giữ trạng thái private, chỉ đổi qua hành vi nghiệp vụ (`checkIn()`, `cancel()`, `verifyEmail()`, `ensureCanLogin()`). `Money`, `TimeRange`, `EmailAddress` là VO bất biến và tự validate. | Đạt + bổ sung |
+| Kế thừa | `BusinessException extends RuntimeException`. Các State và Strategy hiện thực interface chung; dùng `default` method làm hành vi mặc định (từ chối chuyển trạng thái) để lớp con chỉ override phần hợp lệ. | Đạt |
+| Đa hình | `LichDatState` (4 lớp), `PricingStrategy` (2 lớp), các adapter của port (`NotificationPort`, `TransactionalEmailPort`, `LichDatSlotLockPort`: Redis hoặc no-op) | **Đã fix** (State, Strategy) |
+| Kiến trúc | Hexagonal (Ports & Adapters), application không phụ thuộc Spring; Decorator `Transactional*UseCase` bọc ranh giới transaction | Đạt |
+
+### 1.3 Design Patterns
+
+| Pattern | Vị trí | Trạng thái |
+|---|---|---|
+| **State**: vòng đời Booking | `domain/lichdat/state/LichDatState`, `DaCocState`, `DangChoiState`, `HoanThanhState`, `DaHuyState`. `LichDat` ủy quyền cho `state()` thay vì `if/else` theo enum. | **Đã fix** (trước đây chỉ có enum + if/else) |
+| **Strategy**: tính giá | `application/lichdat/pricing/PricingStrategy`, `KhungGioSlotPricingStrategy` (giá cơ bản × giờ × hệ số khung giờ), `OvertimeRoundingPricingStrategy` (phụ thu lố giờ 0/30/60 phút). `LichDatPricingCalculator` là Context. | **Đã fix** (trước đây tính giá trong 1 class) |
+| **Observer / Event**: gửi email Resend | `DomainEventPublisher` (Subject port) → `SpringDomainEventPublisher` → `CustomerEmailNotificationListener` (`@TransactionalEventListener(AFTER_COMMIT)` + `@Async`) → `ResendTransactionalEmailAdapter`. Có sẵn từ trước: Transactional Outbox + Kafka cho thông báo chủ sân. | **Đã fix** (email cho khách) + Đạt (outbox) |
+| Decorator | `Transactional*UseCase` | Đạt |
+| Repository / Adapter | Các `*RepositoryAdapter`, `*JdbcAdapter` | Đạt |
+
+### 1.4 Nghiệp vụ cốt lõi
+
+| Nghiệp vụ | Cơ chế | Trạng thái |
+|---|---|---|
+| Chống trùng lịch (race condition) | 3 lớp: (1) Redis slot lock (SET NX, TTL); (2) kiểm tra chồng lấn trong transaction; (3) **PostgreSQL `EXCLUDE USING gist (loaisan_id WITH =, tsrange(start,end) WITH &&)`** là chốt chặn cuối. Vi phạm constraint được dịch thành `409 BOOKING_TIME_CONFLICT`. | Đạt. Đã kiểm chứng: 6 request song song cho ra đúng 1 thành công |
+| Hủy sân | Nhân viên: mọi lúc, theo State. Khách: chỉ đơn của mình, ≥ 2 giờ trước giờ chơi. Hủy xong giải phóng slot (constraint chỉ áp cho trạng thái active). | Đạt + **Đã fix** (kênh khách) |
+| Check-in | Nhân viên check-in tại quầy. Khách **tự check-in** trong cửa sổ [−30 phút, +15 phút] quanh giờ bắt đầu. | Đạt + **Đã fix** |
+| Idempotency | Header `Idempotency-Key` cho các write quan trọng | Đạt |
+
+---
+
+## 2. Môn An toàn và Bảo mật ứng dụng Web
+
+### 2.1 Authentication
+
+| Tiêu chí | Trước audit | Sau audit |
+|---|---|---|
+| Hash mật khẩu | BCrypt cost 10 | BCrypt **cost 12** (hash cũ vẫn verify được). Chính sách mật khẩu: 8–72 byte, có chữ và số. |
+| JWT access token | HS256, TTL 1h (prod 24h), không có `iss`/`jti` | HS256, **TTL 15 phút**, claim `iss`, `jti`, `nbf`, `typ=access`. Decoder kiểm tra chữ ký, `exp`/`nbf`, `iss`, `typ`. Secret < 32 byte thì không khởi động. |
+| Refresh token | Không có | **Đã fix**: token opaque 256-bit, chỉ lưu SHA-256 trong DB, TTL 7 ngày. **Rotation** mỗi lần refresh. **Reuse detection**: dùng lại token cũ thì thu hồi cả family. Có `POST /auth/logout` để thu hồi. |
+| Xác thực email | Không có | **Đã fix**: token ngẫu nhiên, hết hạn sau 24h, dùng 1 lần (UPDATE … RETURNING nguyên tử), chỉ lưu hash. Email gửi qua Resend, có nhật ký gửi. Chưa xác thực thì login trả `403 EMAIL_NOT_VERIFIED`. |
+| Chống dò tài khoản | Không | Login khách so BCrypt với hash giả khi email không tồn tại (thời gian phản hồi đồng đều). `resend-verification` luôn trả 202. |
+| Mật khẩu mặc định | Migration V9 seed `admin/manager/cashier` với mật khẩu **`admin123`** (lỗi nghiêm trọng, A07) | **Đã fix**: `StaffCredentialHardening` xoay mật khẩu từ biến môi trường `STAFF_*_PASSWORD` (≥ 12 ký tự). Tài khoản nào vẫn dùng mật khẩu mặc định thì bị vô hiệu hóa. |
+| Khóa tài khoản tạm | Không | **Đã fix**: `LoginAttemptGuard` khóa 15 phút sau 5 lần sai trong 15 phút. |
+
+### 2.2 Authorization (RBAC và IDOR/BOLA)
+
+| Tiêu chí | Trước audit | Sau audit |
+|---|---|---|
+| RBAC | ADMIN / QUAN_LY / THU_NGAN theo URL. `anyRequest().authenticated()` nên **mọi token hợp lệ đều vào được các endpoint không liệt kê** | **Đã fix**: thêm vai trò `CUSTOMER`, chỉ vào được `/api/v1/customer/**`. Chuyển sang **deny-by-default**: `anyRequest()` chỉ cho nhân viên. Endpoint quản lý tài khoản khách và nhật ký email chỉ dành cho `ADMIN`. Role lạ trong JWT bị bỏ qua. |
+| IDOR/BOLA | Chưa có kênh khách | **Đã fix**: request body của khách **không có** `khachhangId` (chống mass assignment). Chủ sở hữu suy ra từ JWT. Mọi truy vấn đều có điều kiện `khachhang_id = :owner`. Thao tác trên đơn của người khác trả **404** (không lộ sự tồn tại). Có unit test `CustomerBookingIdorTest` và test E2E. |
+| Webhook thanh toán | So sánh secret bằng `equals` (timing attack), response trả lại secret | **Đã fix**: `MessageDigest.isEqual`, không trả secret trong response webhook |
+
+### 2.3 OWASP Top 10
+
+| Rủi ro | Biện pháp | Trạng thái |
+|---|---|---|
+| A03 SQL Injection | JPA và `NamedParameterJdbcTemplate` với bind parameter. Đã rà soát: không có câu SQL nối chuỗi từ input người dùng. | Đạt (kiểm thử E2E) |
+| A03 XSS | API chỉ trả JSON. Angular tự escape (không dùng `innerHTML` hay `bypassSecurityTrust`). Họ tên bị validate bằng whitelist ký tự. Nội dung email escape bằng `HtmlUtils.htmlEscape`. CSP chặt cho cả API và SPA. | Đạt + **Đã fix** |
+| CSRF | API stateless, token đi trong header `Authorization` (không dùng cookie), nên CSRF không khai thác được. CSRF được tắt **có chủ đích**. CORS `allowCredentials=false`. | Đạt (có lập luận) |
+| CORS | Whitelist từ `APP_CORS_ALLOWED_ORIGINS=https://badminton.quangvinh.me`, loại bỏ `*` | **Đã fix** |
+| Security headers | Không cấu hình | **Đã fix**: HSTS (1 năm, includeSubDomains), CSP (`default-src 'none'` cho API; CSP whitelist cho SPA), `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy`, `Permissions-Policy`, COOP/CORP, `Cache-Control: no-store` cho API, `server_tokens off` |
+| Rate limiting | Không có | **Đã fix**: `RateLimitingFilter` theo IP thật (`CF-Connecting-IP`): login 5/phút, đăng ký 10/15 phút, **gửi lại email 3/15 phút** (chống spam Resend), verify 20/15 phút, toàn API 300/phút. Trả `429` kèm `Retry-After`. Nginx `limit_req` làm lớp chặn DoS thô. |
+| A05 Misconfiguration | Prod: Swagger tắt, actuator chỉ mở `health` (không có details), `server.error.include-*=never`, JSON lỗi thống nhất không lộ stacktrace | **Đã fix** |
+| A02 Secrets | Toàn bộ secret (DB, Redis, JWT, mật khẩu staff, Resend key, Tunnel token) chỉ nằm trong `deploy/.env` (chmod 600, gitignore) | **Đã fix** |
+
+### 2.4 Hạ tầng triển khai
+
+| Tiêu chí | Hiện thực |
+|---|---|
+| Không lộ cổng | Nginx chỉ bind `127.0.0.1:3000` và `127.0.0.1:8080`. Postgres, Redis và backend nằm trong mạng Docker nội bộ, không publish cổng. |
+| Truy cập công khai | Chỉ qua Cloudflare Tunnel (`cloudflared`, `network_mode: host`, token riêng của chủ domain), tách biệt với tunnel SSH của chủ VPS |
+| Firewall | `ufw`: chặn incoming mặc định, mở 22/tcp (giữ quản trị), chặn tường minh 3000/8080/5432/6379 |
+| Container | Backend chạy user non-root, giới hạn RAM; Redis có mật khẩu |
+
+---
+
+## 3. Ngoài phạm vi / đề xuất
+
+- Giao diện Angular cho khách tự đặt sân chưa có (API đã sẵn sàng; staff UI vẫn dùng bình thường).
+- Rate limiter đang lưu trong bộ nhớ (1 instance). Khi scale ngang nên chuyển sang Redis.
+- Gửi email đến địa chỉ bất kỳ cần domain đã xác minh trên Resend. Với sender `onboarding@resend.dev`, Resend chỉ cho gửi tới email chủ tài khoản; trường hợp này được ghi nhận ở `email_notification_logs`.
+
+---
+
+## 4. Kết quả kiểm chứng trên môi trường thật (08/12/2026)
+
+`python deploy/verify_prod.py --env-file deploy/.env --origin-ip <IP VPS>` chạy từ máy local, gọi trực tiếp `https://api-badminton.quangvinh.me` và `https://badminton.quangvinh.me`: **69/69 PASS**.
+
+- Báo cáo chi tiết: `deploy/reports/verify_report_20261208-223753.md` (kèm `.json` và log console `verify_console_20261208-223753.txt`).
+- Race condition: 6 request song song đặt cùng sân, cùng giờ, kết quả `[201, 409, 409, 409, 409, 409]`.
+- IDOR: khách khác xem, hủy hoặc check-in đơn không phải của mình đều nhận `404`. RBAC: CUSTOMER gọi API ADMIN hoặc API nhân viên nhận `403`.
+- Rate limit: login `[401, 401, 429, …]` kèm `Retry-After`; gửi lại email xác thực `[202, 202, 202, 429, 429, 429]`.
+- Truy cập trực tiếp IP VPS vào cổng 3000/8080/5432/6379: không kết nối được.
+- Email: Observer kích hoạt đủ các sự kiện `VERIFY_EMAIL`, `BOOKING_CREATED`, `BOOKING_CHECKED_IN`, `BOOKING_CANCELLED`. Ở lần chạy này `RESEND_API_KEY` chưa được cấu hình nên trạng thái là `SKIPPED`. Khi điền key vào `deploy/.env` trên VPS và restart backend, trạng thái sẽ là `SENT` (kèm `providerMessageId` của Resend).
+- Unit test mới: `LichDatStateTest` (State pattern), `RefreshTokenServiceTest` (rotation, reuse detection), `CustomerBookingIdorTest` (IDOR).

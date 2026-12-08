@@ -68,6 +68,9 @@ public class GlobalExceptionHandler {
                  PROMOTION_NOT_SAN_SONG -> HttpStatus.CONFLICT;
             case UNAUTHORIZED -> HttpStatus.UNAUTHORIZED;
             case FORBIDDEN -> HttpStatus.FORBIDDEN;
+            case EMAIL_NOT_VERIFIED -> HttpStatus.FORBIDDEN;
+            case DUPLICATE_RESOURCE -> HttpStatus.CONFLICT;
+            case TOO_MANY_REQUESTS -> HttpStatus.TOO_MANY_REQUESTS;
             case INTERNAL_ERROR -> HttpStatus.INTERNAL_SERVER_ERROR;
         };
     }

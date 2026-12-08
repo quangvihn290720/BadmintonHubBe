@@ -1,0 +1,384 @@
+#!/usr/bin/env python3
+"""
+BadmintonHub - kịch bản kiểm thử End-to-End (nghiệp vụ OOAD + bảo mật Web) trên môi trường thật.
+
+Chạy:
+    python deploy/verify_prod.py --env-file deploy/.env
+    python deploy/verify_prod.py --api https://api-badminton.quangvinh.me --fe https://badminton.quangvinh.me
+
+Mật khẩu ADMIN lấy từ biến môi trường ADMIN_PASSWORD hoặc STAFF_ADMIN_PASSWORD trong --env-file.
+Chỉ dùng thư viện chuẩn của Python. Kết quả: bảng PASS/FAIL trên console + file Markdown/JSON trong deploy/reports/.
+"""
+from __future__ import annotations
+
+import argparse
+import base64
+import json
+import os
+import random
+import sys
+import threading
+import time
+import urllib.error
+import urllib.request
+from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+VN_TZ = timezone(timedelta(hours=7))
+UA = "BadmintonHub-verify/1.0"
+
+
+class Http:
+    def __init__(self, base: str, log: list):
+        self.base = base.rstrip("/")
+        self.log = log
+
+    def call(self, method: str, path: str, body=None, token: str | None = None, headers: dict | None = None,
+             quiet: bool = False):
+        url = path if path.startswith("http") else self.base + path
+        data = None if body is None else json.dumps(body).encode()
+        req = urllib.request.Request(url, data=data, method=method)
+        req.add_header("User-Agent", UA)
+        req.add_header("Accept", "application/json")
+        if body is not None:
+            req.add_header("Content-Type", "application/json")
+        if token:
+            req.add_header("Authorization", "Bearer " + token)
+        for k, v in (headers or {}).items():
+            req.add_header(k, v)
+        started = time.time()
+        try:
+            with urllib.request.urlopen(req, timeout=30) as resp:
+                status, raw, hdrs = resp.status, resp.read(), dict(resp.headers)
+        except urllib.error.HTTPError as err:
+            status, raw, hdrs = err.code, err.read(), dict(err.headers)
+        elapsed = int((time.time() - started) * 1000)
+        try:
+            payload = json.loads(raw.decode() or "null")
+        except ValueError:
+            payload = raw.decode(errors="replace")[:5000]
+        if not quiet:
+            short = payload if isinstance(payload, str) else {k: payload.get(k) for k in ("code", "message")} if isinstance(payload, dict) else payload
+            self.log.append(f"{datetime.now(VN_TZ):%H:%M:%S} {method} {url} -> {status} ({elapsed} ms) {json.dumps(short, ensure_ascii=False)[:220]}")
+        return status, payload, {k.lower(): v for k, v in hdrs.items()}
+
+
+class Report:
+    def __init__(self):
+        self.rows: list[dict] = []
+
+    def check(self, group: str, name: str, ok: bool, expected: str, actual: str):
+        self.rows.append({"group": group, "name": name, "result": "PASS" if ok else "FAIL", "expected": expected, "actual": actual})
+        mark = "PASS" if ok else "FAIL"
+        print(f"  [{mark}] {name}\n         expected: {expected}\n         actual:   {actual}")
+        return ok
+
+
+def data(payload):
+    return payload.get("data") if isinstance(payload, dict) else None
+
+
+def load_env(path: str | None) -> dict:
+    values = {}
+    if path and Path(path).exists():
+        for line in Path(path).read_text(encoding="utf-8").splitlines():
+            if "=" in line and not line.strip().startswith("#"):
+                k, v = line.split("=", 1)
+                values[k.strip()] = v.strip()
+    return values
+
+
+def vn_now() -> datetime:
+    return datetime.now(VN_TZ).replace(tzinfo=None, microsecond=0)
+
+
+def iso(dt: datetime) -> str:
+    return dt.strftime("%Y-%m-%dT%H:%M:%S")
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--api", default="https://api-badminton.quangvinh.me")
+    parser.add_argument("--fe", default="https://badminton.quangvinh.me")
+    parser.add_argument("--origin", default="https://badminton.quangvinh.me")
+    parser.add_argument("--env-file", default=None)
+    parser.add_argument("--admin-user", default="admin")
+    parser.add_argument("--origin-ip", default=None, help="IP public của VPS để kiểm tra không truy cập trực tiếp được")
+    parser.add_argument("--out-dir", default=str(Path(__file__).parent / "reports"))
+    args = parser.parse_args()
+
+    env = load_env(args.env_file)
+    admin_password = os.environ.get("ADMIN_PASSWORD") or env.get("STAFF_ADMIN_PASSWORD")
+    if not admin_password:
+        print("Thiếu ADMIN_PASSWORD (hoặc STAFF_ADMIN_PASSWORD trong --env-file)")
+        return 2
+
+    log: list[str] = []
+    api = Http(args.api, log)
+    rep = Report()
+    run_id = datetime.now(VN_TZ).strftime("%Y%m%d-%H%M%S")
+    suffix = f"{int(time.time())}{random.randint(100, 999)}"
+    password = "Verify-" + base64.urlsafe_b64encode(os.urandom(9)).decode() + "9a"
+
+    print(f"=== BadmintonHub E2E verification {run_id} ===\nAPI: {args.api}\nFE:  {args.fe}\n")
+
+    # ------------------------------------------------------------------ 0. Hạ tầng
+    print("[0] Hạ tầng / domain")
+    st, body, hdr = api.call("GET", "/api/v1/health")
+    rep.check("Infra", "API health qua Cloudflare Tunnel", st == 200, "200", f"{st}")
+    rep.check("Infra", "Phản hồi đi qua Cloudflare", "cf-ray" in hdr or "localhost" in args.api,
+              "header cf-ray", hdr.get("cf-ray", "(none)"))
+    fe = Http(args.fe, log)
+    st_fe, body_fe, hdr_fe = fe.call("GET", "/")
+    rep.check("Infra", "Frontend SPA phục vụ được", st_fe == 200 and "app-root" in str(body_fe), "200 + <app-root>", f"{st_fe}")
+    st_env, body_env, _ = fe.call("GET", "/env.js")
+    rep.check("Infra", "Frontend cấu hình API domain riêng", st_env == 200 and args.api in str(body_env),
+              f"env.js chứa {args.api}", str(body_env)[:120])
+
+    if args.origin_ip:
+        import socket
+        masked_ip = args.origin_ip.split(".")[0] + ".x.x.x"
+        for port in (3000, 8080, 5432, 6379):
+            try:
+                socket.create_connection((args.origin_ip, port), timeout=5).close()
+                reachable = True
+            except OSError:
+                reachable = False
+            log.append(f"TCP {masked_ip}:{port} -> {'OPEN' if reachable else 'blocked'}")
+            rep.check("Infra", f"Truy cập trực tiếp IP VPS cổng {port} bị chặn (chỉ qua Tunnel)", not reachable, "không kết nối được", "OPEN" if reachable else "blocked")
+
+    # ------------------------------------------------------------------ 1. Security headers & CORS
+    print("\n[1] HTTP Security Headers & CORS")
+    required = {
+        "strict-transport-security": "max-age",
+        "content-security-policy": "default-src",
+        "x-frame-options": "DENY",
+        "x-content-type-options": "nosniff",
+        "referrer-policy": "",
+    }
+    for label, headers_ in (("API", hdr), ("Frontend", hdr_fe)):
+        for h, must in required.items():
+            val = headers_.get(h)
+            rep.check("Headers", f"{label}: {h}", val is not None and must.lower() in val.lower(), f"có '{must or 'giá trị'}'", str(val))
+    st, _, ch = api.call("OPTIONS", "/api/v1/customer/auth/login", headers={
+        "Origin": args.origin, "Access-Control-Request-Method": "POST", "Access-Control-Request-Headers": "content-type"})
+    rep.check("CORS", "Origin hợp lệ được phép", ch.get("access-control-allow-origin") == args.origin,
+              f"ACAO = {args.origin}", f"{st} ACAO={ch.get('access-control-allow-origin')}")
+    st, _, ch = api.call("OPTIONS", "/api/v1/customer/auth/login", headers={
+        "Origin": "https://evil.example.com", "Access-Control-Request-Method": "POST"})
+    rep.check("CORS", "Origin lạ bị chặn", st == 403 and not ch.get("access-control-allow-origin"),
+              "403, không có ACAO", f"{st} ACAO={ch.get('access-control-allow-origin')}")
+
+    # ------------------------------------------------------------------ 2. Authentication
+    print("\n[2] Authentication: đăng ký, xác thực email, JWT")
+    st, body, _ = api.call("POST", "/api/v1/auth/login", {"username": args.admin_user, "password": admin_password})
+    admin_token = (data(body) or {}).get("accessToken")
+    rep.check("AuthN", "ADMIN đăng nhập (mật khẩu đã xoay vòng, không phải admin123)", st == 200 and bool(admin_token), "200 + accessToken", f"{st}")
+    st, body, _ = api.call("POST", "/api/v1/auth/login", {"username": "manager", "password": "admin123"})
+    rep.check("AuthN", "Mật khẩu demo mặc định admin123 không còn dùng được", st == 401, "401", f"{st}")
+
+    users = {}
+    for key in ("A", "B"):
+        email = f"verify.{key.lower()}.{suffix}@example.com"
+        phone = "09" + "".join(random.choice("0123456789") for _ in range(8))
+        st, body, _ = api.call("POST", "/api/v1/customer/auth/register",
+                               {"fullName": f"Khach {key} Kiem Thu", "email": email, "phoneNumber": phone, "password": password})
+        users[key] = {"email": email, "accountId": (data(body) or {}).get("accountId")}
+        rep.check("AuthN", f"Đăng ký khách {key}", st == 201 and users[key]["accountId"] is not None, "201", f"{st} {email}")
+
+    st, body, _ = api.call("POST", "/api/v1/customer/auth/register",
+                           {"fullName": "<script>alert(1)</script>", "email": f"xss.{suffix}@example.com", "phoneNumber": "0912345678", "password": password})
+    rep.check("XSS", "Input chứa <script> bị từ chối", st == 400, "400 VALIDATION_ERROR", f"{st} {body.get('message') if isinstance(body, dict) else ''}")
+    st, body, _ = api.call("POST", "/api/v1/customer/auth/register",
+                           {"fullName": "Weak Pass", "email": f"weak.{suffix}@example.com", "phoneNumber": "0912345679", "password": "12345678"})
+    rep.check("AuthN", "Chính sách mật khẩu (thiếu chữ cái) bị từ chối", st == 400, "400", f"{st}")
+
+    st, body, _ = api.call("POST", "/api/v1/customer/auth/login", {"email": users["A"]["email"], "password": password})
+    rep.check("AuthN", "Chưa xác thực email -> không được đăng nhập", st == 403 and body.get("code") == "EMAIL_NOT_VERIFIED",
+              "403 EMAIL_NOT_VERIFIED", f"{st} {body.get('code') if isinstance(body, dict) else body}")
+    st, body, _ = api.call("GET", "/api/v1/customer/auth/verify-email?token=invalid-token-123")
+    rep.check("AuthN", "Token xác thực email giả bị từ chối", st == 400, "400", f"{st}")
+
+    time.sleep(2)  # email gửi bất đồng bộ sau commit
+    st, body, _ = api.call("GET", "/api/v1/admin/email-logs?limit=50", token=admin_token)
+    logs = data(body) or []
+    for key in ("A", "B"):
+        masked = users[key]["email"][:2] + "***@example.com"
+        hit = [l for l in logs if l["eventType"] == "VERIFY_EMAIL" and l["recipientMasked"] == masked]
+        rep.check("Email", f"Observer kích hoạt email xác thực (Resend) cho {key}", bool(hit),
+                  "log VERIFY_EMAIL (SENT/SKIPPED/FAILED)", f"{hit[0]['status']} provider={hit[0]['provider']} id={hit[0]['providerMessageId']}" if hit else "không thấy")
+
+    for key in ("A", "B"):
+        st, _, _ = api.call("POST", f"/api/v1/admin/customer-accounts/{users[key]['accountId']}/verify-email", token=admin_token)
+        rep.check("AuthN", f"ADMIN xác thực thủ công tài khoản {key}", st == 200, "200", f"{st}")
+        st, body, _ = api.call("POST", "/api/v1/customer/auth/login", {"email": users[key]["email"], "password": password})
+        d = data(body) or {}
+        users[key].update(token=d.get("accessToken"), refresh=d.get("refreshToken"))
+        rep.check("AuthN", f"Khách {key} đăng nhập nhận Access + Refresh token", st == 200 and d.get("refreshToken") and d.get("role") == "CUSTOMER",
+                  "200, role=CUSTOMER, expiresIn=900s", f"{st} role={d.get('role')} expiresIn={d.get('expiresIn')} refreshExpiresIn={d.get('refreshExpiresIn')}")
+
+    token_a, token_b = users["A"]["token"], users["B"]["token"]
+    header, payload_, sig = token_a.split(".")
+    claims = json.loads(base64.urlsafe_b64decode(payload_ + "=" * (-len(payload_) % 4)))
+    rep.check("AuthN", "JWT có iss/jti/exp, không chứa mật khẩu", claims.get("iss") == "badmintonhub" and "jti" in claims and "exp" in claims and "password" not in json.dumps(claims),
+              "iss=badmintonhub, jti, exp", json.dumps({k: claims.get(k) for k in ("iss", "role", "sub_type", "typ")}))
+    tampered = header + "." + base64.urlsafe_b64encode(json.dumps({**claims, "role": "ADMIN"}).encode()).decode().rstrip("=") + "." + sig
+    st, _, _ = api.call("GET", "/api/v1/admin/email-logs", token=tampered)
+    rep.check("AuthN", "JWT bị sửa (role=ADMIN) bị từ chối", st == 401, "401", f"{st}")
+    none_alg = base64.urlsafe_b64encode(b'{"alg":"none","typ":"JWT"}').decode().rstrip("=") + "." + payload_ + "."
+    st, _, _ = api.call("GET", "/api/v1/customer/bookings", token=none_alg)
+    rep.check("AuthN", "JWT alg=none bị từ chối", st == 401, "401", f"{st}")
+
+    # ------------------------------------------------------------------ 3. Nghiệp vụ + race condition
+    print("\n[3] Nghiệp vụ OOAD: đặt sân, chống trùng lịch (race condition), check-in, hủy")
+    st, body, _ = api.call("GET", "/api/v1/customer/courts", token=token_a)
+    courts = [c for c in (data(body) or []) if c.get("status") == "SAN_SONG"]
+    rep.check("Booking", "Khách xem danh sách sân", st == 200 and len(courts) > 0, "200, >0 sân SAN_SONG", f"{st} {len(courts)} sân")
+
+    race_result = None
+    for attempt in range(4):
+        court = random.choice(courts)
+        day = vn_now().date() + timedelta(days=random.randint(3, 25))
+        start = datetime.combine(day, datetime.min.time()) + timedelta(hours=random.randint(6, 20), minutes=random.choice([0, 30]))
+        end = start + timedelta(hours=1)
+        req = {"loaisanId": court["id"], "startTime": iso(start), "endTime": iso(end)}
+        barrier = threading.Barrier(6)
+
+        def fire(tok):
+            barrier.wait()
+            return api.call("POST", "/api/v1/customer/bookings", req, token=tok)
+
+        with ThreadPoolExecutor(max_workers=6) as pool:
+            results = list(pool.map(fire, [token_a, token_b] * 3))
+        codes = [r[0] for r in results]
+        if codes.count(201) == 1:
+            race_result = (court, start, end, results)
+            break
+        if codes.count(201) > 1:
+            race_result = (court, start, end, results)
+            break
+    codes = [r[0] for r in race_result[3]] if race_result else []
+    rep.check("Race", "6 request đồng thời (A,B) cùng sân/cùng giờ -> chỉ 1 thành công", codes.count(201) == 1 and codes.count(409) == 5,
+              "1 x 201, 5 x 409 BOOKING_TIME_CONFLICT", f"{sorted(codes)} sân {race_result[0]['code'] if race_result else '?'} {iso(race_result[1]) if race_result else ''}")
+    winner = next(((i, r) for i, r in enumerate(race_result[3]) if r[0] == 201), None) if race_result else None
+    owner_key = "A" if winner and winner[0] % 2 == 0 else "B"
+    other_key = "B" if owner_key == "A" else "A"
+    booking = data(winner[1][1]) if winner else {}
+    booking_id = booking.get("lichdatId")
+    print(f"         -> đơn thắng thuộc khách {owner_key}: {booking.get('lichdatCode')} ({booking_id})")
+
+    # ------------------------------------------------------------------ 4. IDOR / RBAC
+    print("\n[4] Authorization: RBAC & chống IDOR/BOLA")
+    owner_tok, other_tok = users[owner_key]["token"], users[other_key]["token"]
+    st, _, _ = api.call("GET", f"/api/v1/customer/bookings/{booking_id}", token=owner_tok)
+    rep.check("IDOR", "Chủ đơn xem được đơn của mình", st == 200, "200", f"{st}")
+    st, body, _ = api.call("GET", f"/api/v1/customer/bookings/{booking_id}", token=other_tok)
+    rep.check("IDOR", f"Khách {other_key} xem đơn của {owner_key} -> bị chặn", st in (403, 404), "403/404", f"{st} {body.get('code') if isinstance(body, dict) else ''}")
+    st, _, _ = api.call("POST", f"/api/v1/customer/bookings/{booking_id}/cancel", {"reason": "idor"}, token=other_tok)
+    rep.check("IDOR", f"Khách {other_key} hủy đơn của {owner_key} -> bị chặn", st in (403, 404), "403/404", f"{st}")
+    st, _, _ = api.call("POST", f"/api/v1/customer/bookings/{booking_id}/check-in", token=other_tok)
+    rep.check("IDOR", f"Khách {other_key} check-in đơn của {owner_key} -> bị chặn", st in (403, 404), "403/404", f"{st}")
+    st, body, _ = api.call("GET", "/api/v1/customer/bookings", token=other_tok)
+    leaked = [b for b in (data(body) or []) if b.get("lichdatId") == booking_id]
+    rep.check("IDOR", "Danh sách 'đơn của tôi' không lộ đơn người khác", st == 200 and not leaked, "không chứa đơn của người khác", f"{st} leaked={len(leaked)}")
+
+    st, _, _ = api.call("GET", "/api/v1/admin/email-logs", token=token_a)
+    rep.check("RBAC", "CUSTOMER gọi API ADMIN (email-logs) -> 403", st == 403, "403", f"{st}")
+    st, _, _ = api.call("GET", "/api/v1/admin/nhanviens", token=token_a)
+    rep.check("RBAC", "CUSTOMER gọi API ADMIN (nhanviens) -> 403", st == 403, "403", f"{st}")
+    st, _, _ = api.call("POST", f"/api/v1/lichdats/{booking_id}/cancel", {"reason": "x"}, token=owner_tok)
+    rep.check("RBAC", "CUSTOMER gọi API nhân viên (hủy lịch quầy) -> 403", st == 403, "403", f"{st}")
+    st, _, _ = api.call("GET", "/api/v1/reports/daily-revenue", token=token_a)
+    rep.check("RBAC", "CUSTOMER xem báo cáo doanh thu -> 403", st == 403, "403", f"{st}")
+    st, _, _ = api.call("GET", "/api/v1/customer/bookings")
+    rep.check("RBAC", "Không có token -> 401", st == 401, "401", f"{st}")
+    st, _, _ = api.call("GET", "/api/v1/customer/bookings", token=admin_token)
+    rep.check("RBAC", "Token nhân viên gọi API khách -> 403", st == 403, "403", f"{st}")
+
+    # ------------------------------------------------------------------ 5. Check-in & hủy (State pattern)
+    print("\n[5] Vòng đời đơn (State pattern): check-in tự phục vụ & hủy")
+    st, body, _ = api.call("POST", f"/api/v1/customer/bookings/{booking_id}/check-in", token=owner_tok)
+    rep.check("State", "Check-in ngoài khung giờ cho phép bị từ chối", st == 400, "400", f"{st} {body.get('message') if isinstance(body, dict) else ''}")
+
+    soon = None
+    for court in random.sample(courts, len(courts)):
+        start = vn_now() + timedelta(minutes=10)
+        st, body, _ = api.call("POST", "/api/v1/customer/bookings",
+                               {"loaisanId": court["id"], "startTime": iso(start), "endTime": iso(start + timedelta(minutes=60))}, token=token_a)
+        if st == 201:
+            soon = data(body)
+            break
+    rep.check("Booking", "Khách A đặt sân bắt đầu sau 10 phút", soon is not None, "201", "ok" if soon else "không còn sân trống")
+    if soon:
+        st, body, _ = api.call("POST", f"/api/v1/customer/bookings/{soon['lichdatId']}/check-in", token=token_a)
+        rep.check("State", "Tự check-in trong khung giờ -> DA_COC => DANG_CHOI", st == 200 and (data(body) or {}).get("status") == "DANG_CHOI",
+                  "200 status=DANG_CHOI", f"{st} {(data(body) or {}).get('status')}")
+        st, body, _ = api.call("POST", f"/api/v1/customer/bookings/{soon['lichdatId']}/cancel", {"reason": "x"}, token=token_a)
+        rep.check("State", "Không thể hủy online đơn đã check-in / sát giờ chơi (<2h)", st == 400, "400", f"{st} {body.get('message') if isinstance(body, dict) else ''}")
+
+    st, body, _ = api.call("POST", f"/api/v1/customer/bookings/{booking_id}/cancel", {"reason": "Kiem thu huy"}, token=owner_tok)
+    rep.check("State", "Chủ đơn hủy đơn (>2h trước giờ chơi) -> DA_HUY", st == 200 and (data(body) or {}).get("status") == "DA_HUY",
+              "200 status=DA_HUY", f"{st} {(data(body) or {}).get('status')}")
+    st, body, _ = api.call("POST", f"/api/v1/customer/bookings/{booking_id}/cancel", {"reason": "again"}, token=owner_tok)
+    rep.check("State", "Hủy lần 2 bị từ chối (DaHuyState)", st == 400, "400 'already cancelled'", f"{st} {body.get('message') if isinstance(body, dict) else ''}")
+    st, body, _ = api.call("POST", "/api/v1/customer/bookings",
+                           {"loaisanId": race_result[0]["id"], "startTime": iso(race_result[1]), "endTime": iso(race_result[2])}, token=other_tok)
+    rep.check("Booking", "Sau khi hủy, khung giờ được giải phóng cho người khác", st == 201, "201", f"{st}")
+
+    time.sleep(2)
+    st, body, _ = api.call("GET", "/api/v1/admin/email-logs?limit=100", token=admin_token)
+    events = {l["eventType"] for l in (data(body) or [])}
+    for ev in ("BOOKING_CREATED", "BOOKING_CHECKED_IN", "BOOKING_CANCELLED"):
+        rep.check("Email", f"Observer kích hoạt email {ev}", ev in events, "có log", "có" if ev in events else "không")
+
+    # ------------------------------------------------------------------ 6. Refresh token rotation / revocation
+    print("\n[6] Refresh token: rotation + phát hiện dùng lại")
+    r1 = users["B"]["refresh"]
+    st, body, _ = api.call("POST", "/api/v1/auth/refresh", {"refreshToken": r1})
+    r2 = (data(body) or {}).get("refreshToken")
+    rep.check("Token", "Refresh hợp lệ -> cặp token mới (rotation)", st == 200 and r2 and r2 != r1, "200, refreshToken mới", f"{st}")
+    st, _, _ = api.call("POST", "/api/v1/auth/refresh", {"refreshToken": r1})
+    rep.check("Token", "Dùng lại refresh token cũ -> 401", st == 401, "401", f"{st}")
+    st, _, _ = api.call("POST", "/api/v1/auth/refresh", {"refreshToken": r2})
+    rep.check("Token", "Phát hiện reuse -> thu hồi cả family (token mới cũng chết)", st == 401, "401", f"{st}")
+    st, _, _ = api.call("POST", "/api/v1/auth/logout", {"refreshToken": users["A"]["refresh"]})
+    st2, _, _ = api.call("POST", "/api/v1/auth/refresh", {"refreshToken": users["A"]["refresh"]})
+    rep.check("Token", "Logout thu hồi refresh token", st == 200 and st2 == 401, "logout 200, refresh 401", f"{st}/{st2}")
+
+    # ------------------------------------------------------------------ 7. Injection
+    print("\n[7] Injection")
+    st, body, _ = api.call("POST", "/api/v1/auth/login", {"username": "admin' OR '1'='1' --", "password": "x' OR '1'='1"})
+    rep.check("SQLi", "SQL Injection vào đăng nhập nhân viên -> 401 (không bypass, không 500)", st == 401, "401", f"{st}")
+
+    # ------------------------------------------------------------------ 8. Rate limiting (cuối cùng)
+    print("\n[8] Rate limiting")
+    codes = [api.call("POST", "/api/v1/customer/auth/login", {"email": f"nobody{i}.{suffix}@example.com", "password": "Wrong-pass-1"})[0] for i in range(8)]
+    rep.check("RateLimit", "Spam đăng nhập khách (8 lần/phút) -> 429", 429 in codes, "có 429", str(codes))
+    codes = [api.call("POST", "/api/v1/auth/login", {"username": "bruteforce-target", "password": f"wrong-{i}"})[0] for i in range(8)]
+    rep.check("RateLimit", "Brute-force đăng nhập nhân viên -> 429", 429 in codes, "có 429", str(codes))
+    st, _, h = api.call("POST", "/api/v1/auth/login", {"username": "bruteforce-target", "password": "wrong"})
+    rep.check("RateLimit", "429 kèm Retry-After", st == 429 and h.get("retry-after"), "Retry-After", f"{st} Retry-After={h.get('retry-after')}")
+    codes = [api.call("POST", "/api/v1/customer/auth/resend-verification", {"email": users["A"]["email"]})[0] for _ in range(6)]
+    rep.check("RateLimit", "Spam API gửi lại email xác thực (Resend) -> 429", 429 in codes, "có 429", str(codes))
+
+    # ------------------------------------------------------------------ Tổng kết
+    passed = sum(1 for r in rep.rows if r["result"] == "PASS")
+    total = len(rep.rows)
+    print(f"\n=== KẾT QUẢ: {passed}/{total} PASS ===")
+    out = Path(args.out_dir)
+    out.mkdir(parents=True, exist_ok=True)
+    md = [f"# BadmintonHub – Báo cáo kiểm thử E2E trên môi trường thật ({run_id})", "",
+          f"- API: `{args.api}`", f"- Frontend: `{args.fe}`", f"- Kết quả: **{passed}/{total} PASS**", "",
+          "| # | Nhóm | Kiểm thử | Kỳ vọng | Thực tế | Kết quả |", "|---|---|---|---|---|---|"]
+    for i, r in enumerate(rep.rows, 1):
+        md.append(f"| {i} | {r['group']} | {r['name']} | {r['expected']} | {r['actual'].replace('|', '/')} | {'✅' if r['result'] == 'PASS' else '❌'} {r['result']} |")
+    md += ["", "## Nhật ký request (rút gọn)", "", "```"] + log + ["```", ""]
+    (out / f"verify_report_{run_id}.md").write_text("\n".join(md), encoding="utf-8")
+    (out / f"verify_report_{run_id}.json").write_text(json.dumps({"runId": run_id, "api": args.api, "fe": args.fe, "passed": passed, "total": total, "checks": rep.rows, "log": log}, ensure_ascii=False, indent=2), encoding="utf-8")
+    print(f"Báo cáo: {out / f'verify_report_{run_id}.md'}")
+    return 0 if passed == total else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
