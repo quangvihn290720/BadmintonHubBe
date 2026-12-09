@@ -5,7 +5,9 @@ import java.time.Duration;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
-/** Bộ đếm cửa sổ cố định trong bộ nhớ (đủ cho 1 instance). Trả về số giây cần chờ nếu vượt giới hạn, 0 nếu cho phép. */
+/**
+ * Bộ đếm cửa sổ cố định trong bộ nhớ (đủ cho 1 instance). Trả về số giây cần chờ nếu vượt giới hạn, 0 nếu cho phép.
+ */
 class FixedWindowRateLimiter {
 
     private record Window(long startMillis, int count) {

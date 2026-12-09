@@ -27,12 +27,19 @@ public class KhachHangManagementApplicationService implements KhachHangManagemen
     }
 
     @Override
-    public KhachHangResult createKhachHang(final String fullName, final String phoneNumber, final String email, final String status) {
+    public KhachHangResult createKhachHang(final String fullName,
+                                           final String phoneNumber,
+                                           final String email,
+                                           final String status) {
         return repository.createKhachHang(fullName, phoneNumber, email, normalizeStatus(status));
     }
 
     @Override
-    public KhachHangResult updateKhachHang(final UUID khachhangId, final String fullName, final String phoneNumber, final String email, final String status) {
+    public KhachHangResult updateKhachHang(final UUID khachhangId,
+                                           final String fullName,
+                                           final String phoneNumber,
+                                           final String email,
+                                           final String status) {
         return repository.updateKhachHang(khachhangId, fullName, phoneNumber, email, normalizeStatus(status));
     }
 

@@ -40,16 +40,18 @@ class RefreshTokenJdbcAdapter implements RefreshTokenRepository, TokenSubjectRes
     @Override
     public Optional<StoredRefreshToken> findByHash(final String tokenHash) {
         return jdbc.query("""
-                select id, token_hash, family_id, subject_type, subject_id, expires_at, revoked_at
-                from refresh_tokens where token_hash = :hash
-                """, Map.of("hash", tokenHash), (rs, rowNum) -> new StoredRefreshToken(
-                rs.getObject("id", UUID.class),
-                rs.getString("token_hash"),
-                rs.getObject("family_id", UUID.class),
-                TokenSubject.SubjectType.valueOf(rs.getString("subject_type")),
-                rs.getObject("subject_id", UUID.class),
-                rs.getObject("expires_at", OffsetDateTime.class).toInstant(),
-                Optional.ofNullable(rs.getObject("revoked_at", OffsetDateTime.class)).map(OffsetDateTime::toInstant).orElse(null)))
+                        select id, token_hash, family_id, subject_type, subject_id, expires_at, revoked_at
+                        from refresh_tokens where token_hash = :hash
+                        """, Map.of("hash", tokenHash), (rs, rowNum) -> new StoredRefreshToken(
+                        rs.getObject("id", UUID.class),
+                        rs.getString("token_hash"),
+                        rs.getObject("family_id", UUID.class),
+                        TokenSubject.SubjectType.valueOf(rs.getString("subject_type")),
+                        rs.getObject("subject_id", UUID.class),
+                        rs.getObject("expires_at", OffsetDateTime.class).toInstant(),
+                        Optional.ofNullable(rs.getObject("revoked_at", OffsetDateTime.class))
+                                .map(OffsetDateTime::toInstant)
+                                .orElse(null)))
                 .stream().findFirst();
     }
 
@@ -72,14 +74,16 @@ class RefreshTokenJdbcAdapter implements RefreshTokenRepository, TokenSubjectRes
     public Optional<TokenSubject> resolveActive(final TokenSubject.SubjectType type, final UUID subjectId) {
         if (type == TokenSubject.SubjectType.STAFF) {
             return jdbc.query("select id, username, role from nhanviens where id = :id and status = 'ACTIVE'",
-                    Map.of("id", subjectId), (rs, rowNum) -> new TokenSubject(TokenSubject.SubjectType.STAFF,
-                            rs.getObject("id", UUID.class), rs.getString("username"), rs.getString("role")))
+                            Map.of("id", subjectId), (rs, rowNum) -> new TokenSubject(TokenSubject.SubjectType.STAFF,
+                                    rs.getObject("id", UUID.class), rs.getString("username"), rs.getString("role")))
                     .stream().findFirst();
         }
         return jdbc.query("""
-                select id, email from customer_accounts
-                where id = :id and status = 'ACTIVE' and email_verified = true
-                """, Map.of("id", subjectId), (rs, rowNum) -> TokenSubject.customer(rs.getObject("id", UUID.class), rs.getString("email")))
+                                select id, email from customer_accounts
+                                where id = :id and status = 'ACTIVE' and email_verified = true
+                                """,
+                        Map.of("id", subjectId),
+                        (rs, rowNum) -> TokenSubject.customer(rs.getObject("id", UUID.class), rs.getString("email")))
                 .stream().findFirst();
     }
 }

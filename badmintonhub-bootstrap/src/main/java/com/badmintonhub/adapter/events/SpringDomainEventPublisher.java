@@ -4,7 +4,9 @@ import com.badmintonhub.application.shared.DomainEventPublisher;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Component;
 
-/** Adapter của Observer pattern: chuyển sự kiện nghiệp vụ sang Spring ApplicationEvent. */
+/**
+ * Adapter của Observer pattern: chuyển sự kiện nghiệp vụ sang Spring ApplicationEvent.
+ */
 @Component
 class SpringDomainEventPublisher implements DomainEventPublisher {
 

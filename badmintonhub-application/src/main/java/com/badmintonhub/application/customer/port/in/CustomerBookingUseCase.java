@@ -1,7 +1,9 @@
 package com.badmintonhub.application.customer.port.in;
 
 import com.badmintonhub.application.customer.result.CustomerBookingResult;
+import com.badmintonhub.application.customer.result.OccupiedSlotResult;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
@@ -17,4 +19,6 @@ public interface CustomerBookingUseCase {
     CustomerBookingResult cancelMine(UUID accountId, UUID lichdatId, String reason);
 
     CustomerBookingResult checkInMine(UUID accountId, UUID lichdatId);
+
+    List<OccupiedSlotResult> availability(UUID accountId, LocalDate date);
 }

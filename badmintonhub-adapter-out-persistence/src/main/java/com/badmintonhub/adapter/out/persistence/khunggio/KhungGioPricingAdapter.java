@@ -21,17 +21,17 @@ class KhungGioPricingAdapter implements KhungGioPricingPort {
     @Override
     public KhungGioSnapshot resolveAt(final LocalDateTime instant) {
         return jdbcTemplate.query("""
-                select id, multiplier
-                from khung_gio
-                where status = 'ACTIVE'
-                  and effective_from <= :bookingDate
-                  and (effective_to is null or effective_to >= :bookingDate)
-                  and start_time <= :bookingTime
-                  and end_time > :bookingTime
-                order by multiplier desc, start_time
-                limit 1
-                """, Map.of("bookingDate", instant.toLocalDate(), "bookingTime", instant.toLocalTime()),
-                (rs, rowNum) -> new KhungGioSnapshot(rs.getObject("id", UUID.class), rs.getBigDecimal("multiplier")))
+                                select id, multiplier
+                                from khung_gio
+                                where status = 'ACTIVE'
+                                  and effective_from <= :bookingDate
+                                  and (effective_to is null or effective_to >= :bookingDate)
+                                  and start_time <= :bookingTime
+                                  and end_time > :bookingTime
+                                order by multiplier desc, start_time
+                                limit 1
+                                """, Map.of("bookingDate", instant.toLocalDate(), "bookingTime", instant.toLocalTime()),
+                        (rs, rowNum) -> new KhungGioSnapshot(rs.getObject("id", UUID.class), rs.getBigDecimal("multiplier")))
                 .stream()
                 .findFirst()
                 .orElse(new KhungGioSnapshot(null, BigDecimal.ONE));

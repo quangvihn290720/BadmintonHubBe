@@ -24,7 +24,8 @@ class AuthApplicationServiceTest {
     private final NhanVienCredentialRepository repository = mock(NhanVienCredentialRepository.class);
     private final PasswordVerifier passwordVerifier = mock(PasswordVerifier.class);
     private final AccessTokenGenerator tokenGenerator = mock(AccessTokenGenerator.class);
-    private final AuthApplicationService service = new AuthApplicationService(repository, passwordVerifier, tokenGenerator);
+    private final AuthApplicationService service =
+            new AuthApplicationService(repository, passwordVerifier, tokenGenerator);
 
     @Test
     void loginReturnsTokenForValidActiveNhanVien() {
@@ -56,7 +57,8 @@ class AuthApplicationServiceTest {
 
     @Test
     void loginRejectsInactiveNhanVien() {
-        final NhanVienCredential inactive = new NhanVienCredential(UUID.randomUUID(), "admin", "hash", VaiTro.ADMIN, TrangThaiNhanVien.INACTIVE);
+        final NhanVienCredential inactive =
+                new NhanVienCredential(UUID.randomUUID(), "admin", "hash", VaiTro.ADMIN, TrangThaiNhanVien.INACTIVE);
         when(repository.findByUsername("admin")).thenReturn(Optional.of(inactive));
 
         final BusinessException exception = assertThrows(BusinessException.class,

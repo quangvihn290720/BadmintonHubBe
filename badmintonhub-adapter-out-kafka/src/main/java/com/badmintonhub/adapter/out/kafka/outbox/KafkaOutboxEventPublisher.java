@@ -23,7 +23,8 @@ class KafkaOutboxEventPublisher implements OutboxEventPublisher {
     private final KafkaTemplate<String, String> kafkaTemplate;
     private final String topic;
 
-    KafkaOutboxEventPublisher(final KafkaTemplate<String, String> kafkaTemplate, @Value("${badmintonhub.kafka.lichdat-events-topic:badmintonhub.lichdat.events}") final String topic) {
+    KafkaOutboxEventPublisher(final KafkaTemplate<String, String> kafkaTemplate,
+                              @Value("${badmintonhub.kafka.lichdat-events-topic:badmintonhub.lichdat.events}") final String topic) {
         this.kafkaTemplate = kafkaTemplate;
         this.topic = topic;
     }
@@ -32,7 +33,11 @@ class KafkaOutboxEventPublisher implements OutboxEventPublisher {
     public void publish(final OutboxEvent event) {
         final String envelope = """
                 {"eventId":"%s","eventType":"%s","aggregateType":"%s","aggregateId":"%s","payload":%s}
-                """.formatted(event.id(), event.eventType(), event.aggregateType(), event.aggregateId(), event.payload()).trim();
+                """.formatted(event.id(),
+                event.eventType(),
+                event.aggregateType(),
+                event.aggregateId(),
+                event.payload()).trim();
         try {
             kafkaTemplate.send(topic, event.aggregateId().toString(), envelope)
                     .get(SEND_TIMEOUT_SECONDS, TimeUnit.SECONDS);

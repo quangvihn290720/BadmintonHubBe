@@ -235,6 +235,11 @@ def main() -> int:
     st, body, _ = api.call("GET", "/api/v1/customer/courts", token=token_a)
     courts = [c for c in (data(body) or []) if c.get("status") == "SAN_SONG"]
     rep.check("Booking", "Khách xem danh sách sân", st == 200 and len(courts) > 0, "200, >0 sân SAN_SONG", f"{st} {len(courts)} sân")
+    st, body, _ = api.call("GET", f"/api/v1/customer/availability?date={vn_now().date()}", token=token_a)
+    slots = data(body) if isinstance(data(body), list) else []
+    leaked_keys = {k for sl in slots for k in sl} - {"loaisanId", "startTime", "endTime"}
+    rep.check("Privacy", "Lịch trống theo ngày không lộ thông tin người đặt", st == 200 and not leaked_keys,
+              "200, chỉ loaisanId/startTime/endTime", f"{st} {len(slots)} khung, trường thừa={sorted(leaked_keys) or 'không'}")
 
     race_result = None
     for attempt in range(4):

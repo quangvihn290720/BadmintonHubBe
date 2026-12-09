@@ -3,7 +3,9 @@ package com.badmintonhub.application.auth.model;
 import java.util.Objects;
 import java.util.UUID;
 
-/** Chủ thể của token: nhân viên (STAFF) hoặc khách hàng (CUSTOMER). */
+/**
+ * Chủ thể của token: nhân viên (STAFF) hoặc khách hàng (CUSTOMER).
+ */
 public record TokenSubject(SubjectType type, UUID id, String username, String role) {
 
     public enum SubjectType {

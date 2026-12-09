@@ -60,7 +60,8 @@ class KhachHangVipRepositoryAdapter implements KhachHangVipRepository {
         }
         final String tier = resolveTierFromTotal(current.diemTichLuy());
         if (!tier.equals(current.loaiThe())) {
-            jdbcTemplate.update("update khach_hang_vip set loai_the = :tier, updated_at = current_timestamp where khachhang_id = :id",
+            jdbcTemplate.update(
+                    "update khach_hang_vip set loai_the = :tier, updated_at = current_timestamp where khachhang_id = :id",
                     Map.of("tier", tier, "id", khachhangId.value()));
             return findByKhachHangId(khachhangId).orElse(current);
         }

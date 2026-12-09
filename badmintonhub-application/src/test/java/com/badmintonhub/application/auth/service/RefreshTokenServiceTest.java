@@ -18,7 +18,9 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class RefreshTokenServiceTest {
 
-    /** Repository giả trong bộ nhớ. */
+    /**
+     * Repository giả trong bộ nhớ.
+     */
     static class InMemoryRepo implements RefreshTokenRepository {
         final Map<String, StoredRefreshToken> byHash = new HashMap<>();
 
@@ -48,14 +50,23 @@ class RefreshTokenServiceTest {
         }
 
         private static StoredRefreshToken revoked(final StoredRefreshToken t, final Instant now) {
-            return new StoredRefreshToken(t.id(), t.tokenHash(), t.familyId(), t.subjectType(), t.subjectId(), t.expiresAt(), now);
+            return new StoredRefreshToken(t.id(),
+                    t.tokenHash(),
+                    t.familyId(),
+                    t.subjectType(),
+                    t.subjectId(),
+                    t.expiresAt(),
+                    now);
         }
     }
 
     private final TokenSubject subject = TokenSubject.customer(UUID.randomUUID(), "a@example.com");
     private final InMemoryRepo repo = new InMemoryRepo();
-    private final RefreshTokenService service = new RefreshTokenService(repo, (type, id) -> Optional.of(subject),
-            s -> new AccessToken("access-" + UUID.randomUUID(), Duration.ofMinutes(15)), Duration.ofDays(7), Clock.systemUTC());
+    private final RefreshTokenService service = new RefreshTokenService(repo,
+            (type, id) -> Optional.of(subject),
+            s -> new AccessToken("access-" + UUID.randomUUID(), Duration.ofMinutes(15)),
+            Duration.ofDays(7),
+            Clock.systemUTC());
 
     @Test
     void rotationIssuesNewTokenAndReuseRevokesWholeFamily() {

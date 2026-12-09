@@ -32,7 +32,15 @@ public class LichDatApplicationService implements CreateLichDatUseCase {
     private final KhachHangStatusPort khachhangStatusPort;
     private final LichDatPricingCalculator pricingCalculator;
 
-    public LichDatApplicationService(final LichDatRepository lichdatRepository, final LoaiSanAvailabilityPort loaisanAvailabilityPort, final LichDatCodeGenerator lichdatCodeGenerator, final LichDatSlotLockPort lichdatSlotLockPort, final LichDatEventPublisher lichdatEventPublisher, final ThanhToanRepository thanhtoanRepository, final NotificationPort notificationPort, final KhachHangStatusPort khachhangStatusPort, final LichDatPricingCalculator pricingCalculator) {
+    public LichDatApplicationService(final LichDatRepository lichdatRepository,
+                                     final LoaiSanAvailabilityPort loaisanAvailabilityPort,
+                                     final LichDatCodeGenerator lichdatCodeGenerator,
+                                     final LichDatSlotLockPort lichdatSlotLockPort,
+                                     final LichDatEventPublisher lichdatEventPublisher,
+                                     final ThanhToanRepository thanhtoanRepository,
+                                     final NotificationPort notificationPort,
+                                     final KhachHangStatusPort khachhangStatusPort,
+                                     final LichDatPricingCalculator pricingCalculator) {
         this.lichdatRepository = Objects.requireNonNull(lichdatRepository);
         this.loaisanAvailabilityPort = Objects.requireNonNull(loaisanAvailabilityPort);
         this.lichdatCodeGenerator = Objects.requireNonNull(lichdatCodeGenerator);
@@ -57,14 +65,20 @@ public class LichDatApplicationService implements CreateLichDatUseCase {
         final boolean locked = lichdatSlotLockPort.acquire(command.loaisanId(), command.timeRange());
 
         if (!locked) {
-            throw new BusinessException(ErrorCode.BOOKING_TIME_CONFLICT, "This loaisan is being booked by another request");
+            throw new BusinessException(ErrorCode.BOOKING_TIME_CONFLICT,
+                    "This loaisan is being booked by another request");
         }
 
         try {
             validateNoOverlappingLichDat(command);
 
-            final LichDat lichdat = LichDat.create(lichdatCodeGenerator.generate(), command.khachhangId(), command.nhanvienId(), command.loaisanId(), command.timeRange());
-            final KhungGioPricingPort.KhungGioSnapshot khungGio = pricingCalculator.resolveKhungGioForCreate(command.timeRange().startTime());
+            final LichDat lichdat = LichDat.create(lichdatCodeGenerator.generate(),
+                    command.khachhangId(),
+                    command.nhanvienId(),
+                    command.loaisanId(),
+                    command.timeRange());
+            final KhungGioPricingPort.KhungGioSnapshot khungGio =
+                    pricingCalculator.resolveKhungGioForCreate(command.timeRange().startTime());
             lichdat.assignKhungGio(khungGio.khungGioId(), khungGio.heSoGia());
 
             if (command.depositAmount().amount().signum() > 0) {
@@ -74,14 +88,21 @@ public class LichDatApplicationService implements CreateLichDatUseCase {
             final LichDat savedLichDat = lichdatRepository.save(lichdat);
 
             if (command.depositAmount().amount().signum() > 0) {
-                final ThanhToan thanhtoan = ThanhToan.success(savedLichDat.getId(), savedLichDat.getNhanVienId(), LoaiGiaoDich.DAT_COC, command.depositPhuongThuc(), command.depositAmount(), command.depositTransactionCode());
+                final ThanhToan thanhtoan = ThanhToan.success(savedLichDat.getId(),
+                        savedLichDat.getNhanVienId(),
+                        LoaiGiaoDich.DAT_COC,
+                        command.depositPhuongThuc(),
+                        command.depositAmount(),
+                        command.depositTransactionCode());
                 final ThanhToan savedThanhToan = thanhtoanRepository.save(thanhtoan);
                 lichdatEventPublisher.publishThanhToanCreated(savedThanhToan);
             }
 
             lichdatEventPublisher.publishLichDatCreated(savedLichDat);
 
-            return new CreateLichDatResult(savedLichDat.getId(), savedLichDat.getLichDatCode(), savedLichDat.getStatus());
+            return new CreateLichDatResult(savedLichDat.getId(),
+                    savedLichDat.getLichDatCode(),
+                    savedLichDat.getStatus());
         } finally {
             lichdatSlotLockPort.release(command.loaisanId(), command.timeRange());
         }
@@ -99,10 +120,12 @@ public class LichDatApplicationService implements CreateLichDatUseCase {
     }
 
     private void validateNoOverlappingLichDat(final CreateLichDatCommand command) {
-        final boolean existsOverlappingLichDat = lichdatRepository.existsOverlappingLichDat(command.loaisanId(), command.timeRange());
+        final boolean existsOverlappingLichDat =
+                lichdatRepository.existsOverlappingLichDat(command.loaisanId(), command.timeRange());
 
         if (existsOverlappingLichDat) {
-            throw new BusinessException(ErrorCode.BOOKING_TIME_CONFLICT, "This loaisan already has a lichdat in the selected time range");
+            throw new BusinessException(ErrorCode.BOOKING_TIME_CONFLICT,
+                    "This loaisan already has a lichdat in the selected time range");
         }
     }
 }

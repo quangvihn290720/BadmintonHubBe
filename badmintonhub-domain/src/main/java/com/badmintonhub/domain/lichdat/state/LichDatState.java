@@ -5,9 +5,9 @@ import com.badmintonhub.domain.shared.BusinessException;
 import com.badmintonhub.domain.shared.ErrorCode;
 
 /**
- * State pattern cho vòng đời LichDat (DA_COC -> DANG_CHOI -> HOAN_THANH, hoặc -> DA_HUY).
- * Mỗi trạng thái tự quyết định hành vi nào hợp lệ và trạng thái kế tiếp là gì;
- * aggregate {@code LichDat} chỉ ủy quyền (delegate) thay vì rẽ nhánh if/else theo enum.
+ * State pattern cho vòng đời LichDat (DA_COC -> DANG_CHOI -> HOAN_THANH, hoặc -> DA_HUY). Mỗi trạng thái tự quyết định
+ * hành vi nào hợp lệ và trạng thái kế tiếp là gì; aggregate {@code LichDat} chỉ ủy quyền (delegate) thay vì rẽ nhánh
+ * if/else theo enum.
  */
 public interface LichDatState {
 

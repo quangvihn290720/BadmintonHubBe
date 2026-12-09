@@ -24,7 +24,8 @@ class JwtAccessTokenGenerator implements AccessTokenGenerator {
     private final JwtEncoder jwtEncoder;
     private final Duration expiresIn;
 
-    JwtAccessTokenGenerator(final JwtEncoder jwtEncoder, @Value("${badmintonhub.security.jwt.expires-in:PT15M}") final Duration expiresIn) {
+    JwtAccessTokenGenerator(final JwtEncoder jwtEncoder,
+                            @Value("${badmintonhub.security.jwt.expires-in:PT15M}") final Duration expiresIn) {
         this.jwtEncoder = jwtEncoder;
         this.expiresIn = expiresIn;
     }

@@ -32,7 +32,8 @@ class CachedFrontendQueryRepositoryAdapter implements FrontendQueryRepository {
     private final StringRedisTemplate redisTemplate;
     private final ObjectMapper objectMapper = new ObjectMapper();
 
-    CachedFrontendQueryRepositoryAdapter(@Qualifier("frontendQueryRepositoryAdapter") final FrontendQueryRepository delegate, final StringRedisTemplate redisTemplate) {
+    CachedFrontendQueryRepositoryAdapter(@Qualifier("frontendQueryRepositoryAdapter") final FrontendQueryRepository delegate,
+                                         final StringRedisTemplate redisTemplate) {
         this.delegate = delegate;
         this.redisTemplate = redisTemplate;
     }
@@ -50,7 +51,8 @@ class CachedFrontendQueryRepositoryAdapter implements FrontendQueryRepository {
         }
         final List<LoaiSanSummaryResult> results = delegate.listLoaiSans();
         try {
-            redisTemplate.opsForValue().set(LOAI_SAN_CACHE_KEY, objectMapper.writeValueAsString(results), LOAI_SAN_CACHE_TTL);
+            redisTemplate.opsForValue()
+                    .set(LOAI_SAN_CACHE_KEY, objectMapper.writeValueAsString(results), LOAI_SAN_CACHE_TTL);
         } catch (Exception ignored) {
             // Cache is best-effort.
         }

@@ -18,7 +18,9 @@ public class RescheduleLichDatApplicationService implements RescheduleLichDatUse
     private final LoaiSanAvailabilityPort loaisanAvailabilityPort;
     private final LichDatEventPublisher lichdatEventPublisher;
 
-    public RescheduleLichDatApplicationService(final LichDatRepository lichdatRepository, final LoaiSanAvailabilityPort loaisanAvailabilityPort, final LichDatEventPublisher lichdatEventPublisher) {
+    public RescheduleLichDatApplicationService(final LichDatRepository lichdatRepository,
+                                               final LoaiSanAvailabilityPort loaisanAvailabilityPort,
+                                               final LichDatEventPublisher lichdatEventPublisher) {
         this.lichdatRepository = Objects.requireNonNull(lichdatRepository);
         this.loaisanAvailabilityPort = Objects.requireNonNull(loaisanAvailabilityPort);
         this.lichdatEventPublisher = Objects.requireNonNull(lichdatEventPublisher);
@@ -32,16 +34,24 @@ public class RescheduleLichDatApplicationService implements RescheduleLichDatUse
             throw new BusinessException(ErrorCode.COURT_UNSAN_SONG, "LoaiSan is unavailable");
         }
 
-        final LichDat lichdat = lichdatRepository.findById(command.lichdatId()).orElseThrow(() -> new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "LichDat not found"));
+        final LichDat lichdat = lichdatRepository.findById(command.lichdatId())
+                .orElseThrow(() -> new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "LichDat not found"));
 
-        if (lichdatRepository.existsOverlappingLichDatExcluding(command.loaisanId(), command.timeRange(), command.lichdatId())) {
-            throw new BusinessException(ErrorCode.BOOKING_TIME_CONFLICT, "This loaisan already has a lichdat in the selected time range");
+        if (lichdatRepository.existsOverlappingLichDatExcluding(command.loaisanId(),
+                command.timeRange(),
+                command.lichdatId())) {
+            throw new BusinessException(ErrorCode.BOOKING_TIME_CONFLICT,
+                    "This loaisan already has a lichdat in the selected time range");
         }
 
         final LichDat rescheduled = lichdat.withSchedule(command.loaisanId(), command.timeRange());
         final LichDat savedLichDat = lichdatRepository.save(rescheduled);
         lichdatEventPublisher.publishLichDatRescheduled(savedLichDat);
 
-        return new RescheduleLichDatResult(savedLichDat.getId(), savedLichDat.getLichDatCode(), savedLichDat.getLoaiSanId(), savedLichDat.getTimeRange(), savedLichDat.getStatus());
+        return new RescheduleLichDatResult(savedLichDat.getId(),
+                savedLichDat.getLichDatCode(),
+                savedLichDat.getLoaiSanId(),
+                savedLichDat.getTimeRange(),
+                savedLichDat.getStatus());
     }
 }

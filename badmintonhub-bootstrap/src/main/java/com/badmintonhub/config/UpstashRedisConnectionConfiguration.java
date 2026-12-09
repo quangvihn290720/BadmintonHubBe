@@ -41,7 +41,8 @@ class UpstashRedisConnectionConfiguration {
         final String normalized = normalizeUpstashUrl(redisUrl);
         final RedisURI uri = RedisURI.create(normalized);
 
-        final LettuceClientConfiguration.LettuceClientConfigurationBuilder builder = LettuceClientConfiguration.builder();
+        final LettuceClientConfiguration.LettuceClientConfigurationBuilder builder =
+                LettuceClientConfiguration.builder();
         if (uri.isSsl()) {
             builder.useSsl();
         }

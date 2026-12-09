@@ -2,7 +2,9 @@ package com.badmintonhub.domain.lichdat.state;
 
 import com.badmintonhub.domain.lichdat.TrangThaiLichDat;
 
-/** Trạng thái kết thúc: đã thanh toán xong. */
+/**
+ * Trạng thái kết thúc: đã thanh toán xong.
+ */
 final class HoanThanhState implements LichDatState {
 
     static final HoanThanhState INSTANCE = new HoanThanhState();

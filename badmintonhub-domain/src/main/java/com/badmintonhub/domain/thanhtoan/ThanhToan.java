@@ -51,7 +51,15 @@ public class ThanhToan {
             final Money amount,
             final String transactionCode
     ) {
-        return new ThanhToan(ThanhToanId.newId(), lichdatId, nhanvienId, type, method, amount, transactionCode, TrangThaiThanhToan.SUCCESS, LocalDateTime.now());
+        return new ThanhToan(ThanhToanId.newId(),
+                lichdatId,
+                nhanvienId,
+                type,
+                method,
+                amount,
+                transactionCode,
+                TrangThaiThanhToan.SUCCESS,
+                LocalDateTime.now());
     }
 
     public static ThanhToan restore(

@@ -6,10 +6,13 @@ import com.badmintonhub.domain.shared.ErrorCode;
 import java.util.Locale;
 import java.util.regex.Pattern;
 
-/** Value Object: email đã chuẩn hóa (trim + lowercase) và hợp lệ về cú pháp. */
+/**
+ * Value Object: email đã chuẩn hóa (trim + lowercase) và hợp lệ về cú pháp.
+ */
 public record EmailAddress(String value) {
 
-    private static final Pattern PATTERN = Pattern.compile("^[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9.-]{1,180}[.][A-Za-z]{2,24}$");
+    private static final Pattern PATTERN =
+            Pattern.compile("^[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9.-]{1,180}[.][A-Za-z]{2,24}$");
 
     public EmailAddress {
         if (value == null) {
@@ -21,7 +24,9 @@ public record EmailAddress(String value) {
         }
     }
 
-    /** Dạng che bớt để ghi log/hiển thị, ví dụ: ng***@gmail.com. */
+    /**
+     * Dạng che bớt để ghi log/hiển thị, ví dụ: ng***@gmail.com.
+     */
     public String masked() {
         final int at = value.indexOf('@');
         final String local = value.substring(0, at);

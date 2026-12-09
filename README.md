@@ -291,3 +291,11 @@ See `deploy/`:
 - `verify_prod.py`: end-to-end functional + security verification against the public domains.
 
 Audit against the OOAD / Web Security course criteria: `docs/audit-ooad-security.md`.
+
+## Code Style
+
+Java sources are formatted with IntelliJ IDEA using `codestyle/BadmintonHub-IntelliJ.xml` (120 columns, 4-space indent, chop down long argument lists and call chains). Import it via *Settings > Editor > Code Style > Import Scheme*, or run headless:
+
+```
+format.bat -s codestyle/BadmintonHub-IntelliJ.xml -r -m *.java badmintonhub-*/src
+```

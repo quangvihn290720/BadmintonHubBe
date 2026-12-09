@@ -60,22 +60,31 @@ public class KhachHangController {
 
     @PostMapping
     public ApiResponse<KhachHangResult> createKhachHang(@Valid @RequestBody final KhachHangRequest request) {
-        return ApiResponse.success(useCase.createKhachHang(request.fullName(), request.phoneNumber(), request.email(), request.status()));
+        return ApiResponse.success(useCase.createKhachHang(request.fullName(),
+                request.phoneNumber(),
+                request.email(),
+                request.status()));
     }
 
     @PutMapping("/{khachhangId}")
-    public ApiResponse<KhachHangResult> updateKhachHang(@PathVariable final UUID khachhangId, @Valid @RequestBody final KhachHangRequest request) {
-        return ApiResponse.success(useCase.updateKhachHang(khachhangId, request.fullName(), request.phoneNumber(), request.email(), request.status()));
+    public ApiResponse<KhachHangResult> updateKhachHang(@PathVariable final UUID khachhangId,
+                                                        @Valid @RequestBody final KhachHangRequest request) {
+        return ApiResponse.success(useCase.updateKhachHang(khachhangId,
+                request.fullName(),
+                request.phoneNumber(),
+                request.email(),
+                request.status()));
     }
 
     @PatchMapping("/{khachhangId}/status")
-    public ApiResponse<KhachHangResult> updateStatus(@PathVariable final UUID khachhangId, @Valid @RequestBody final KhachHangStatusRequest request) {
+    public ApiResponse<KhachHangResult> updateStatus(@PathVariable final UUID khachhangId,
+                                                     @Valid @RequestBody final KhachHangStatusRequest request) {
         return ApiResponse.success(useCase.updateKhachHangStatus(khachhangId, request.status()));
     }
 
     @PatchMapping("/{khachhangId}/blacklist")
     public ApiResponse<KhachHangResult> blacklist(@PathVariable final UUID khachhangId,
-                                                @Valid @RequestBody final KhachHangBlacklistRequest request) {
+                                                  @Valid @RequestBody final KhachHangBlacklistRequest request) {
         return ApiResponse.success(useCase.blacklistKhachHang(khachhangId, request.reason()));
     }
 

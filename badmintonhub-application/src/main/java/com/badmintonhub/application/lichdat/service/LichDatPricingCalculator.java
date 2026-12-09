@@ -21,13 +21,16 @@ public class LichDatPricingCalculator {
     private final PricingStrategy slotPricingStrategy;
     private final PricingStrategy overtimePricingStrategy;
 
-    public LichDatPricingCalculator(final LoaiSanPricingPort loaisanPricingPort, final KhungGioPricingPort khungGioPricingPort) {
+    public LichDatPricingCalculator(final LoaiSanPricingPort loaisanPricingPort,
+                                    final KhungGioPricingPort khungGioPricingPort) {
         this(khungGioPricingPort,
                 new KhungGioSlotPricingStrategy(loaisanPricingPort, khungGioPricingPort),
                 new OvertimeRoundingPricingStrategy(loaisanPricingPort, khungGioPricingPort));
     }
 
-    public LichDatPricingCalculator(final KhungGioPricingPort khungGioPricingPort, final PricingStrategy slotPricingStrategy, final PricingStrategy overtimePricingStrategy) {
+    public LichDatPricingCalculator(final KhungGioPricingPort khungGioPricingPort,
+                                    final PricingStrategy slotPricingStrategy,
+                                    final PricingStrategy overtimePricingStrategy) {
         this.khungGioPricingPort = Objects.requireNonNull(khungGioPricingPort);
         this.slotPricingStrategy = Objects.requireNonNull(slotPricingStrategy);
         this.overtimePricingStrategy = Objects.requireNonNull(overtimePricingStrategy);

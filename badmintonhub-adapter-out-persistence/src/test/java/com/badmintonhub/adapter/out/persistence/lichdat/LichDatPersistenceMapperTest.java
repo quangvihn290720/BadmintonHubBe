@@ -62,7 +62,8 @@ class LichDatPersistenceMapperTest {
                 new TimeRange(START_TIME, END_TIME)
         );
         final LichDatJpaRepository lichdatJpaRepository = mock(LichDatJpaRepository.class);
-        when(lichdatJpaRepository.saveAndFlush(any())).thenThrow(new DataIntegrityViolationException("no_overlapping_lichdat_per_loaisan"));
+        when(lichdatJpaRepository.saveAndFlush(any())).thenThrow(new DataIntegrityViolationException(
+                "no_overlapping_lichdat_per_loaisan"));
 
         final BusinessException exception = assertThrows(
                 BusinessException.class,

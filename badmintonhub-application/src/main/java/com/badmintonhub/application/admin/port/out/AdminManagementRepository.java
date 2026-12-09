@@ -15,17 +15,35 @@ public interface AdminManagementRepository {
 
     boolean loaisanCodeExists(String code, UUID excludedId);
 
-    AdminLoaiSanResult insertLoaiSan(UUID id, String code, BigDecimal basePricePerHour, String locationNote, String status);
+    AdminLoaiSanResult insertLoaiSan(UUID id,
+                                     String code,
+                                     BigDecimal basePricePerHour,
+                                     String locationNote,
+                                     String status);
 
-    Optional<AdminLoaiSanResult> updateLoaiSan(UUID id, String code, BigDecimal basePricePerHour, String locationNote, String status);
+    Optional<AdminLoaiSanResult> updateLoaiSan(UUID id,
+                                               String code,
+                                               BigDecimal basePricePerHour,
+                                               String locationNote,
+                                               String status);
 
     Optional<AdminLoaiSanResult> updateTrangThaiVanHanh(UUID id, String status);
 
     List<AdminLoaiSanResult> listLoaiSans();
 
-    AdminDichVuResult insertDichVu(UUID id, String name, String type, BigDecimal price, int stockQuantity, String status);
+    AdminDichVuResult insertDichVu(UUID id,
+                                   String name,
+                                   String type,
+                                   BigDecimal price,
+                                   int stockQuantity,
+                                   String status);
 
-    Optional<AdminDichVuResult> updateDichVu(UUID id, String name, String type, BigDecimal price, int stockQuantity, String status);
+    Optional<AdminDichVuResult> updateDichVu(UUID id,
+                                             String name,
+                                             String type,
+                                             BigDecimal price,
+                                             int stockQuantity,
+                                             String status);
 
     Optional<AdminDichVuResult> adjustDichVuStock(UUID id, int adjustment);
 
@@ -35,9 +53,21 @@ public interface AdminManagementRepository {
 
     boolean khuyenmaiCodeExists(String code, UUID excludedId);
 
-    AdminKhuyenMaiResult insertKhuyenMai(UUID id, String code, String loaiGiamGia, BigDecimal discountValue, int remainingQuantity, LocalDateTime expiredAt, String status);
+    AdminKhuyenMaiResult insertKhuyenMai(UUID id,
+                                         String code,
+                                         String loaiGiamGia,
+                                         BigDecimal discountValue,
+                                         int remainingQuantity,
+                                         LocalDateTime expiredAt,
+                                         String status);
 
-    Optional<AdminKhuyenMaiResult> updateKhuyenMai(UUID id, String code, String loaiGiamGia, BigDecimal discountValue, int remainingQuantity, LocalDateTime expiredAt, String status);
+    Optional<AdminKhuyenMaiResult> updateKhuyenMai(UUID id,
+                                                   String code,
+                                                   String loaiGiamGia,
+                                                   BigDecimal discountValue,
+                                                   int remainingQuantity,
+                                                   LocalDateTime expiredAt,
+                                                   String status);
 
     Optional<AdminKhuyenMaiResult> updateTrangThaiKhuyenMai(UUID id, String status);
 
@@ -45,7 +75,12 @@ public interface AdminManagementRepository {
 
     boolean usernameExists(String username);
 
-    AdminNhanVienResult insertNhanVien(UUID id, String fullName, String username, String passwordHash, String role, String status);
+    AdminNhanVienResult insertNhanVien(UUID id,
+                                       String fullName,
+                                       String username,
+                                       String passwordHash,
+                                       String role,
+                                       String status);
 
     Optional<AdminNhanVienResult> updateTrangThaiNhanVien(UUID id, String status);
 

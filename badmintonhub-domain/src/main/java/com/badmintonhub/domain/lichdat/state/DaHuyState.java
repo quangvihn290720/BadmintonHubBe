@@ -2,7 +2,9 @@ package com.badmintonhub.domain.lichdat.state;
 
 import com.badmintonhub.domain.lichdat.TrangThaiLichDat;
 
-/** Trạng thái kết thúc: đã hủy. */
+/**
+ * Trạng thái kết thúc: đã hủy.
+ */
 final class DaHuyState implements LichDatState {
 
     static final DaHuyState INSTANCE = new DaHuyState();

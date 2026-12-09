@@ -43,9 +43,19 @@ class CustomerBookingIdorTest {
     private final CancelLichDatUseCase cancel = mock(CancelLichDatUseCase.class);
     private final CheckInLichDatUseCase checkIn = mock(CheckInLichDatUseCase.class);
 
-    private final CustomerBookingApplicationService service = new CustomerBookingApplicationService(accounts, queries, lichdats,
-            mock(CreateLichDatUseCase.class), cancel, checkIn, DomainEventPublisher.noop(), new NhanVienId(UUID.randomUUID()),
-            Duration.ofHours(2), Duration.ofMinutes(30), Duration.ofMinutes(15), Clock.systemDefaultZone());
+    private final CustomerBookingApplicationService service =
+            new CustomerBookingApplicationService(accounts,
+                    queries,
+                    lichdats,
+                    mock(CreateLichDatUseCase.class),
+                    cancel,
+                    checkIn,
+                    DomainEventPublisher.noop(),
+                    new NhanVienId(UUID.randomUUID()),
+                    Duration.ofHours(2),
+                    Duration.ofMinutes(30),
+                    Duration.ofMinutes(15),
+                    Clock.systemDefaultZone());
 
     private CustomerAccount verifiedAccount() {
         final CustomerAccount account = CustomerAccount.register(new KhachHangId(UUID.randomUUID()),
@@ -60,23 +70,32 @@ class CustomerBookingIdorTest {
         when(accounts.findById(attacker.getId())).thenReturn(Optional.of(attacker));
 
         final LocalDateTime start = LocalDateTime.now().plusDays(1);
-        final LichDat victimBooking = LichDat.create("LD-VICTIM", new KhachHangId(UUID.randomUUID()), new NhanVienId(UUID.randomUUID()),
-                new LoaiSanId(UUID.randomUUID()), new TimeRange(start, start.plusHours(1)));
+        final LichDat victimBooking =
+                LichDat.create("LD-VICTIM", new KhachHangId(UUID.randomUUID()), new NhanVienId(UUID.randomUUID()),
+                        new LoaiSanId(UUID.randomUUID()), new TimeRange(start, start.plusHours(1)));
         final UUID id = victimBooking.getId().value();
         when(lichdats.findById(new LichDatId(id))).thenReturn(Optional.of(victimBooking));
         when(queries.findOwned(any(), any())).thenReturn(Optional.empty());
 
-        assertEquals(ErrorCode.RESOURCE_NOT_FOUND, assertThrows(BusinessException.class, () -> service.getMine(attacker.getId(), id)).getErrorCode());
-        assertEquals(ErrorCode.RESOURCE_NOT_FOUND, assertThrows(BusinessException.class, () -> service.cancelMine(attacker.getId(), id, "x")).getErrorCode());
-        assertEquals(ErrorCode.RESOURCE_NOT_FOUND, assertThrows(BusinessException.class, () -> service.checkInMine(attacker.getId(), id)).getErrorCode());
+        assertEquals(ErrorCode.RESOURCE_NOT_FOUND,
+                assertThrows(BusinessException.class, () -> service.getMine(attacker.getId(), id)).getErrorCode());
+        assertEquals(ErrorCode.RESOURCE_NOT_FOUND,
+                assertThrows(BusinessException.class,
+                        () -> service.cancelMine(attacker.getId(), id, "x")).getErrorCode());
+        assertEquals(ErrorCode.RESOURCE_NOT_FOUND,
+                assertThrows(BusinessException.class, () -> service.checkInMine(attacker.getId(), id)).getErrorCode());
         verify(cancel, never()).cancelLichDat(any());
         verify(checkIn, never()).checkIn(any());
     }
 
     @Test
     void unverifiedAccountIsRejected() {
-        final CustomerAccount account = CustomerAccount.register(new KhachHangId(UUID.randomUUID()), new EmailAddress("c@example.com"), "Khach C", "hash");
+        final CustomerAccount account = CustomerAccount.register(new KhachHangId(UUID.randomUUID()),
+                new EmailAddress("c@example.com"),
+                "Khach C",
+                "hash");
         when(accounts.findById(account.getId())).thenReturn(Optional.of(account));
-        assertEquals(ErrorCode.UNAUTHORIZED, assertThrows(BusinessException.class, () -> service.listMine(account.getId())).getErrorCode());
+        assertEquals(ErrorCode.UNAUTHORIZED,
+                assertThrows(BusinessException.class, () -> service.listMine(account.getId())).getErrorCode());
     }
 }

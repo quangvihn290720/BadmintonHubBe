@@ -99,7 +99,9 @@ class FrontendQueryRepositoryAdapter implements FrontendQueryRepository {
                 rs.getObject("khuyenmai_id", UUID.class),
                 rs.getTimestamp("start_time").toLocalDateTime(),
                 rs.getTimestamp("end_time").toLocalDateTime(),
-                rs.getTimestamp("actual_end_time") == null ? null : rs.getTimestamp("actual_end_time").toLocalDateTime(),
+                rs.getTimestamp("actual_end_time") == null
+                        ? null
+                        : rs.getTimestamp("actual_end_time").toLocalDateTime(),
                 rs.getBigDecimal("deposit_amount"),
                 rs.getBigDecimal("loaisan_amount"),
                 rs.getBigDecimal("overtime_amount"),
@@ -125,19 +127,19 @@ class FrontendQueryRepositoryAdapter implements FrontendQueryRepository {
     @Override
     public List<ScheduleLichDatResult> schedule(final LocalDate date) {
         final List<ScheduleRow> rows = jdbcTemplate.query("""
-                select b.id, b.lichdat_code, b.loaisan_id, c.code as loaisan_code,
-                       b.start_time, b.end_time, b.status, b.deposit_amount, b.khachhang_id,
-                       cust.full_name as khachhang_name, cust.phone_number as khachhang_phone,
-                       b.actual_end_time, b.loaisan_amount, b.overtime_amount, b.service_amount,
-                       b.discount_amount, b.final_amount
-                from lichdats b
-                join loaisans c on c.id = b.loaisan_id
-                left join khachhangs cust on cust.id = b.khachhang_id
-                where b.start_time < :endOfDay
-                  and b.end_time >= :startOfDay
-                  and b.status in ('DA_COC', 'DANG_CHOI', 'HOAN_THANH')
-                order by c.code, b.start_time
-                """, Map.of("startOfDay", date.atStartOfDay(), "endOfDay", date.plusDays(1).atStartOfDay()),
+                        select b.id, b.lichdat_code, b.loaisan_id, c.code as loaisan_code,
+                               b.start_time, b.end_time, b.status, b.deposit_amount, b.khachhang_id,
+                               cust.full_name as khachhang_name, cust.phone_number as khachhang_phone,
+                               b.actual_end_time, b.loaisan_amount, b.overtime_amount, b.service_amount,
+                               b.discount_amount, b.final_amount
+                        from lichdats b
+                        join loaisans c on c.id = b.loaisan_id
+                        left join khachhangs cust on cust.id = b.khachhang_id
+                        where b.start_time < :endOfDay
+                          and b.end_time >= :startOfDay
+                          and b.status in ('DA_COC', 'DANG_CHOI', 'HOAN_THANH')
+                        order by c.code, b.start_time
+                        """, Map.of("startOfDay", date.atStartOfDay(), "endOfDay", date.plusDays(1).atStartOfDay()),
                 this::mapScheduleRow);
 
         final List<UUID> lichdatIds = rows.stream().map(ScheduleRow::id).toList();
@@ -199,7 +201,9 @@ class FrontendQueryRepositoryAdapter implements FrontendQueryRepository {
                 rs.getObject("khachhang_id", UUID.class),
                 rs.getString("khachhang_name"),
                 rs.getString("khachhang_phone"),
-                rs.getTimestamp("actual_end_time") == null ? null : rs.getTimestamp("actual_end_time").toLocalDateTime(),
+                rs.getTimestamp("actual_end_time") == null
+                        ? null
+                        : rs.getTimestamp("actual_end_time").toLocalDateTime(),
                 rs.getBigDecimal("loaisan_amount"),
                 rs.getBigDecimal("overtime_amount"),
                 rs.getBigDecimal("service_amount"),

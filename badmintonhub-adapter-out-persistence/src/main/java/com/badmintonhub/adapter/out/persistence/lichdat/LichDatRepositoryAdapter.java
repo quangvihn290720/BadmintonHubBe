@@ -34,12 +34,15 @@ class LichDatRepositoryAdapter implements LichDatRepository {
 
     @Override
     public boolean existsOverlappingLichDat(final LoaiSanId loaisanId, final TimeRange timeRange) {
-        return lichdatJpaRepository.existsActiveOverlap(loaisanId.value(), timeRange.startTime(), timeRange.endTime(), ACTIVE_STATUSES);
+        return lichdatJpaRepository.existsActiveOverlap(loaisanId.value(),
+                timeRange.startTime(),
+                timeRange.endTime(),
+                ACTIVE_STATUSES);
     }
 
     @Override
     public boolean existsOverlappingLichDatExcluding(final LoaiSanId loaisanId, final TimeRange timeRange,
-            final com.badmintonhub.domain.lichdat.LichDatId excludeLichDatId) {
+                                                     final com.badmintonhub.domain.lichdat.LichDatId excludeLichDatId) {
         return lichdatJpaRepository.existsActiveOverlapExcluding(
                 loaisanId.value(), timeRange.startTime(), timeRange.endTime(),
                 excludeLichDatId.value(), ACTIVE_STATUSES);
@@ -57,7 +60,8 @@ class LichDatRepositoryAdapter implements LichDatRepository {
             return lichdat;
         } catch (DataIntegrityViolationException exception) {
             if (isOverlapConstraintViolation(exception)) {
-                throw new BusinessException(ErrorCode.BOOKING_TIME_CONFLICT, "This loaisan already has a lichdat in the selected time range");
+                throw new BusinessException(ErrorCode.BOOKING_TIME_CONFLICT,
+                        "This loaisan already has a lichdat in the selected time range");
             }
             throw exception;
         }

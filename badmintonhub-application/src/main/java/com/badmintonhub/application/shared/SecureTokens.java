@@ -7,7 +7,9 @@ import java.security.SecureRandom;
 import java.util.Base64;
 import java.util.HexFormat;
 
-/** Sinh token ngẫu nhiên an toàn (CSPRNG) và băm SHA-256 để chỉ lưu hash trong DB. */
+/**
+ * Sinh token ngẫu nhiên an toàn (CSPRNG) và băm SHA-256 để chỉ lưu hash trong DB.
+ */
 public final class SecureTokens {
 
     private static final SecureRandom RANDOM = new SecureRandom();

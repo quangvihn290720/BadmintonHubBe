@@ -8,7 +8,8 @@ import java.util.UUID;
 
 public interface RefreshTokenRepository {
 
-    record StoredRefreshToken(UUID id, String tokenHash, UUID familyId, TokenSubject.SubjectType subjectType, UUID subjectId,
+    record StoredRefreshToken(UUID id, String tokenHash, UUID familyId, TokenSubject.SubjectType subjectType,
+                              UUID subjectId,
                               Instant expiresAt, Instant revokedAt) {
     }
 
@@ -16,7 +17,9 @@ public interface RefreshTokenRepository {
 
     Optional<StoredRefreshToken> findByHash(String tokenHash);
 
-    /** Thu hồi nguyên tử: chỉ thành công nếu token chưa bị thu hồi (chống dùng lại đồng thời). */
+    /**
+     * Thu hồi nguyên tử: chỉ thành công nếu token chưa bị thu hồi (chống dùng lại đồng thời).
+     */
     boolean revokeIfActive(String tokenHash, UUID replacedBy, Instant now);
 
     void revokeFamily(UUID familyId, Instant now);

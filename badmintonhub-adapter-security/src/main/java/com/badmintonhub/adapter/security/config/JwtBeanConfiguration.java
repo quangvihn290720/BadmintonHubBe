@@ -40,11 +40,13 @@ class JwtBeanConfiguration {
 
     @Bean
     JwtDecoder jwtDecoder(@Value("${badmintonhub.security.jwt.secret}") final String secret) {
-        final NimbusJwtDecoder decoder = NimbusJwtDecoder.withSecretKey(secretKey(secret)).macAlgorithm(MacAlgorithm.HS256).build();
+        final NimbusJwtDecoder decoder =
+                NimbusJwtDecoder.withSecretKey(secretKey(secret)).macAlgorithm(MacAlgorithm.HS256).build();
         final OAuth2TokenValidator<Jwt> accessTokenType = jwt -> "access".equals(jwt.getClaimAsString("typ"))
                 ? OAuth2TokenValidatorResult.success()
                 : OAuth2TokenValidatorResult.failure(new OAuth2Error("invalid_token", "Not an access token", null));
-        decoder.setJwtValidator(new DelegatingOAuth2TokenValidator<>(JwtValidators.createDefaultWithIssuer(ISSUER), accessTokenType));
+        decoder.setJwtValidator(new DelegatingOAuth2TokenValidator<>(JwtValidators.createDefaultWithIssuer(ISSUER),
+                accessTokenType));
         return decoder;
     }
 

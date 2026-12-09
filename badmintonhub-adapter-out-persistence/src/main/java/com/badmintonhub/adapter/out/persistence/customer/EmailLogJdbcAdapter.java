@@ -21,8 +21,14 @@ class EmailLogJdbcAdapter implements EmailLogPort {
     }
 
     @Override
-    public void record(final String eventType, final String recipientMasked, final String recipientHash, final String subject,
-                       final String status, final String provider, final String providerMessageId, final String errorMessage) {
+    public void record(final String eventType,
+                       final String recipientMasked,
+                       final String recipientHash,
+                       final String subject,
+                       final String status,
+                       final String provider,
+                       final String providerMessageId,
+                       final String errorMessage) {
         jdbc.update("""
                 insert into email_notification_logs (id, event_type, recipient_masked, recipient_hash, subject, status, provider,
                                                      provider_message_id, error_message)

@@ -26,40 +26,64 @@ import java.util.stream.Collectors;
 
 public class AdminManagementApplicationService implements AdminManagementUseCase {
 
-    private static final Set<String> COURT_STATUSES = Arrays.stream(TrangThaiVanHanh.values()).map(Enum::name).collect(Collectors.toSet());
-    private static final Set<String> ACTIVE_STATUSES = Arrays.stream(TrangThaiDichVu.values()).map(Enum::name).collect(Collectors.toSet());
-    private static final Set<String> SERVICE_TYPES = Arrays.stream(LoaiDichVu.values()).map(Enum::name).collect(Collectors.toSet());
-    private static final Set<String> DISCOUNT_TYPES = Arrays.stream(LoaiGiamGia.values()).map(Enum::name).collect(Collectors.toSet());
-    private static final Set<String> EMPLOYEE_ROLES = Arrays.stream(VaiTro.values()).map(Enum::name).collect(Collectors.toSet());
+    private static final Set<String> COURT_STATUSES =
+            Arrays.stream(TrangThaiVanHanh.values()).map(Enum::name).collect(Collectors.toSet());
+    private static final Set<String> ACTIVE_STATUSES =
+            Arrays.stream(TrangThaiDichVu.values()).map(Enum::name).collect(Collectors.toSet());
+    private static final Set<String> SERVICE_TYPES =
+            Arrays.stream(LoaiDichVu.values()).map(Enum::name).collect(Collectors.toSet());
+    private static final Set<String> DISCOUNT_TYPES =
+            Arrays.stream(LoaiGiamGia.values()).map(Enum::name).collect(Collectors.toSet());
+    private static final Set<String> EMPLOYEE_ROLES =
+            Arrays.stream(VaiTro.values()).map(Enum::name).collect(Collectors.toSet());
 
     private final AdminManagementRepository repository;
     private final PasswordHashPort passwordHashPort;
     private final AuditLogPort auditLogPort;
 
-    public AdminManagementApplicationService(final AdminManagementRepository repository, final PasswordHashPort passwordHashPort, final AuditLogPort auditLogPort) {
+    public AdminManagementApplicationService(final AdminManagementRepository repository,
+                                             final PasswordHashPort passwordHashPort,
+                                             final AuditLogPort auditLogPort) {
         this.repository = repository;
         this.passwordHashPort = passwordHashPort;
         this.auditLogPort = auditLogPort;
     }
 
     @Override
-    public AdminLoaiSanResult createLoaiSan(final UUID actorId, final String code, final BigDecimal basePricePerHour, final String locationNote, final String status) {
+    public AdminLoaiSanResult createLoaiSan(final UUID actorId,
+                                            final String code,
+                                            final BigDecimal basePricePerHour,
+                                            final String locationNote,
+                                            final String status) {
         validateLoaiSan(code, basePricePerHour, status);
         if (repository.loaisanCodeExists(normalizeCode(code), null)) {
             throw validation("LoaiSan code already exists");
         }
-        final AdminLoaiSanResult result = repository.insertLoaiSan(UUID.randomUUID(), normalizeCode(code), basePricePerHour, locationNote, normalize(status));
+        final AdminLoaiSanResult result = repository.insertLoaiSan(UUID.randomUUID(),
+                normalizeCode(code),
+                basePricePerHour,
+                locationNote,
+                normalize(status));
         audit(actorId, "ADMIN_COURT_CREATED", "COURT", result.id(), result.toString());
         return result;
     }
 
     @Override
-    public AdminLoaiSanResult updateLoaiSan(final UUID actorId, final UUID loaisanId, final String code, final BigDecimal basePricePerHour, final String locationNote, final String status) {
+    public AdminLoaiSanResult updateLoaiSan(final UUID actorId,
+                                            final UUID loaisanId,
+                                            final String code,
+                                            final BigDecimal basePricePerHour,
+                                            final String locationNote,
+                                            final String status) {
         validateLoaiSan(code, basePricePerHour, status);
         if (repository.loaisanCodeExists(normalizeCode(code), loaisanId)) {
             throw validation("LoaiSan code already exists");
         }
-        final AdminLoaiSanResult result = repository.updateLoaiSan(loaisanId, normalizeCode(code), basePricePerHour, locationNote, normalize(status)).orElseThrow(() -> notFound("LoaiSan not found"));
+        final AdminLoaiSanResult result = repository.updateLoaiSan(loaisanId,
+                normalizeCode(code),
+                basePricePerHour,
+                locationNote,
+                normalize(status)).orElseThrow(() -> notFound("LoaiSan not found"));
         audit(actorId, "ADMIN_COURT_UPDATED", "COURT", result.id(), result.toString());
         return result;
     }
@@ -67,7 +91,8 @@ public class AdminManagementApplicationService implements AdminManagementUseCase
     @Override
     public AdminLoaiSanResult updateTrangThaiVanHanh(final UUID actorId, final UUID loaisanId, final String status) {
         requireIn("status", status, COURT_STATUSES);
-        final AdminLoaiSanResult result = repository.updateTrangThaiVanHanh(loaisanId, normalize(status)).orElseThrow(() -> notFound("LoaiSan not found"));
+        final AdminLoaiSanResult result = repository.updateTrangThaiVanHanh(loaisanId, normalize(status))
+                .orElseThrow(() -> notFound("LoaiSan not found"));
         audit(actorId, "ADMIN_COURT_STATUS_UPDATED", "COURT", result.id(), result.toString());
         return result;
     }
@@ -78,38 +103,65 @@ public class AdminManagementApplicationService implements AdminManagementUseCase
     }
 
     @Override
-    public AdminDichVuResult createDichVu(final UUID actorId, final String name, final String type, final BigDecimal price, final int stockQuantity, final String status) {
+    public AdminDichVuResult createDichVu(final UUID actorId,
+                                          final String name,
+                                          final String type,
+                                          final BigDecimal price,
+                                          final int stockQuantity,
+                                          final String status) {
         validateDichVu(name, type, price, stockQuantity, status);
-        final AdminDichVuResult result = repository.insertDichVu(UUID.randomUUID(), name.trim(), normalize(type), price, stockQuantity, normalize(status));
+        final AdminDichVuResult result = repository.insertDichVu(UUID.randomUUID(),
+                name.trim(),
+                normalize(type),
+                price,
+                stockQuantity,
+                normalize(status));
         audit(actorId, "ADMIN_SERVICE_ITEM_CREATED", "SERVICE_ITEM", result.id(), result.toString());
         return result;
     }
 
     @Override
-    public AdminDichVuResult updateDichVu(final UUID actorId, final UUID dichVuId, final String name, final String type, final BigDecimal price, final int stockQuantity, final String status) {
+    public AdminDichVuResult updateDichVu(final UUID actorId,
+                                          final UUID dichVuId,
+                                          final String name,
+                                          final String type,
+                                          final BigDecimal price,
+                                          final int stockQuantity,
+                                          final String status) {
         validateDichVu(name, type, price, stockQuantity, status);
-        final AdminDichVuResult result = repository.updateDichVu(dichVuId, name.trim(), normalize(type), price, stockQuantity, normalize(status)).orElseThrow(() -> notFound("Service item not found"));
+        final AdminDichVuResult result =
+                repository.updateDichVu(dichVuId, name.trim(), normalize(type), price, stockQuantity, normalize(status))
+                        .orElseThrow(() -> notFound("Service item not found"));
         audit(actorId, "ADMIN_SERVICE_ITEM_UPDATED", "SERVICE_ITEM", result.id(), result.toString());
         return result;
     }
 
     @Override
-    public AdminDichVuResult adjustDichVuStock(final UUID actorId, final UUID dichVuId, final int adjustment, final String reason) {
+    public AdminDichVuResult adjustDichVuStock(final UUID actorId,
+                                               final UUID dichVuId,
+                                               final int adjustment,
+                                               final String reason) {
         if (adjustment == 0) {
             throw validation("Stock adjustment must not be zero");
         }
         if (reason == null || reason.isBlank()) {
             throw validation("Stock adjustment reason is required");
         }
-        final AdminDichVuResult result = repository.adjustDichVuStock(dichVuId, adjustment).orElseThrow(() -> validation("Stock cannot go negative"));
-        audit(actorId, "ADMIN_SERVICE_ITEM_STOCK_ADJUSTED", "SERVICE_ITEM", result.id(), result + ", adjustment=" + adjustment + ", reason=" + reason);
+        final AdminDichVuResult result = repository.adjustDichVuStock(dichVuId, adjustment)
+                .orElseThrow(() -> validation("Stock cannot go negative"));
+        audit(actorId,
+                "ADMIN_SERVICE_ITEM_STOCK_ADJUSTED",
+                "SERVICE_ITEM",
+                result.id(),
+                result + ", adjustment=" + adjustment + ", reason=" + reason);
         return result;
     }
 
     @Override
     public AdminDichVuResult updateTrangThaiDichVu(final UUID actorId, final UUID dichVuId, final String status) {
         requireIn("status", status, ACTIVE_STATUSES);
-        final AdminDichVuResult result = repository.updateTrangThaiDichVu(dichVuId, normalize(status)).orElseThrow(() -> notFound("Service item not found"));
+        final AdminDichVuResult result = repository.updateTrangThaiDichVu(dichVuId, normalize(status))
+                .orElseThrow(() -> notFound("Service item not found"));
         audit(actorId, "ADMIN_SERVICE_ITEM_STATUS_UPDATED", "SERVICE_ITEM", result.id(), result.toString());
         return result;
     }
@@ -120,31 +172,59 @@ public class AdminManagementApplicationService implements AdminManagementUseCase
     }
 
     @Override
-    public AdminKhuyenMaiResult createKhuyenMai(final UUID actorId, final String code, final String loaiGiamGia, final BigDecimal discountValue, final int remainingQuantity, final LocalDateTime expiredAt, final String status) {
+    public AdminKhuyenMaiResult createKhuyenMai(final UUID actorId,
+                                                final String code,
+                                                final String loaiGiamGia,
+                                                final BigDecimal discountValue,
+                                                final int remainingQuantity,
+                                                final LocalDateTime expiredAt,
+                                                final String status) {
         validateKhuyenMai(code, loaiGiamGia, discountValue, remainingQuantity, expiredAt, status);
         if (repository.khuyenmaiCodeExists(normalizeCode(code), null)) {
             throw validation("KhuyenMai code already exists");
         }
-        final AdminKhuyenMaiResult result = repository.insertKhuyenMai(UUID.randomUUID(), normalizeCode(code), normalize(loaiGiamGia), discountValue, remainingQuantity, expiredAt, normalize(status));
+        final AdminKhuyenMaiResult result = repository.insertKhuyenMai(UUID.randomUUID(),
+                normalizeCode(code),
+                normalize(loaiGiamGia),
+                discountValue,
+                remainingQuantity,
+                expiredAt,
+                normalize(status));
         audit(actorId, "ADMIN_PROMOTION_CREATED", "PROMOTION", result.id(), result.toString());
         return result;
     }
 
     @Override
-    public AdminKhuyenMaiResult updateKhuyenMai(final UUID actorId, final UUID khuyenmaiId, final String code, final String loaiGiamGia, final BigDecimal discountValue, final int remainingQuantity, final LocalDateTime expiredAt, final String status) {
+    public AdminKhuyenMaiResult updateKhuyenMai(final UUID actorId,
+                                                final UUID khuyenmaiId,
+                                                final String code,
+                                                final String loaiGiamGia,
+                                                final BigDecimal discountValue,
+                                                final int remainingQuantity,
+                                                final LocalDateTime expiredAt,
+                                                final String status) {
         validateKhuyenMai(code, loaiGiamGia, discountValue, remainingQuantity, expiredAt, status);
         if (repository.khuyenmaiCodeExists(normalizeCode(code), khuyenmaiId)) {
             throw validation("KhuyenMai code already exists");
         }
-        final AdminKhuyenMaiResult result = repository.updateKhuyenMai(khuyenmaiId, normalizeCode(code), normalize(loaiGiamGia), discountValue, remainingQuantity, expiredAt, normalize(status)).orElseThrow(() -> notFound("KhuyenMai not found"));
+        final AdminKhuyenMaiResult result = repository.updateKhuyenMai(khuyenmaiId,
+                normalizeCode(code),
+                normalize(loaiGiamGia),
+                discountValue,
+                remainingQuantity,
+                expiredAt,
+                normalize(status)).orElseThrow(() -> notFound("KhuyenMai not found"));
         audit(actorId, "ADMIN_PROMOTION_UPDATED", "PROMOTION", result.id(), result.toString());
         return result;
     }
 
     @Override
-    public AdminKhuyenMaiResult updateTrangThaiKhuyenMai(final UUID actorId, final UUID khuyenmaiId, final String status) {
+    public AdminKhuyenMaiResult updateTrangThaiKhuyenMai(final UUID actorId,
+                                                         final UUID khuyenmaiId,
+                                                         final String status) {
         requireIn("status", status, ACTIVE_STATUSES);
-        final AdminKhuyenMaiResult result = repository.updateTrangThaiKhuyenMai(khuyenmaiId, normalize(status)).orElseThrow(() -> notFound("KhuyenMai not found"));
+        final AdminKhuyenMaiResult result = repository.updateTrangThaiKhuyenMai(khuyenmaiId, normalize(status))
+                .orElseThrow(() -> notFound("KhuyenMai not found"));
         audit(actorId, "ADMIN_PROMOTION_STATUS_UPDATED", "PROMOTION", result.id(), result.toString());
         return result;
     }
@@ -155,12 +235,22 @@ public class AdminManagementApplicationService implements AdminManagementUseCase
     }
 
     @Override
-    public AdminNhanVienResult createNhanVien(final UUID actorId, final String fullName, final String username, final String password, final String role, final String status) {
+    public AdminNhanVienResult createNhanVien(final UUID actorId,
+                                              final String fullName,
+                                              final String username,
+                                              final String password,
+                                              final String role,
+                                              final String status) {
         validateNhanVien(fullName, username, password, role, status);
         if (repository.usernameExists(username.trim())) {
             throw validation("Username already exists");
         }
-        final AdminNhanVienResult result = repository.insertNhanVien(UUID.randomUUID(), fullName.trim(), username.trim(), passwordHashPort.hash(password), normalize(role), normalize(status));
+        final AdminNhanVienResult result = repository.insertNhanVien(UUID.randomUUID(),
+                fullName.trim(),
+                username.trim(),
+                passwordHashPort.hash(password),
+                normalize(role),
+                normalize(status));
         audit(actorId, "ADMIN_EMPLOYEE_CREATED", "EMPLOYEE", result.id(), result.toString());
         return result;
     }
@@ -168,7 +258,8 @@ public class AdminManagementApplicationService implements AdminManagementUseCase
     @Override
     public AdminNhanVienResult updateTrangThaiNhanVien(final UUID actorId, final UUID nhanvienId, final String status) {
         requireIn("status", status, ACTIVE_STATUSES);
-        final AdminNhanVienResult result = repository.updateTrangThaiNhanVien(nhanvienId, normalize(status)).orElseThrow(() -> notFound("NhanVien not found"));
+        final AdminNhanVienResult result = repository.updateTrangThaiNhanVien(nhanvienId, normalize(status))
+                .orElseThrow(() -> notFound("NhanVien not found"));
         audit(actorId, "ADMIN_EMPLOYEE_STATUS_UPDATED", "EMPLOYEE", result.id(), result.toString());
         return result;
     }
@@ -176,7 +267,8 @@ public class AdminManagementApplicationService implements AdminManagementUseCase
     @Override
     public AdminNhanVienResult updateNhanVienVaiTro(final UUID actorId, final UUID nhanvienId, final String role) {
         requireIn("role", role, EMPLOYEE_ROLES);
-        final AdminNhanVienResult result = repository.updateNhanVienVaiTro(nhanvienId, normalize(role)).orElseThrow(() -> notFound("NhanVien not found"));
+        final AdminNhanVienResult result = repository.updateNhanVienVaiTro(nhanvienId, normalize(role))
+                .orElseThrow(() -> notFound("NhanVien not found"));
         audit(actorId, "ADMIN_EMPLOYEE_ROLE_UPDATED", "EMPLOYEE", result.id(), result.toString());
         return result;
     }
@@ -194,7 +286,11 @@ public class AdminManagementApplicationService implements AdminManagementUseCase
         requireIn("status", status, COURT_STATUSES);
     }
 
-    private void validateDichVu(final String name, final String type, final BigDecimal price, final int stockQuantity, final String status) {
+    private void validateDichVu(final String name,
+                                final String type,
+                                final BigDecimal price,
+                                final int stockQuantity,
+                                final String status) {
         requireText("name", name);
         requireIn("type", type, SERVICE_TYPES);
         if (price == null || price.signum() < 0) {
@@ -206,7 +302,12 @@ public class AdminManagementApplicationService implements AdminManagementUseCase
         requireIn("status", status, ACTIVE_STATUSES);
     }
 
-    private void validateKhuyenMai(final String code, final String loaiGiamGia, final BigDecimal discountValue, final int remainingQuantity, final LocalDateTime expiredAt, final String status) {
+    private void validateKhuyenMai(final String code,
+                                   final String loaiGiamGia,
+                                   final BigDecimal discountValue,
+                                   final int remainingQuantity,
+                                   final LocalDateTime expiredAt,
+                                   final String status) {
         requireText("code", code);
         requireIn("loaiGiamGia", loaiGiamGia, DISCOUNT_TYPES);
         if (discountValue == null || discountValue.signum() <= 0) {
@@ -221,7 +322,11 @@ public class AdminManagementApplicationService implements AdminManagementUseCase
         requireIn("status", status, ACTIVE_STATUSES);
     }
 
-    private void validateNhanVien(final String fullName, final String username, final String password, final String role, final String status) {
+    private void validateNhanVien(final String fullName,
+                                  final String username,
+                                  final String password,
+                                  final String role,
+                                  final String status) {
         requireText("fullName", fullName);
         requireText("username", username);
         requireText("password", password);
@@ -258,7 +363,11 @@ public class AdminManagementApplicationService implements AdminManagementUseCase
         return new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, message);
     }
 
-    private void audit(final UUID actorId, final String action, final String entityType, final UUID entityId, final String newValue) {
+    private void audit(final UUID actorId,
+                       final String action,
+                       final String entityType,
+                       final UUID entityId,
+                       final String newValue) {
         auditLogPort.record(actorId, action, entityType, entityId, "{\"value\":\"" + escapeJson(newValue) + "\"}");
     }
 

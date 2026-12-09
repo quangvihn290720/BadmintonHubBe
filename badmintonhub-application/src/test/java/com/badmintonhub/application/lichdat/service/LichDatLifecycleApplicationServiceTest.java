@@ -48,10 +48,13 @@ import static org.mockito.Mockito.when;
 class LichDatLifecycleApplicationServiceTest {
 
     private static final LichDatId BOOKING_ID = new LichDatId(UUID.fromString("33333333-3333-3333-3333-333333333333"));
-    private static final NhanVienId EMPLOYEE_ID = new NhanVienId(UUID.fromString("11111111-1111-1111-1111-111111111111"));
+    private static final NhanVienId EMPLOYEE_ID =
+            new NhanVienId(UUID.fromString("11111111-1111-1111-1111-111111111111"));
     private static final LoaiSanId COURT_ID = new LoaiSanId(UUID.fromString("22222222-2222-2222-2222-222222222222"));
-    private static final DichVuId SERVICE_ITEM_ID = new DichVuId(UUID.fromString("44444444-4444-4444-4444-444444444444"));
-    private static final TimeRange TIME_RANGE = new TimeRange(LocalDateTime.of(2026, 6, 5, 18, 0), LocalDateTime.of(2026, 6, 5, 20, 0));
+    private static final DichVuId SERVICE_ITEM_ID =
+            new DichVuId(UUID.fromString("44444444-4444-4444-4444-444444444444"));
+    private static final TimeRange TIME_RANGE =
+            new TimeRange(LocalDateTime.of(2026, 6, 5, 18, 0), LocalDateTime.of(2026, 6, 5, 20, 0));
 
     private LichDatRepository lichdatRepository;
     private DichVuRepository dichVuRepository;
@@ -104,14 +107,20 @@ class LichDatLifecycleApplicationServiceTest {
     @Test
     void addDichVuDecrementsStockSavesSnapshotAndUpdatesServiceAmount() {
         final LichDat lichdat = playingLichDat();
-        final DichVu dichVu = new DichVu(SERVICE_ITEM_ID, "Water", LoaiDichVu.NUOC, Money.of(BigDecimal.valueOf(10000)), 5, TrangThaiDichVu.ACTIVE);
+        final DichVu dichVu = new DichVu(SERVICE_ITEM_ID,
+                "Water",
+                LoaiDichVu.NUOC,
+                Money.of(BigDecimal.valueOf(10000)),
+                5,
+                TrangThaiDichVu.ACTIVE);
         when(lichdatRepository.findById(BOOKING_ID)).thenReturn(Optional.of(lichdat));
         when(dichVuRepository.findById(SERVICE_ITEM_ID)).thenReturn(Optional.of(dichVu));
         when(dichVuRepository.decreaseStockIfEnough(SERVICE_ITEM_ID, 2)).thenReturn(true);
         when(chiTietDichVuRepository.save(any(ChiTietDichVu.class))).thenAnswer(invocation -> invocation.getArgument(0));
         when(lichdatRepository.save(any(LichDat.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        final AddChiTietDichVuResult result = service.addDichVu(new AddChiTietDichVuCommand(BOOKING_ID, EMPLOYEE_ID, SERVICE_ITEM_ID, 2, "cold"));
+        final AddChiTietDichVuResult result =
+                service.addDichVu(new AddChiTietDichVuCommand(BOOKING_ID, EMPLOYEE_ID, SERVICE_ITEM_ID, 2, "cold"));
 
         assertEquals(BigDecimal.valueOf(10000).setScale(2), result.unitPrice().amount());
         assertEquals(BigDecimal.valueOf(20000).setScale(2), result.lineTotal().amount());
@@ -121,11 +130,20 @@ class LichDatLifecycleApplicationServiceTest {
     @Test
     void addDichVuRejectsInsufficientStock() {
         when(lichdatRepository.findById(BOOKING_ID)).thenReturn(Optional.of(playingLichDat()));
-        when(dichVuRepository.findById(SERVICE_ITEM_ID)).thenReturn(Optional.of(new DichVu(SERVICE_ITEM_ID, "Water", LoaiDichVu.NUOC, Money.of(BigDecimal.TEN), 0, TrangThaiDichVu.ACTIVE)));
+        when(dichVuRepository.findById(SERVICE_ITEM_ID)).thenReturn(Optional.of(new DichVu(SERVICE_ITEM_ID,
+                "Water",
+                LoaiDichVu.NUOC,
+                Money.of(BigDecimal.TEN),
+                0,
+                TrangThaiDichVu.ACTIVE)));
         when(dichVuRepository.decreaseStockIfEnough(SERVICE_ITEM_ID, 2)).thenReturn(false);
 
         final BusinessException exception = assertThrows(BusinessException.class,
-                () -> service.addDichVu(new AddChiTietDichVuCommand(BOOKING_ID, EMPLOYEE_ID, SERVICE_ITEM_ID, 2, null)));
+                () -> service.addDichVu(new AddChiTietDichVuCommand(BOOKING_ID,
+                        EMPLOYEE_ID,
+                        SERVICE_ITEM_ID,
+                        2,
+                        null)));
 
         assertEquals(ErrorCode.INSUFFICIENT_STOCK, exception.getErrorCode());
     }
@@ -134,12 +152,19 @@ class LichDatLifecycleApplicationServiceTest {
     void checkOutCompletesPlayingLichDatAndCreatesFinalThanhToan() {
         final LichDat lichdat = playingLichDat();
         when(lichdatRepository.findById(BOOKING_ID)).thenReturn(Optional.of(lichdat));
-        when(pricingCalculator.calculateLoaiSanAmount(any(LichDat.class), any(LocalDateTime.class))).thenReturn(Money.of(BigDecimal.valueOf(200000)));
-        when(pricingCalculator.calculateOvertimeAmount(any(LichDat.class), any(LocalDateTime.class))).thenReturn(Money.zero());
+        when(pricingCalculator.calculateLoaiSanAmount(any(LichDat.class),
+                any(LocalDateTime.class))).thenReturn(Money.of(BigDecimal.valueOf(200000)));
+        when(pricingCalculator.calculateOvertimeAmount(any(LichDat.class),
+                any(LocalDateTime.class))).thenReturn(Money.zero());
         when(lichdatRepository.save(any(LichDat.class))).thenAnswer(invocation -> invocation.getArgument(0));
         when(thanhtoanRepository.save(any(ThanhToan.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        final CheckOutLichDatResult result = service.checkOut(new CheckOutLichDatCommand(BOOKING_ID, EMPLOYEE_ID, LocalDateTime.of(2026, 6, 5, 20, 0), PhuongThuc.TIEN_MAT, null, Money.zero()));
+        final CheckOutLichDatResult result = service.checkOut(new CheckOutLichDatCommand(BOOKING_ID,
+                EMPLOYEE_ID,
+                LocalDateTime.of(2026, 6, 5, 20, 0),
+                PhuongThuc.TIEN_MAT,
+                null,
+                Money.zero()));
 
         assertEquals(TrangThaiLichDat.HOAN_THANH, result.status());
         assertEquals(BigDecimal.valueOf(200000).setScale(2), result.loaisanAmount().amount());
@@ -152,7 +177,12 @@ class LichDatLifecycleApplicationServiceTest {
         when(lichdatRepository.findById(BOOKING_ID)).thenReturn(Optional.of(depositedLichDat()));
 
         final BusinessException exception = assertThrows(BusinessException.class,
-                () -> service.checkOut(new CheckOutLichDatCommand(BOOKING_ID, EMPLOYEE_ID, LocalDateTime.of(2026, 6, 5, 20, 0), PhuongThuc.TIEN_MAT, null, Money.zero())));
+                () -> service.checkOut(new CheckOutLichDatCommand(BOOKING_ID,
+                        EMPLOYEE_ID,
+                        LocalDateTime.of(2026, 6, 5, 20, 0),
+                        PhuongThuc.TIEN_MAT,
+                        null,
+                        Money.zero())));
 
         assertEquals(ErrorCode.VALIDATION_ERROR, exception.getErrorCode());
     }
@@ -161,8 +191,10 @@ class LichDatLifecycleApplicationServiceTest {
     void checkOutWithOvertimeIncludesOvertimeInFinalAmount() {
         final LichDat lichdat = playingLichDat();
         when(lichdatRepository.findById(BOOKING_ID)).thenReturn(Optional.of(lichdat));
-        when(pricingCalculator.calculateLoaiSanAmount(any(LichDat.class), any(LocalDateTime.class))).thenReturn(Money.of(BigDecimal.valueOf(200000)));
-        when(pricingCalculator.calculateOvertimeAmount(any(LichDat.class), any(LocalDateTime.class))).thenReturn(Money.of(BigDecimal.valueOf(50000)));
+        when(pricingCalculator.calculateLoaiSanAmount(any(LichDat.class),
+                any(LocalDateTime.class))).thenReturn(Money.of(BigDecimal.valueOf(200000)));
+        when(pricingCalculator.calculateOvertimeAmount(any(LichDat.class),
+                any(LocalDateTime.class))).thenReturn(Money.of(BigDecimal.valueOf(50000)));
         when(lichdatRepository.save(any(LichDat.class))).thenAnswer(invocation -> invocation.getArgument(0));
         when(thanhtoanRepository.save(any(ThanhToan.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
@@ -191,14 +223,56 @@ class LichDatLifecycleApplicationServiceTest {
     }
 
     private LichDat depositedLichDat() {
-        return LichDat.restore(BOOKING_ID, "BK-1", null, EMPLOYEE_ID, COURT_ID, TIME_RANGE, null, Money.of(BigDecimal.valueOf(50000)), Money.zero(), Money.zero(), Money.zero(), Money.zero(), Money.zero(), TrangThaiLichDat.DA_COC, null);
+        return LichDat.restore(BOOKING_ID,
+                "BK-1",
+                null,
+                EMPLOYEE_ID,
+                COURT_ID,
+                TIME_RANGE,
+                null,
+                Money.of(BigDecimal.valueOf(50000)),
+                Money.zero(),
+                Money.zero(),
+                Money.zero(),
+                Money.zero(),
+                Money.zero(),
+                TrangThaiLichDat.DA_COC,
+                null);
     }
 
     private LichDat playingLichDat() {
-        return LichDat.restore(BOOKING_ID, "BK-1", null, EMPLOYEE_ID, COURT_ID, TIME_RANGE, null, Money.of(BigDecimal.valueOf(50000)), Money.zero(), Money.zero(), Money.zero(), Money.zero(), Money.zero(), TrangThaiLichDat.DANG_CHOI, null);
+        return LichDat.restore(BOOKING_ID,
+                "BK-1",
+                null,
+                EMPLOYEE_ID,
+                COURT_ID,
+                TIME_RANGE,
+                null,
+                Money.of(BigDecimal.valueOf(50000)),
+                Money.zero(),
+                Money.zero(),
+                Money.zero(),
+                Money.zero(),
+                Money.zero(),
+                TrangThaiLichDat.DANG_CHOI,
+                null);
     }
 
     private LichDat cancelledLichDat() {
-        return LichDat.restore(BOOKING_ID, "BK-1", null, EMPLOYEE_ID, COURT_ID, TIME_RANGE, null, Money.of(BigDecimal.valueOf(50000)), Money.zero(), Money.zero(), Money.zero(), Money.zero(), Money.zero(), TrangThaiLichDat.DA_HUY, "cancelled");
+        return LichDat.restore(BOOKING_ID,
+                "BK-1",
+                null,
+                EMPLOYEE_ID,
+                COURT_ID,
+                TIME_RANGE,
+                null,
+                Money.of(BigDecimal.valueOf(50000)),
+                Money.zero(),
+                Money.zero(),
+                Money.zero(),
+                Money.zero(),
+                Money.zero(),
+                TrangThaiLichDat.DA_HUY,
+                "cancelled");
     }
 }

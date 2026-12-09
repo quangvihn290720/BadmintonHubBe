@@ -73,7 +73,9 @@ class MockQrPaymentGatewayAdapter implements PaymentGatewayPort {
         final PaymentIntentJpaEntity entity = paymentIntentJpaRepository.findById(intentId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "Payment intent not found"));
 
-        if (webhookSecret == null || !java.security.MessageDigest.isEqual(entity.getWebhookSecret().getBytes(java.nio.charset.StandardCharsets.UTF_8), webhookSecret.getBytes(java.nio.charset.StandardCharsets.UTF_8))) {
+        if (webhookSecret == null || !java.security.MessageDigest.isEqual(entity.getWebhookSecret()
+                        .getBytes(java.nio.charset.StandardCharsets.UTF_8),
+                webhookSecret.getBytes(java.nio.charset.StandardCharsets.UTF_8))) {
             throw new BusinessException(ErrorCode.UNAUTHORIZED, "Invalid payment webhook secret");
         }
         if (entity.getStatus() == PaymentIntentStatus.CONFIRMED) {

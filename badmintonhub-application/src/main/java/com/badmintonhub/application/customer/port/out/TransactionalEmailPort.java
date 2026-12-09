@@ -1,6 +1,8 @@
 package com.badmintonhub.application.customer.port.out;
 
-/** Gửi email giao dịch tới một người nhận cụ thể (xác thực tài khoản, xác nhận đặt sân). */
+/**
+ * Gửi email giao dịch tới một người nhận cụ thể (xác thực tài khoản, xác nhận đặt sân).
+ */
 public interface TransactionalEmailPort {
 
     record SendResult(String status, String provider, String messageId, String error) {

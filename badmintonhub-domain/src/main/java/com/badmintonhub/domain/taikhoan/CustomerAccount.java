@@ -9,8 +9,8 @@ import java.util.Objects;
 import java.util.UUID;
 
 /**
- * Tài khoản tự phục vụ của khách hàng (User trong Domain Model). Đóng gói các bất biến:
- * mật khẩu chỉ lưu dạng hash, phải xác thực email trước khi đăng nhập, tài khoản bị khóa không đăng nhập được.
+ * Tài khoản tự phục vụ của khách hàng (User trong Domain Model). Đóng gói các bất biến: mật khẩu chỉ lưu dạng hash,
+ * phải xác thực email trước khi đăng nhập, tài khoản bị khóa không đăng nhập được.
  */
 public class CustomerAccount {
 
@@ -23,8 +23,13 @@ public class CustomerAccount {
     private Instant emailVerifiedAt;
     private TrangThaiTaiKhoan status;
 
-    private CustomerAccount(final UUID id, final KhachHangId khachhangId, final EmailAddress email, final String fullName,
-                            final String passwordHash, final boolean emailVerified, final Instant emailVerifiedAt,
+    private CustomerAccount(final UUID id,
+                            final KhachHangId khachhangId,
+                            final EmailAddress email,
+                            final String fullName,
+                            final String passwordHash,
+                            final boolean emailVerified,
+                            final Instant emailVerifiedAt,
                             final TrangThaiTaiKhoan status) {
         this.id = Objects.requireNonNull(id);
         this.khachhangId = Objects.requireNonNull(khachhangId);
@@ -36,14 +41,36 @@ public class CustomerAccount {
         this.status = Objects.requireNonNull(status);
     }
 
-    public static CustomerAccount register(final KhachHangId khachhangId, final EmailAddress email, final String fullName, final String passwordHash) {
-        return new CustomerAccount(UUID.randomUUID(), khachhangId, email, fullName, passwordHash, false, null, TrangThaiTaiKhoan.ACTIVE);
+    public static CustomerAccount register(final KhachHangId khachhangId,
+                                           final EmailAddress email,
+                                           final String fullName,
+                                           final String passwordHash) {
+        return new CustomerAccount(UUID.randomUUID(),
+                khachhangId,
+                email,
+                fullName,
+                passwordHash,
+                false,
+                null,
+                TrangThaiTaiKhoan.ACTIVE);
     }
 
-    public static CustomerAccount restore(final UUID id, final KhachHangId khachhangId, final EmailAddress email, final String fullName,
-                                          final String passwordHash, final boolean emailVerified, final Instant emailVerifiedAt,
+    public static CustomerAccount restore(final UUID id,
+                                          final KhachHangId khachhangId,
+                                          final EmailAddress email,
+                                          final String fullName,
+                                          final String passwordHash,
+                                          final boolean emailVerified,
+                                          final Instant emailVerifiedAt,
                                           final TrangThaiTaiKhoan status) {
-        return new CustomerAccount(id, khachhangId, email, fullName, passwordHash, emailVerified, emailVerifiedAt, status);
+        return new CustomerAccount(id,
+                khachhangId,
+                email,
+                fullName,
+                passwordHash,
+                emailVerified,
+                emailVerifiedAt,
+                status);
     }
 
     public void verifyEmail(final Instant now) {

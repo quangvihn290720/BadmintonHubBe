@@ -2,7 +2,9 @@ package com.badmintonhub.domain.lichdat.state;
 
 import com.badmintonhub.domain.lichdat.TrangThaiLichDat;
 
-/** Đã đặt cọc: được check-in, đổi lịch, áp khuyến mãi, hủy. */
+/**
+ * Đã đặt cọc: được check-in, đổi lịch, áp khuyến mãi, hủy.
+ */
 final class DaCocState implements LichDatState {
 
     static final DaCocState INSTANCE = new DaCocState();

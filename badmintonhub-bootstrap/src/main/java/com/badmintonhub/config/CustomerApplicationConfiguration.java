@@ -27,6 +27,7 @@ import com.badmintonhub.application.customer.result.CustomerAccountSummary;
 import com.badmintonhub.application.customer.result.CustomerBookingResult;
 import com.badmintonhub.application.customer.result.CustomerRegistrationResult;
 import com.badmintonhub.application.customer.result.EmailLogResult;
+import com.badmintonhub.application.customer.result.OccupiedSlotResult;
 import com.badmintonhub.application.customer.service.CustomerAccountAdminApplicationService;
 import com.badmintonhub.application.customer.service.CustomerAuthApplicationService;
 import com.badmintonhub.application.customer.service.CustomerBookingApplicationService;
@@ -45,6 +46,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
 import java.time.Duration;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
@@ -86,18 +88,25 @@ class CustomerApplicationConfiguration {
     }
 
     @Bean
-    RefreshTokenService refreshTokenService(final RefreshTokenRepository repository, final TokenSubjectResolver resolver,
-                                            final AccessTokenGenerator accessTokenGenerator, final Clock clock,
+    RefreshTokenService refreshTokenService(final RefreshTokenRepository repository,
+                                            final TokenSubjectResolver resolver,
+                                            final AccessTokenGenerator accessTokenGenerator,
+                                            final Clock clock,
                                             @Value("${badmintonhub.security.jwt.refresh-expires-in:P7D}") final Duration refreshTtl) {
         return new RefreshTokenService(repository, resolver, accessTokenGenerator, refreshTtl, clock);
     }
 
     @Bean
-    LoginUseCase loginUseCase(final NhanVienCredentialRepository repository, final PasswordVerifier passwordVerifier,
-                              final AccessTokenGenerator accessTokenGenerator, final RefreshTokenService refreshTokenService,
+    LoginUseCase loginUseCase(final NhanVienCredentialRepository repository,
+                              final PasswordVerifier passwordVerifier,
+                              final AccessTokenGenerator accessTokenGenerator,
+                              final RefreshTokenService refreshTokenService,
                               final LoginAttemptGuard loginAttemptGuard) {
-        return new TransactionalLoginUseCase(new AuthApplicationService(repository, passwordVerifier, accessTokenGenerator,
-                refreshTokenService, loginAttemptGuard));
+        return new TransactionalLoginUseCase(new AuthApplicationService(repository,
+                passwordVerifier,
+                accessTokenGenerator,
+                refreshTokenService,
+                loginAttemptGuard));
     }
 
     @Bean
@@ -106,30 +115,58 @@ class CustomerApplicationConfiguration {
     }
 
     @Bean
-    CustomerAuthUseCase customerAuthUseCase(final CustomerAccountRepository accounts, final EmailVerificationTokenRepository tokens,
-                                            final PasswordHashPort passwordHashPort, final PasswordVerifier passwordVerifier,
-                                            final RefreshTokenService refreshTokenService, final LoginAttemptGuard loginAttemptGuard,
-                                            final DomainEventPublisher events, final Clock clock) {
-        return new TransactionalCustomerAuthUseCase(new CustomerAuthApplicationService(accounts, tokens, passwordHashPort,
-                passwordVerifier, refreshTokenService, loginAttemptGuard, events, Duration.ofHours(24), clock));
+    CustomerAuthUseCase customerAuthUseCase(final CustomerAccountRepository accounts,
+                                            final EmailVerificationTokenRepository tokens,
+                                            final PasswordHashPort passwordHashPort,
+                                            final PasswordVerifier passwordVerifier,
+                                            final RefreshTokenService refreshTokenService,
+                                            final LoginAttemptGuard loginAttemptGuard,
+                                            final DomainEventPublisher events,
+                                            final Clock clock) {
+        return new TransactionalCustomerAuthUseCase(new CustomerAuthApplicationService(accounts,
+                tokens,
+                passwordHashPort,
+                passwordVerifier,
+                refreshTokenService,
+                loginAttemptGuard,
+                events,
+                Duration.ofHours(24),
+                clock));
     }
 
     @Bean
-    CustomerBookingUseCase customerBookingUseCase(final CustomerAccountRepository accounts, final CustomerBookingQueryPort queries,
-                                                  final LichDatRepository lichdatRepository, final CreateLichDatUseCase createLichDatUseCase,
-                                                  final CancelLichDatUseCase cancelLichDatUseCase, final CheckInLichDatUseCase checkInLichDatUseCase,
-                                                  final DomainEventPublisher events, final Clock clock,
+    CustomerBookingUseCase customerBookingUseCase(final CustomerAccountRepository accounts,
+                                                  final CustomerBookingQueryPort queries,
+                                                  final LichDatRepository lichdatRepository,
+                                                  final CreateLichDatUseCase createLichDatUseCase,
+                                                  final CancelLichDatUseCase cancelLichDatUseCase,
+                                                  final CheckInLichDatUseCase checkInLichDatUseCase,
+                                                  final DomainEventPublisher events,
+                                                  final Clock clock,
                                                   @Value("${badmintonhub.customer.cancel-cutoff:PT2H}") final Duration cancelCutoff,
                                                   @Value("${badmintonhub.customer.check-in-early:PT30M}") final Duration checkInEarly,
                                                   @Value("${badmintonhub.customer.check-in-late:PT15M}") final Duration checkInLate) {
-        return new TransactionalCustomerBookingUseCase(new CustomerBookingApplicationService(accounts, queries, lichdatRepository,
-                createLichDatUseCase, cancelLichDatUseCase, checkInLichDatUseCase, events, new NhanVienId(ONLINE_PORTAL_STAFF_ID),
-                cancelCutoff, checkInEarly, checkInLate, clock));
+        return new TransactionalCustomerBookingUseCase(new CustomerBookingApplicationService(accounts,
+                queries,
+                lichdatRepository,
+                createLichDatUseCase,
+                cancelLichDatUseCase,
+                checkInLichDatUseCase,
+                events,
+                new NhanVienId(ONLINE_PORTAL_STAFF_ID),
+                cancelCutoff,
+                checkInEarly,
+                checkInLate,
+                clock));
     }
 
     @Bean
-    CustomerAccountAdminUseCase customerAccountAdminUseCase(final CustomerAccountRepository accounts, final EmailLogPort emailLogPort, final Clock clock) {
-        return new TransactionalCustomerAccountAdminUseCase(new CustomerAccountAdminApplicationService(accounts, emailLogPort, clock));
+    CustomerAccountAdminUseCase customerAccountAdminUseCase(final CustomerAccountRepository accounts,
+                                                            final EmailLogPort emailLogPort,
+                                                            final Clock clock) {
+        return new TransactionalCustomerAccountAdminUseCase(new CustomerAccountAdminApplicationService(accounts,
+                emailLogPort,
+                clock));
     }
 
     // ---- Decorator pattern: bọc use case thuần Java bằng ranh giới transaction của Spring ----
@@ -209,7 +246,10 @@ class CustomerApplicationConfiguration {
 
         @Override
         @Transactional
-        public CustomerBookingResult create(final UUID accountId, final UUID loaisanId, final LocalDateTime startTime, final LocalDateTime endTime) {
+        public CustomerBookingResult create(final UUID accountId,
+                                            final UUID loaisanId,
+                                            final LocalDateTime startTime,
+                                            final LocalDateTime endTime) {
             return delegate.create(accountId, loaisanId, startTime, endTime);
         }
 
@@ -235,6 +275,12 @@ class CustomerApplicationConfiguration {
         @Transactional
         public CustomerBookingResult checkInMine(final UUID accountId, final UUID lichdatId) {
             return delegate.checkInMine(accountId, lichdatId);
+        }
+
+        @Override
+        @Transactional(readOnly = true)
+        public List<OccupiedSlotResult> availability(final UUID accountId, final LocalDate date) {
+            return delegate.availability(accountId, date);
         }
     }
 

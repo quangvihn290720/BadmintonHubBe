@@ -15,7 +15,8 @@ class LichDatEventNotificationFormatterTest {
 
     @Test
     void formatsLichDatCreatedEnvelopeForOwner() {
-        final NotificationCommand telegram = LichDatEventNotificationFormatter.toTelegramNotification(BOOKING_MESSAGE).orElseThrow();
+        final NotificationCommand telegram =
+                LichDatEventNotificationFormatter.toTelegramNotification(BOOKING_MESSAGE).orElseThrow();
 
         assertEquals("[BadmintonHub] Đơn đặt sân mới", telegram.subject());
         assertTrue(telegram.message().contains("BK-001"));
@@ -35,8 +36,10 @@ class LichDatEventNotificationFormatterTest {
         assertNotNull(commands.get(1).htmlMessage());
         assertTrue(commands.get(1).htmlMessage().contains("Đơn đặt sân mới"));
         assertTrue(commands.get(1).htmlMessage().contains("BK-001"));
-        assertEquals("e1:TELEGRAM", LichDatEventNotificationFormatter.dedupKey(BOOKING_MESSAGE, NotificationChannel.TELEGRAM));
-        assertEquals("e1:EMAIL", LichDatEventNotificationFormatter.dedupKey(BOOKING_MESSAGE, NotificationChannel.EMAIL));
+        assertEquals("e1:TELEGRAM",
+                LichDatEventNotificationFormatter.dedupKey(BOOKING_MESSAGE, NotificationChannel.TELEGRAM));
+        assertEquals("e1:EMAIL",
+                LichDatEventNotificationFormatter.dedupKey(BOOKING_MESSAGE, NotificationChannel.EMAIL));
     }
 
     @Test

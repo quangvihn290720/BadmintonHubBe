@@ -33,7 +33,11 @@ class LichDatStateTest {
         lichdat.checkIn();
         assertEquals(TrangThaiLichDat.DANG_CHOI, lichdat.getStatus());
         lichdat.addServiceAmount(Money.of(java.math.BigDecimal.TEN));
-        lichdat.complete(LocalDateTime.now(), Money.zero(), Money.zero(), Money.of(java.math.BigDecimal.TEN), Money.zero());
+        lichdat.complete(LocalDateTime.now(),
+                Money.zero(),
+                Money.zero(),
+                Money.of(java.math.BigDecimal.TEN),
+                Money.zero());
         assertEquals(TrangThaiLichDat.HOAN_THANH, lichdat.getStatus());
         assertThrows(BusinessException.class, () -> lichdat.cancel("late"));
     }
@@ -52,7 +56,8 @@ class LichDatStateTest {
         final LichDat lichdat = newLichDat();
         lichdat.checkIn();
         assertThrows(BusinessException.class, () -> lichdat.cancel("x"));
-        assertThrows(BusinessException.class, () -> lichdat.withSchedule(lichdat.getLoaiSanId(), lichdat.getTimeRange()));
+        assertThrows(BusinessException.class,
+                () -> lichdat.withSchedule(lichdat.getLoaiSanId(), lichdat.getTimeRange()));
     }
 
     @Test

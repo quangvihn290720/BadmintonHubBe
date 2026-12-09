@@ -20,7 +20,9 @@ public class CustomerAccountAdminApplicationService implements CustomerAccountAd
     private final EmailLogPort emailLogs;
     private final Clock clock;
 
-    public CustomerAccountAdminApplicationService(final CustomerAccountRepository accounts, final EmailLogPort emailLogs, final Clock clock) {
+    public CustomerAccountAdminApplicationService(final CustomerAccountRepository accounts,
+                                                  final EmailLogPort emailLogs,
+                                                  final Clock clock) {
         this.accounts = Objects.requireNonNull(accounts);
         this.emailLogs = Objects.requireNonNull(emailLogs);
         this.clock = Objects.requireNonNull(clock);

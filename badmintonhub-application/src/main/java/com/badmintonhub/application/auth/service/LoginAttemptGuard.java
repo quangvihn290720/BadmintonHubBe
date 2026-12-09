@@ -12,8 +12,8 @@ import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Chống brute-force theo tài khoản: sau {@code maxFailures} lần sai trong {@code window},
- * tài khoản bị khóa đăng nhập tạm thời trong {@code lockDuration} (bổ sung cho rate limit theo IP).
+ * Chống brute-force theo tài khoản: sau {@code maxFailures} lần sai trong {@code window}, tài khoản bị khóa đăng nhập
+ * tạm thời trong {@code lockDuration} (bổ sung cho rate limit theo IP).
  */
 public class LoginAttemptGuard {
 
@@ -26,7 +26,10 @@ public class LoginAttemptGuard {
     private final Clock clock;
     private final Map<String, Attempts> attempts = new ConcurrentHashMap<>();
 
-    public LoginAttemptGuard(final int maxFailures, final Duration window, final Duration lockDuration, final Clock clock) {
+    public LoginAttemptGuard(final int maxFailures,
+                             final Duration window,
+                             final Duration lockDuration,
+                             final Clock clock) {
         this.maxFailures = maxFailures;
         this.window = Objects.requireNonNull(window);
         this.lockDuration = Objects.requireNonNull(lockDuration);
@@ -51,7 +54,9 @@ public class LoginAttemptGuard {
                 return new Attempts(1, now, null);
             }
             final int failures = current.failures() + 1;
-            return new Attempts(failures, current.windowStart(), failures >= maxFailures ? now.plus(lockDuration) : current.lockedUntil());
+            return new Attempts(failures,
+                    current.windowStart(),
+                    failures >= maxFailures ? now.plus(lockDuration) : current.lockedUntil());
         });
     }
 

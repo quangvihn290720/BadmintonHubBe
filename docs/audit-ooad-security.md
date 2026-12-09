@@ -159,3 +159,36 @@ Ký hiệu trạng thái:
 **E2E bảo mật chạy lại:** **69/69 PASS** (`deploy/reports/verify_report_20261209-072549.md`).
 
 **Đăng nhập nhân viên trên production:** mật khẩu của `admin`, `manager`, `cashier` nằm trong `deploy/.env` trên máy quản trị và trên VPS (biến `STAFF_*_PASSWORD`, chmod 600). Không ghi ở bất kỳ đâu trên giao diện hay trong repo.
+
+## 7. Giao diện tự phục vụ cho khách hàng (09/12/2026)
+
+**Frontend `/khach`:** khu vực riêng, phiên đăng nhập tách biệt hoàn toàn với phiên nhân viên.
+
+| Màn hình | Route | Chức năng |
+|---|---|---|
+| Đăng ký | `/khach/dang-ky` | Validate giống phía server (họ tên chữ cái, SĐT VN, mật khẩu 8–72 ký tự có chữ và số, nhập lại khớp); hướng dẫn kiểm tra email; gửi lại email |
+| Xác thực email | `/khach/xac-thuc?token=…` | Link trong email Resend trỏ về đây; token bị xóa khỏi URL và lịch sử ngay sau khi đọc |
+| Đăng nhập | `/khach/dang-nhap` | Chưa xác thực email thì báo lỗi kèm nút gửi lại; tự gia hạn phiên bằng refresh token |
+| Đặt sân | `/khach/dat-san` | 14 ngày; thời lượng 1/1,5/2 giờ; lưới khung giờ trống theo từng sân (khóa giờ đã qua và giờ trùng lịch); giá tạm tính; xử lý 409 trùng lịch bằng cách tải lại lưới |
+| Lịch của tôi | `/khach/lich-cua-toi` | Tab Sắp tới / Lịch sử; tự check-in trong khoảng [−30', +15']; hủy online trước giờ chơi ≥ 2 giờ (kèm lý do) |
+
+**Backend bổ sung:**
+
+- `GET /api/v1/customer/availability?date=` chỉ trả `loaisanId/startTime/endTime` của các khung đã bị giữ, không có thông tin người đặt (kiểm thử "Privacy" PASS).
+- Link xác thực email dùng `APP_PUBLIC_FRONTEND_URL`.
+
+**Kiểm thử giao diện:** chạy trên bản sao đầy đủ của stack tại localhost (không nhập thông tin đăng nhập trên production), gồm desktop và mobile 375px. Đã kiểm:
+
+- Đăng ký (validation), đăng nhập khi chưa xác thực (chặn), xác thực bằng link, đăng nhập.
+- Đặt 2 sân; lưới giờ cập nhật ngay sau khi đặt.
+- Check-in (DA_COC → DANG_CHOI); hủy lịch với lý do chứa `<img onerror>`: hiển thị dạng text, không thực thi (Angular escape).
+
+**Kết quả trên production:** E2E bảo mật **70/70 PASS** (`verify_report_20261209-075532.md`), luồng quầy **45/45 PASS** (`verify_staff_20261209-075706.md`).
+
+## 8. Chuẩn hóa định dạng mã nguồn Java
+
+- Toàn bộ 339 file Java (main + test) được format bằng formatter dòng lệnh của **IntelliJ IDEA 2024.3.5**, theo code style dự án `codestyle/BadmintonHub-IntelliJ.xml`: lề 120, thụt lề 4, tự xuống dòng tham số và chuỗi gọi khi dài.
+- Kết quả: số dòng dài hơn 200 ký tự giảm từ 88 xuống 0. Các dòng dài còn lại là chuỗi literal hoặc text block, formatter không tách.
+- Sửa lỗi mã hóa có sẵn từ trước trong `KhachHangRequest`: thông báo validate số điện thoại bị vỡ chữ tiếng Việt.
+- Toàn bộ unit test pass sau khi format.
+- Cách dùng trong IDE: *Settings → Editor → Code Style → ⚙ → Import Scheme → IntelliJ IDEA code style XML*.

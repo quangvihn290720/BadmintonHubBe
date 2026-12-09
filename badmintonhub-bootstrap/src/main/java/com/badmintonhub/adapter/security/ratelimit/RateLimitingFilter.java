@@ -14,10 +14,9 @@ import java.time.Instant;
 import java.util.List;
 
 /**
- * Rate limiting theo IP client (lấy từ CF-Connecting-IP do Cloudflare Tunnel gắn, vì backend không mở cổng ra ngoài).
- * - Đăng nhập: chống brute-force.
- * - Đăng ký / gửi lại email xác thực: chống spam API gửi email (Resend).
- * - Toàn bộ API: chống lạm dụng chung.
+ * Rate limiting theo IP client (lấy từ CF-Connecting-IP do Cloudflare Tunnel gắn, vì backend không mở cổng ra ngoài). -
+ * Đăng nhập: chống brute-force. - Đăng ký / gửi lại email xác thực: chống spam API gửi email (Resend). - Toàn bộ API:
+ * chống lạm dụng chung.
  */
 public class RateLimitingFilter extends OncePerRequestFilter {
 
@@ -37,10 +36,22 @@ public class RateLimitingFilter extends OncePerRequestFilter {
         this.limiter = new FixedWindowRateLimiter(clock);
         this.rules = List.of(
                 new Rule("staff-login", "POST", "/api/v1/auth/login", loginPerMinute, Duration.ofMinutes(1)),
-                new Rule("customer-login", "POST", "/api/v1/customer/auth/login", loginPerMinute, Duration.ofMinutes(1)),
+                new Rule("customer-login",
+                        "POST",
+                        "/api/v1/customer/auth/login",
+                        loginPerMinute,
+                        Duration.ofMinutes(1)),
                 new Rule("refresh", "POST", "/api/v1/auth/refresh", 30, Duration.ofMinutes(1)),
-                new Rule("register", "POST", "/api/v1/customer/auth/register", registerPer15Min, Duration.ofMinutes(15)),
-                new Rule("resend-email", "POST", "/api/v1/customer/auth/resend-verification", resendPer15Min, Duration.ofMinutes(15)),
+                new Rule("register",
+                        "POST",
+                        "/api/v1/customer/auth/register",
+                        registerPer15Min,
+                        Duration.ofMinutes(15)),
+                new Rule("resend-email",
+                        "POST",
+                        "/api/v1/customer/auth/resend-verification",
+                        resendPer15Min,
+                        Duration.ofMinutes(15)),
                 new Rule("verify-email", null, "/api/v1/customer/auth/verify-email", 20, Duration.ofMinutes(15)),
                 new Rule("api", null, "/api/**", apiPerMinute, Duration.ofMinutes(1)));
     }
@@ -51,7 +62,9 @@ public class RateLimitingFilter extends OncePerRequestFilter {
     }
 
     @Override
-    protected void doFilterInternal(final HttpServletRequest request, final HttpServletResponse response, final FilterChain chain)
+    protected void doFilterInternal(final HttpServletRequest request,
+                                    final HttpServletResponse response,
+                                    final FilterChain chain)
             throws ServletException, IOException {
         final String client = clientIp(request);
         for (final Rule rule : rules) {
@@ -65,7 +78,8 @@ public class RateLimitingFilter extends OncePerRequestFilter {
             }
             if (!"api".equals(rule.name())) {
                 // Endpoint nhạy cảm vẫn tính vào hạn mức chung.
-                final long globalRetry = limiter.tryAcquire("api|" + client, rules.getLast().limit(), rules.getLast().period());
+                final long globalRetry =
+                        limiter.tryAcquire("api|" + client, rules.getLast().limit(), rules.getLast().period());
                 if (globalRetry > 0) {
                     reject(response, rules.getLast(), globalRetry);
                     return;
@@ -88,7 +102,8 @@ public class RateLimitingFilter extends OncePerRequestFilter {
         return request.getRemoteAddr();
     }
 
-    private void reject(final HttpServletResponse response, final Rule rule, final long retryAfterSeconds) throws IOException {
+    private void reject(final HttpServletResponse response, final Rule rule, final long retryAfterSeconds) throws
+            IOException {
         response.setStatus(429);
         response.setHeader("Retry-After", Long.toString(retryAfterSeconds));
         response.setHeader("X-RateLimit-Limit", Integer.toString(rule.limit()));

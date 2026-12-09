@@ -17,7 +17,9 @@ public interface CustomerAccountRepository {
 
     boolean emailOrPhoneTaken(EmailAddress email, String phoneNumber);
 
-    /** Tạo hồ sơ khách hàng (bảng khachhangs) gắn với tài khoản tự đăng ký. */
+    /**
+     * Tạo hồ sơ khách hàng (bảng khachhangs) gắn với tài khoản tự đăng ký.
+     */
     KhachHangId createKhachHang(String fullName, String phoneNumber, EmailAddress email);
 
     void insert(CustomerAccount account);

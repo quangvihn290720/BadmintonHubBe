@@ -26,7 +26,8 @@ public class ThanhToanController {
     }
 
     @GetMapping
-    public ApiResponse<List<ThanhToanSummaryResult>> listThanhToans(@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) final LocalDate date, @RequestParam(required = false) final UUID lichdatId) {
+    public ApiResponse<List<ThanhToanSummaryResult>> listThanhToans(@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) final LocalDate date,
+                                                                    @RequestParam(required = false) final UUID lichdatId) {
         if (date != null && lichdatId != null) {
             throw new BusinessException(ErrorCode.VALIDATION_ERROR, "Provide either date or lichdatId, not both");
         }

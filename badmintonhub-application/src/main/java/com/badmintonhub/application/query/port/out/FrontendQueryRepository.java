@@ -9,9 +9,13 @@ import java.util.UUID;
 
 public interface FrontendQueryRepository {
     List<LoaiSanSummaryResult> listLoaiSans();
+
     List<DichVuSummaryResult> listDichVus();
+
     List<KhuyenMaiSummaryResult> listAvailableKhuyenMais();
+
     Optional<LichDatDetailResult> findLichDatDetail(UUID lichdatId);
+
     List<ScheduleLichDatResult> schedule(LocalDate date);
 
     List<ScheduleLichDatResult> listLichDatsByKhachHang(UUID khachhangId);

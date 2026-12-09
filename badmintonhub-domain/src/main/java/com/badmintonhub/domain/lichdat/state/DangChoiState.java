@@ -2,7 +2,9 @@ package com.badmintonhub.domain.lichdat.state;
 
 import com.badmintonhub.domain.lichdat.TrangThaiLichDat;
 
-/** Đang chơi: được thêm dịch vụ, áp khuyến mãi, check-out (hoàn thành); không được hủy. */
+/**
+ * Đang chơi: được thêm dịch vụ, áp khuyến mãi, check-out (hoàn thành); không được hủy.
+ */
 final class DangChoiState implements LichDatState {
 
     static final DangChoiState INSTANCE = new DangChoiState();

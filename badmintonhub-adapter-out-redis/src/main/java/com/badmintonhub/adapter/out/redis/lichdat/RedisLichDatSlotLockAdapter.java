@@ -24,7 +24,8 @@ class RedisLichDatSlotLockAdapter implements LichDatSlotLockPort {
 
     @Override
     public boolean acquire(final LoaiSanId loaisanId, final TimeRange timeRange) {
-        return Boolean.TRUE.equals(redisTemplate.opsForValue().setIfAbsent(key(loaisanId, timeRange), LOCK_VALUE, LOCK_TTL));
+        return Boolean.TRUE.equals(redisTemplate.opsForValue()
+                .setIfAbsent(key(loaisanId, timeRange), LOCK_VALUE, LOCK_TTL));
     }
 
     @Override

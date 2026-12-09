@@ -70,7 +70,8 @@ class AuthControllerTest {
 
     @Test
     void loginShouldReturnUnauthorizedForInvalidCredentials() throws Exception {
-        when(loginUseCase.login(any(LoginCommand.class))).thenThrow(new BusinessException(ErrorCode.UNAUTHORIZED, "Invalid credentials"));
+        when(loginUseCase.login(any(LoginCommand.class))).thenThrow(new BusinessException(ErrorCode.UNAUTHORIZED,
+                "Invalid credentials"));
 
         mockMvc.perform(post("/api/v1/auth/login")
                         .contentType(APPLICATION_JSON)

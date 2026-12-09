@@ -30,7 +30,8 @@ import com.badmintonhub.domain.shared.Money;
 
 import java.util.Objects;
 
-public class LichDatLifecycleApplicationService implements CheckInLichDatUseCase, AddChiTietDichVuUseCase, CheckOutLichDatUseCase {
+public class LichDatLifecycleApplicationService implements CheckInLichDatUseCase, AddChiTietDichVuUseCase,
+        CheckOutLichDatUseCase {
 
     private final LichDatRepository lichdatRepository;
     private final DichVuRepository dichVuRepository;
@@ -42,7 +43,15 @@ public class LichDatLifecycleApplicationService implements CheckInLichDatUseCase
     private final NotificationPort notificationPort;
     private final KhachHangVipRepository khachhangVipRepository;
 
-    public LichDatLifecycleApplicationService(final LichDatRepository lichdatRepository, final DichVuRepository dichVuRepository, final ChiTietDichVuRepository chiTietDichVuRepository, final ThanhToanRepository thanhtoanRepository, final LichDatPricingCalculator pricingCalculator, final LichDatEventPublisher lichdatEventPublisher, final AuditLogPort auditLogPort, final NotificationPort notificationPort, final KhachHangVipRepository khachhangVipRepository) {
+    public LichDatLifecycleApplicationService(final LichDatRepository lichdatRepository,
+                                              final DichVuRepository dichVuRepository,
+                                              final ChiTietDichVuRepository chiTietDichVuRepository,
+                                              final ThanhToanRepository thanhtoanRepository,
+                                              final LichDatPricingCalculator pricingCalculator,
+                                              final LichDatEventPublisher lichdatEventPublisher,
+                                              final AuditLogPort auditLogPort,
+                                              final NotificationPort notificationPort,
+                                              final KhachHangVipRepository khachhangVipRepository) {
         this.lichdatRepository = Objects.requireNonNull(lichdatRepository);
         this.dichVuRepository = Objects.requireNonNull(dichVuRepository);
         this.chiTietDichVuRepository = Objects.requireNonNull(chiTietDichVuRepository);
@@ -60,28 +69,45 @@ public class LichDatLifecycleApplicationService implements CheckInLichDatUseCase
         lichdat.checkIn();
         final LichDat savedLichDat = lichdatRepository.save(lichdat);
         lichdatEventPublisher.publishLichDatCheckedIn(savedLichDat);
-        auditLogPort.record(command.nhanvienId().value(), "BOOKING_CHECKED_IN", "LichDat", savedLichDat.getId().value(), "{\"status\":\"DANG_CHOI\"}");
-        return new TrangThaiLichDatResult(savedLichDat.getId(), savedLichDat.getLichDatCode(), savedLichDat.getStatus());
+        auditLogPort.record(command.nhanvienId().value(),
+                "BOOKING_CHECKED_IN",
+                "LichDat",
+                savedLichDat.getId().value(),
+                "{\"status\":\"DANG_CHOI\"}");
+        return new TrangThaiLichDatResult(savedLichDat.getId(),
+                savedLichDat.getLichDatCode(),
+                savedLichDat.getStatus());
     }
 
     @Override
     public AddChiTietDichVuResult addDichVu(final AddChiTietDichVuCommand command) {
         final LichDat lichdat = findLichDat(command.lichdatId());
-        final DichVu dichVu = dichVuRepository.findById(command.dichVuId()).orElseThrow(() -> new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "Service item not found"));
+        final DichVu dichVu = dichVuRepository.findById(command.dichVuId())
+                .orElseThrow(() -> new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "Service item not found"));
 
         if (!dichVuRepository.decreaseStockIfEnough(command.dichVuId(), command.quantity())) {
             throw new BusinessException(ErrorCode.INSUFFICIENT_STOCK, "Insufficient stock");
         }
 
-        final ChiTietDichVu item = ChiTietDichVu.create(lichdat.getId(), dichVu.id(), command.quantity(), dichVu.price(), command.note());
+        final ChiTietDichVu item =
+                ChiTietDichVu.create(lichdat.getId(), dichVu.id(), command.quantity(), dichVu.price(), command.note());
         lichdat.addServiceAmount(item.lineTotal());
         final ChiTietDichVu savedItem = chiTietDichVuRepository.save(item);
         final LichDat savedLichDat = lichdatRepository.save(lichdat);
 
         lichdatEventPublisher.publishDichVuAdded(savedLichDat, savedItem);
-        auditLogPort.record(command.nhanvienId().value(), "BOOKING_SERVICE_ITEM_ADDED", "LichDat", savedLichDat.getId().value(), "{\"quantity\":%d}".formatted(command.quantity()));
+        auditLogPort.record(command.nhanvienId().value(),
+                "BOOKING_SERVICE_ITEM_ADDED",
+                "LichDat",
+                savedLichDat.getId().value(),
+                "{\"quantity\":%d}".formatted(command.quantity()));
 
-        return new AddChiTietDichVuResult(savedLichDat.getId(), savedItem.getDichVuId(), savedItem.getQuantity(), savedItem.getUnitPrice(), savedItem.lineTotal(), savedLichDat.getServiceAmount());
+        return new AddChiTietDichVuResult(savedLichDat.getId(),
+                savedItem.getDichVuId(),
+                savedItem.getQuantity(),
+                savedItem.getUnitPrice(),
+                savedItem.lineTotal(),
+                savedLichDat.getServiceAmount());
     }
 
     @Override
@@ -102,18 +128,34 @@ public class LichDatLifecycleApplicationService implements CheckInLichDatUseCase
         final LichDat savedLichDat = lichdatRepository.save(lichdat);
 
         ThanhToan thanhtoan = null;
-        if (savedLichDat.getFinalAmount().amount().signum() > 0 && !thanhtoanRepository.existsSuccessfulByLichDatIdAndType(savedLichDat.getId(), LoaiGiaoDich.THANH_TOAN_CUOI_BUOI)) {
-            thanhtoan = thanhtoanRepository.save(ThanhToan.success(savedLichDat.getId(), command.nhanvienId(), LoaiGiaoDich.THANH_TOAN_CUOI_BUOI, thanhtoanMethod(command), savedLichDat.getFinalAmount(), command.transactionCode()));
+        if (savedLichDat.getFinalAmount().amount().signum() > 0
+                && !thanhtoanRepository.existsSuccessfulByLichDatIdAndType(savedLichDat.getId(),
+                LoaiGiaoDich.THANH_TOAN_CUOI_BUOI)) {
+            thanhtoan = thanhtoanRepository.save(ThanhToan.success(savedLichDat.getId(),
+                    command.nhanvienId(),
+                    LoaiGiaoDich.THANH_TOAN_CUOI_BUOI,
+                    thanhtoanMethod(command),
+                    savedLichDat.getFinalAmount(),
+                    command.transactionCode()));
             lichdatEventPublisher.publishThanhToanCreated(thanhtoan);
-            auditLogPort.record(command.nhanvienId().value(), "PAYMENT_CREATED", "ThanhToan", thanhtoan.getId().value(), "{\"type\":\"THANH_TOAN_CUOI_BUOI\"}");
+            auditLogPort.record(command.nhanvienId().value(),
+                    "PAYMENT_CREATED",
+                    "ThanhToan",
+                    thanhtoan.getId().value(),
+                    "{\"type\":\"THANH_TOAN_CUOI_BUOI\"}");
         } else if (savedLichDat.getFinalAmount().amount().signum() > 0) {
-            thanhtoan = thanhtoanRepository.findSuccessfulByLichDatIdAndType(savedLichDat.getId(), LoaiGiaoDich.THANH_TOAN_CUOI_BUOI).orElse(null);
+            thanhtoan = thanhtoanRepository.findSuccessfulByLichDatIdAndType(savedLichDat.getId(),
+                    LoaiGiaoDich.THANH_TOAN_CUOI_BUOI).orElse(null);
         }
 
         accumulateVipPoints(savedLichDat);
 
         lichdatEventPublisher.publishLichDatCompleted(savedLichDat);
-        auditLogPort.record(command.nhanvienId().value(), "BOOKING_CHECKED_OUT", "LichDat", savedLichDat.getId().value(), "{\"status\":\"HOAN_THANH\"}");
+        auditLogPort.record(command.nhanvienId().value(),
+                "BOOKING_CHECKED_OUT",
+                "LichDat",
+                savedLichDat.getId().value(),
+                "{\"status\":\"HOAN_THANH\"}");
 
         return toCheckOutResult(savedLichDat, thanhtoan);
     }
@@ -130,16 +172,28 @@ public class LichDatLifecycleApplicationService implements CheckInLichDatUseCase
     }
 
     private CheckOutLichDatResult completedCheckoutResult(final LichDat lichdat) {
-        final ThanhToan thanhtoan = thanhtoanRepository.findSuccessfulByLichDatIdAndType(lichdat.getId(), LoaiGiaoDich.THANH_TOAN_CUOI_BUOI).orElse(null);
+        final ThanhToan thanhtoan =
+                thanhtoanRepository.findSuccessfulByLichDatIdAndType(lichdat.getId(), LoaiGiaoDich.THANH_TOAN_CUOI_BUOI)
+                        .orElse(null);
         return toCheckOutResult(lichdat, thanhtoan);
     }
 
     private CheckOutLichDatResult toCheckOutResult(final LichDat lichdat, final ThanhToan thanhtoan) {
-        return new CheckOutLichDatResult(lichdat.getId(), lichdat.getLichDatCode(), lichdat.getStatus(), lichdat.getLoaiSanAmount(), lichdat.getOvertimeAmount(), lichdat.getServiceAmount(), lichdat.getDiscountAmount(), lichdat.getDepositAmount(), lichdat.getFinalAmount(), thanhtoan == null ? null : thanhtoan.getId());
+        return new CheckOutLichDatResult(lichdat.getId(),
+                lichdat.getLichDatCode(),
+                lichdat.getStatus(),
+                lichdat.getLoaiSanAmount(),
+                lichdat.getOvertimeAmount(),
+                lichdat.getServiceAmount(),
+                lichdat.getDiscountAmount(),
+                lichdat.getDepositAmount(),
+                lichdat.getFinalAmount(),
+                thanhtoan == null ? null : thanhtoan.getId());
     }
 
     private LichDat findLichDat(final com.badmintonhub.domain.lichdat.LichDatId lichdatId) {
-        return lichdatRepository.findById(lichdatId).orElseThrow(() -> new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "LichDat not found"));
+        return lichdatRepository.findById(lichdatId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "LichDat not found"));
     }
 
     private PhuongThuc thanhtoanMethod(final CheckOutLichDatCommand command) {

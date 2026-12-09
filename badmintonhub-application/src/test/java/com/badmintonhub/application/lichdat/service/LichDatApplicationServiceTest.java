@@ -39,9 +39,11 @@ class LichDatApplicationServiceTest {
 
     private static final LoaiSanId COURT_ID = new LoaiSanId(UUID.fromString("22222222-2222-2222-2222-222222222222"));
 
-    private static final NhanVienId EMPLOYEE_ID = new NhanVienId(UUID.fromString("11111111-1111-1111-1111-111111111111"));
+    private static final NhanVienId EMPLOYEE_ID =
+            new NhanVienId(UUID.fromString("11111111-1111-1111-1111-111111111111"));
 
-    private static final TimeRange TIME_RANGE = new TimeRange(LocalDateTime.of(2026, 6, 5, 18, 0), LocalDateTime.of(2026, 6, 5, 20, 0));
+    private static final TimeRange TIME_RANGE =
+            new TimeRange(LocalDateTime.of(2026, 6, 5, 18, 0), LocalDateTime.of(2026, 6, 5, 20, 0));
 
     private LichDatRepository lichdatRepository;
     private LoaiSanAvailabilityPort loaisanAvailabilityPort;
@@ -66,10 +68,18 @@ class LichDatApplicationServiceTest {
         khachhangStatusPort = mock(KhachHangStatusPort.class);
         pricingCalculator = mock(LichDatPricingCalculator.class);
 
-        when(pricingCalculator.resolveKhungGioForCreate(any())).thenReturn(new KhungGioPricingPort.KhungGioSnapshot(null, BigDecimal.ONE));
+        when(pricingCalculator.resolveKhungGioForCreate(any())).thenReturn(new KhungGioPricingPort.KhungGioSnapshot(null,
+                BigDecimal.ONE));
 
-        service = new LichDatApplicationService(lichdatRepository, loaisanAvailabilityPort, lichdatCodeGenerator,
-                lichdatSlotLockPort, lichdatEventPublisher, thanhtoanRepository, notificationPort, khachhangStatusPort, pricingCalculator);
+        service = new LichDatApplicationService(lichdatRepository,
+                loaisanAvailabilityPort,
+                lichdatCodeGenerator,
+                lichdatSlotLockPort,
+                lichdatEventPublisher,
+                thanhtoanRepository,
+                notificationPort,
+                khachhangStatusPort,
+                pricingCalculator);
     }
 
     @Test
@@ -80,7 +90,8 @@ class LichDatApplicationServiceTest {
         when(lichdatCodeGenerator.generate()).thenReturn(BOOKING_CODE);
         when(lichdatRepository.save(any(LichDat.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        final CreateLichDatCommand command = new CreateLichDatCommand(null, EMPLOYEE_ID, COURT_ID, TIME_RANGE, Money.zero());
+        final CreateLichDatCommand command =
+                new CreateLichDatCommand(null, EMPLOYEE_ID, COURT_ID, TIME_RANGE, Money.zero());
 
         final CreateLichDatResult result = service.createLichDat(command);
 
@@ -103,7 +114,8 @@ class LichDatApplicationServiceTest {
         when(lichdatRepository.save(any(LichDat.class))).thenAnswer(invocation -> invocation.getArgument(0));
         when(thanhtoanRepository.save(any(ThanhToan.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        final CreateLichDatCommand command = new CreateLichDatCommand(null, EMPLOYEE_ID, COURT_ID, TIME_RANGE, Money.of(BigDecimal.valueOf(50000)));
+        final CreateLichDatCommand command =
+                new CreateLichDatCommand(null, EMPLOYEE_ID, COURT_ID, TIME_RANGE, Money.of(BigDecimal.valueOf(50000)));
 
         final CreateLichDatResult result = service.createLichDat(command);
 
@@ -112,7 +124,8 @@ class LichDatApplicationServiceTest {
         assertEquals(TrangThaiLichDat.DA_COC, result.status());
 
         verify(lichdatRepository).save(any(LichDat.class));
-        verify(thanhtoanRepository).save(org.mockito.ArgumentMatchers.argThat(thanhtoan -> thanhtoan.getType() == LoaiGiaoDich.DAT_COC));
+        verify(thanhtoanRepository).save(org.mockito.ArgumentMatchers.argThat(thanhtoan -> thanhtoan.getType()
+                == LoaiGiaoDich.DAT_COC));
         verify(lichdatEventPublisher).publishLichDatCreated(any(LichDat.class));
         verify(lichdatSlotLockPort).release(COURT_ID, TIME_RANGE);
     }
@@ -121,7 +134,8 @@ class LichDatApplicationServiceTest {
     void createLichDatShouldRejectWhenLoaiSanUnavailable() {
         when(loaisanAvailabilityPort.isLoaiSanAvailable(COURT_ID)).thenReturn(false);
 
-        final CreateLichDatCommand command = new CreateLichDatCommand(null, EMPLOYEE_ID, COURT_ID, TIME_RANGE, Money.zero());
+        final CreateLichDatCommand command =
+                new CreateLichDatCommand(null, EMPLOYEE_ID, COURT_ID, TIME_RANGE, Money.zero());
 
         final BusinessException exception = assertThrows(BusinessException.class, () -> service.createLichDat(command));
 
@@ -137,7 +151,8 @@ class LichDatApplicationServiceTest {
         when(loaisanAvailabilityPort.isLoaiSanAvailable(COURT_ID)).thenReturn(true);
         when(lichdatSlotLockPort.acquire(COURT_ID, TIME_RANGE)).thenReturn(false);
 
-        final CreateLichDatCommand command = new CreateLichDatCommand(null, EMPLOYEE_ID, COURT_ID, TIME_RANGE, Money.zero());
+        final CreateLichDatCommand command =
+                new CreateLichDatCommand(null, EMPLOYEE_ID, COURT_ID, TIME_RANGE, Money.zero());
 
         final BusinessException exception = assertThrows(BusinessException.class, () -> service.createLichDat(command));
 
@@ -154,7 +169,8 @@ class LichDatApplicationServiceTest {
         when(lichdatSlotLockPort.acquire(COURT_ID, TIME_RANGE)).thenReturn(true);
         when(lichdatRepository.existsOverlappingLichDat(COURT_ID, TIME_RANGE)).thenReturn(true);
 
-        final CreateLichDatCommand command = new CreateLichDatCommand(null, EMPLOYEE_ID, COURT_ID, TIME_RANGE, Money.zero());
+        final CreateLichDatCommand command =
+                new CreateLichDatCommand(null, EMPLOYEE_ID, COURT_ID, TIME_RANGE, Money.zero());
 
         final BusinessException exception = assertThrows(BusinessException.class, () -> service.createLichDat(command));
 
@@ -171,7 +187,8 @@ class LichDatApplicationServiceTest {
         when(loaisanAvailabilityPort.isLoaiSanAvailable(COURT_ID)).thenReturn(true);
         when(khachhangStatusPort.findStatusById(khachhangId)).thenReturn(java.util.Optional.of("BLACKLIST"));
 
-        final CreateLichDatCommand command = new CreateLichDatCommand(khachhangId, EMPLOYEE_ID, COURT_ID, TIME_RANGE, Money.zero());
+        final CreateLichDatCommand command =
+                new CreateLichDatCommand(khachhangId, EMPLOYEE_ID, COURT_ID, TIME_RANGE, Money.zero());
 
         final BusinessException exception = assertThrows(BusinessException.class, () -> service.createLichDat(command));
 
@@ -187,7 +204,8 @@ class LichDatApplicationServiceTest {
         when(lichdatCodeGenerator.generate()).thenReturn(BOOKING_CODE);
         when(lichdatRepository.save(any(LichDat.class))).thenThrow(new RuntimeException("Database error"));
 
-        final CreateLichDatCommand command = new CreateLichDatCommand(null, EMPLOYEE_ID, COURT_ID, TIME_RANGE, Money.zero());
+        final CreateLichDatCommand command =
+                new CreateLichDatCommand(null, EMPLOYEE_ID, COURT_ID, TIME_RANGE, Money.zero());
 
         assertThrows(RuntimeException.class, () -> service.createLichDat(command));
 

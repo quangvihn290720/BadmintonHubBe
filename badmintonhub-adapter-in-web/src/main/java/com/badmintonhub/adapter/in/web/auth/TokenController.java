@@ -11,7 +11,9 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-/** Làm mới (rotation) và thu hồi (logout) refresh token — dùng chung cho nhân viên và khách hàng. */
+/**
+ * Làm mới (rotation) và thu hồi (logout) refresh token — dùng chung cho nhân viên và khách hàng.
+ */
 @RestController
 @RequestMapping("/api/v1/auth")
 public class TokenController {

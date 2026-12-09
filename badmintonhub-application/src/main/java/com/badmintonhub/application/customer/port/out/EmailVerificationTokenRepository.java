@@ -8,7 +8,9 @@ public interface EmailVerificationTokenRepository {
 
     void save(UUID accountId, String tokenHash, Instant expiresAt);
 
-    /** Đánh dấu đã dùng một cách nguyên tử; trả về accountId nếu token hợp lệ, chưa dùng và chưa hết hạn. */
+    /**
+     * Đánh dấu đã dùng một cách nguyên tử; trả về accountId nếu token hợp lệ, chưa dùng và chưa hết hạn.
+     */
     Optional<UUID> consume(String tokenHash, Instant now);
 
     void invalidateAll(UUID accountId, Instant now);

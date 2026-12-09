@@ -108,9 +108,9 @@ public final class LichDatEventNotificationFormatter {
                     "Đổi lịch",
                     "Đơn đặt sân đã được đổi lịch",
                     """
-                    Mã đơn: %s
-                    Thời gian mới: %s
-                    """.formatted(
+                            Mã đơn: %s
+                            Thời gian mới: %s
+                            """.formatted(
                             code,
                             OwnerNotificationTemplates.formatTimeRange(
                                     firstMatch(START_TIME, kafkaMessage).orElse(""),
@@ -137,16 +137,17 @@ public final class LichDatEventNotificationFormatter {
             final String code,
             final String status
     ) {
-        final OwnerNotificationTemplates.OwnerBookingDetails details = new OwnerNotificationTemplates.OwnerBookingDetails(
-                code,
-                firstMatch(LOAISAN_CODE, kafkaMessage).orElse("—"),
-                firstMatch(START_TIME, kafkaMessage).orElse(""),
-                firstMatch(END_TIME, kafkaMessage).orElse(""),
-                firstMatch(CUSTOMER_NAME, kafkaMessage).orElse("Khách vãng lai"),
-                firstMatch(CUSTOMER_PHONE, kafkaMessage).orElse("—"),
-                firstMatch(DEPOSIT_AMOUNT, kafkaMessage).orElse("0"),
-                statusLabel(status)
-        );
+        final OwnerNotificationTemplates.OwnerBookingDetails details =
+                new OwnerNotificationTemplates.OwnerBookingDetails(
+                        code,
+                        firstMatch(LOAISAN_CODE, kafkaMessage).orElse("—"),
+                        firstMatch(START_TIME, kafkaMessage).orElse(""),
+                        firstMatch(END_TIME, kafkaMessage).orElse(""),
+                        firstMatch(CUSTOMER_NAME, kafkaMessage).orElse("Khách vãng lai"),
+                        firstMatch(CUSTOMER_PHONE, kafkaMessage).orElse("—"),
+                        firstMatch(DEPOSIT_AMOUNT, kafkaMessage).orElse("0"),
+                        statusLabel(status)
+                );
         final String subject = OwnerNotificationTemplates.emailSubjectBookingCreated();
         return new NotificationContent(
                 subject,

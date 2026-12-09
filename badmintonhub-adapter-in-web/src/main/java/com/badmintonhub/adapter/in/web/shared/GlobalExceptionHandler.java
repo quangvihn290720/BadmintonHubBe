@@ -20,19 +20,26 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(BusinessException.class)
     ResponseEntity<ApiResponse<Void>> handleBusinessException(final BusinessException exception) {
-        return ResponseEntity.status(resolveStatus(exception.getErrorCode())).body(ApiResponse.failure(exception.getErrorCode().name(), exception.getMessage()));
+        return ResponseEntity.status(resolveStatus(exception.getErrorCode()))
+                .body(ApiResponse.failure(exception.getErrorCode().name(), exception.getMessage()));
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
     ResponseEntity<ApiResponse<Void>> handleMethodArgumentNotValidException(final MethodArgumentNotValidException exception) {
-        final String message = exception.getBindingResult().getFieldErrors().stream().findFirst().map(error -> error.getField() + ": " + error.getDefaultMessage()).orElse("Invalid request data");
+        final String message = exception.getBindingResult()
+                .getFieldErrors()
+                .stream()
+                .findFirst()
+                .map(error -> error.getField() + ": " + error.getDefaultMessage())
+                .orElse("Invalid request data");
 
         return ResponseEntity.badRequest().body(ApiResponse.failure(ErrorCode.VALIDATION_ERROR.name(), message));
     }
 
     @ExceptionHandler(ConstraintViolationException.class)
     ResponseEntity<ApiResponse<Void>> handleConstraintViolationException(final ConstraintViolationException exception) {
-        return ResponseEntity.badRequest().body(ApiResponse.failure(ErrorCode.VALIDATION_ERROR.name(), exception.getMessage()));
+        return ResponseEntity.badRequest()
+                .body(ApiResponse.failure(ErrorCode.VALIDATION_ERROR.name(), exception.getMessage()));
     }
 
     @ExceptionHandler(HttpMessageNotReadableException.class)
@@ -56,7 +63,8 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(Exception.class)
     ResponseEntity<ApiResponse<Void>> handleException(final Exception exception) {
         log.error("Unhandled application exception", exception);
-        return ResponseEntity.internalServerError().body(ApiResponse.failure(ErrorCode.INTERNAL_ERROR.name(), "Internal server error"));
+        return ResponseEntity.internalServerError()
+                .body(ApiResponse.failure(ErrorCode.INTERNAL_ERROR.name(), "Internal server error"));
     }
 
     private HttpStatus resolveStatus(final ErrorCode errorCode) {

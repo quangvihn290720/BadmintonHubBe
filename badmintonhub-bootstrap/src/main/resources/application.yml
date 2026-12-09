@@ -47,6 +47,7 @@ badmintonhub:
       fixed-delay: 5000
       batch-size: 25
   public-api-url: ${APP_PUBLIC_API_URL:http://localhost:8080}
+  public-frontend-url: ${APP_PUBLIC_FRONTEND_URL:}
   customer:
     cancel-cutoff: ${CUSTOMER_CANCEL_CUTOFF:PT2H}
     check-in-early: ${CUSTOMER_CHECKIN_EARLY:PT30M}

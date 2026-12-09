@@ -9,7 +9,9 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.util.StringUtils;
 
-/** Gửi email giao dịch qua Resend HTTP API. Không có API key -> SKIPPED (không ném lỗi). */
+/**
+ * Gửi email giao dịch qua Resend HTTP API. Không có API key -> SKIPPED (không ném lỗi).
+ */
 public class ResendTransactionalEmailAdapter implements TransactionalEmailPort {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(ResendTransactionalEmailAdapter.class);

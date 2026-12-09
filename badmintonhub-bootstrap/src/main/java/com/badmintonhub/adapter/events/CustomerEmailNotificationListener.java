@@ -20,8 +20,8 @@ import java.nio.charset.StandardCharsets;
 import java.time.format.DateTimeFormatter;
 
 /**
- * Observer: lắng nghe sự kiện nghiệp vụ SAU KHI transaction commit rồi gửi email qua Resend (bất đồng bộ),
- * sau đó ghi nhật ký vào email_notification_logs. Dữ liệu người dùng được escape HTML (chống XSS trong email).
+ * Observer: lắng nghe sự kiện nghiệp vụ SAU KHI transaction commit rồi gửi email qua Resend (bất đồng bộ), sau đó ghi
+ * nhật ký vào email_notification_logs. Dữ liệu người dùng được escape HTML (chống XSS trong email).
  */
 @Component
 class CustomerEmailNotificationListener {
@@ -32,19 +32,25 @@ class CustomerEmailNotificationListener {
     private final TransactionalEmailPort emailPort;
     private final EmailLogPort emailLogPort;
     private final String publicApiUrl;
+    private final String publicFrontendUrl;
 
     CustomerEmailNotificationListener(final TransactionalEmailPort emailPort, final EmailLogPort emailLogPort,
-                                      @Value("${badmintonhub.public-api-url:http://localhost:8080}") final String publicApiUrl) {
+                                      @Value("${badmintonhub.public-api-url:http://localhost:8080}") final String publicApiUrl,
+                                      @Value("${badmintonhub.public-frontend-url:}") final String publicFrontendUrl) {
         this.emailPort = emailPort;
         this.emailLogPort = emailLogPort;
         this.publicApiUrl = publicApiUrl.replaceAll("/+$", "");
+        this.publicFrontendUrl = publicFrontendUrl.replaceAll("/+$", "");
     }
 
     @Async("emailExecutor")
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
     public void onVerificationRequested(final VerificationEmailRequested event) {
-        final String link = publicApiUrl + "/api/v1/customer/auth/verify-email?token="
-                + URLEncoder.encode(event.rawToken(), StandardCharsets.UTF_8);
+        // Ưu tiên trang xác thực trên frontend; nếu chưa cấu hình thì dùng endpoint API.
+        final String base = publicFrontendUrl.isBlank()
+                ? publicApiUrl + "/api/v1/customer/auth/verify-email"
+                : publicFrontendUrl + "/khach/xac-thuc";
+        final String link = base + "?token=" + URLEncoder.encode(event.rawToken(), StandardCharsets.UTF_8);
         final String html = """
                 <div style="font-family:Arial,sans-serif">
                   <h2>BadmintonHub - Xác thực email</h2>
@@ -74,7 +80,10 @@ class CustomerEmailNotificationListener {
                 </div>
                 """.formatted(HtmlUtils.htmlEscape(event.fullName()), HtmlUtils.htmlEscape(event.lichdatCode()), action,
                 event.startTime().format(TIME), event.endTime().format(TIME));
-        deliver("BOOKING_" + event.type().name(), event.email(), "[BadmintonHub] Lịch " + event.lichdatCode() + " " + action, html);
+        deliver("BOOKING_" + event.type().name(),
+                event.email(),
+                "[BadmintonHub] Lịch " + event.lichdatCode() + " " + action,
+                html);
     }
 
     private void deliver(final String eventType, final String recipient, final String subject, final String html) {
@@ -85,8 +94,14 @@ class CustomerEmailNotificationListener {
             result = TransactionalEmailPort.SendResult.failed("UNKNOWN", exception.getMessage());
         }
         try {
-            emailLogPort.record(eventType, new EmailAddress(recipient).masked(), SecureTokens.sha256(recipient), subject,
-                    result.status(), result.provider(), result.messageId(), result.error());
+            emailLogPort.record(eventType,
+                    new EmailAddress(recipient).masked(),
+                    SecureTokens.sha256(recipient),
+                    subject,
+                    result.status(),
+                    result.provider(),
+                    result.messageId(),
+                    result.error());
         } catch (RuntimeException exception) {
             LOGGER.error("Failed to record email log for {}: {}", eventType, exception.getMessage());
         }

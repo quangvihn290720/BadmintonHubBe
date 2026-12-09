@@ -48,7 +48,10 @@ class OutboxLichDatEventPublisher implements LichDatEventPublisher {
     public void publishDichVuAdded(final LichDat lichdat, final ChiTietDichVu item) {
         saveLichDatEvent(lichdat, "ChiTietDichVuAddedEvent", """
                 {"lichdatId":"%s","dichVuId":"%s","quantity":%d,"unitPrice":%s}
-                """.formatted(lichdat.getId().value(), item.getDichVuId().value(), item.getQuantity(), item.getUnitPrice().amount()).trim());
+                """.formatted(lichdat.getId().value(),
+                item.getDichVuId().value(),
+                item.getQuantity(),
+                item.getUnitPrice().amount()).trim());
     }
 
     @Override
@@ -91,7 +94,10 @@ class OutboxLichDatEventPublisher implements LichDatEventPublisher {
         event.setEventType("ThanhToanCreatedEvent");
         event.setPayload("""
                 {"thanhtoanId":"%s","lichdatId":"%s","type":"%s","amount":%s}
-                """.formatted(thanhtoan.getId().value(), thanhtoan.getLichDatId().value(), thanhtoan.getType(), thanhtoan.getAmount().amount()).trim());
+                """.formatted(thanhtoan.getId().value(),
+                thanhtoan.getLichDatId().value(),
+                thanhtoan.getType(),
+                thanhtoan.getAmount().amount()).trim());
         event.setStatus(PENDING_STATUS);
         event.setCreatedAt(LocalDateTime.now());
 
@@ -114,7 +120,8 @@ class OutboxLichDatEventPublisher implements LichDatEventPublisher {
     private String toPayload(final LichDat lichdat) {
         return """
                 {"lichdatId":"%s","lichdatCode":"%s","status":"%s"}
-                """.formatted(lichdat.getId().value(), jsonEscape(lichdat.getLichDatCode()), lichdat.getStatus()).trim();
+                """.formatted(lichdat.getId().value(), jsonEscape(lichdat.getLichDatCode()), lichdat.getStatus())
+                .trim();
     }
 
     private String toCreatedPayload(final LichDat lichdat) {

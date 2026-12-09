@@ -29,7 +29,9 @@ import java.util.regex.Pattern;
 
 public class CustomerAuthApplicationService implements CustomerAuthUseCase {
 
-    /** Hash giả để so sánh khi email không tồn tại -> thời gian phản hồi đồng đều (chống dò tài khoản qua timing). */
+    /**
+     * Hash giả để so sánh khi email không tồn tại -> thời gian phản hồi đồng đều (chống dò tài khoản qua timing).
+     */
     private static final String DUMMY_BCRYPT_HASH = "$2a$10$dDbEUaWK0E4E7xeTNuOKueql9Kuj4WpdV1smbE3r78w/ioDqjGKEG";
     private static final Pattern PHONE = Pattern.compile("^(\\+84|0)[0-9]{9,10}$");
     private static final Pattern NAME = Pattern.compile("^[\\p{L}\\p{M} .'-]{2,100}$");
@@ -44,10 +46,15 @@ public class CustomerAuthApplicationService implements CustomerAuthUseCase {
     private final Duration verificationTtl;
     private final Clock clock;
 
-    public CustomerAuthApplicationService(final CustomerAccountRepository accounts, final EmailVerificationTokenRepository verificationTokens,
-                                          final PasswordHashPort passwordHasher, final PasswordVerifier passwordVerifier,
-                                          final RefreshTokenService refreshTokenService, final LoginAttemptGuard loginAttemptGuard,
-                                          final DomainEventPublisher events, final Duration verificationTtl, final Clock clock) {
+    public CustomerAuthApplicationService(final CustomerAccountRepository accounts,
+                                          final EmailVerificationTokenRepository verificationTokens,
+                                          final PasswordHashPort passwordHasher,
+                                          final PasswordVerifier passwordVerifier,
+                                          final RefreshTokenService refreshTokenService,
+                                          final LoginAttemptGuard loginAttemptGuard,
+                                          final DomainEventPublisher events,
+                                          final Duration verificationTtl,
+                                          final Clock clock) {
         this.accounts = Objects.requireNonNull(accounts);
         this.verificationTokens = Objects.requireNonNull(verificationTokens);
         this.passwordHasher = Objects.requireNonNull(passwordHasher);
@@ -77,7 +84,8 @@ public class CustomerAuthApplicationService implements CustomerAuthUseCase {
         }
 
         final KhachHangId khachhangId = accounts.createKhachHang(fullName, phone, email);
-        final CustomerAccount account = CustomerAccount.register(khachhangId, email, fullName, passwordHasher.hash(command.password()));
+        final CustomerAccount account =
+                CustomerAccount.register(khachhangId, email, fullName, passwordHasher.hash(command.password()));
         accounts.insert(account);
         issueVerification(account);
         return new CustomerRegistrationResult(account.getId(), email.value(), account.isEmailVerified());
@@ -122,14 +130,19 @@ public class CustomerAuthApplicationService implements CustomerAuthUseCase {
         }
         account.get().ensureCanLogin();
         loginAttemptGuard.recordSuccess(guardKey);
-        return refreshTokenService.issue(TokenSubject.customer(account.get().getId(), account.get().getEmail().value()));
+        return refreshTokenService.issue(TokenSubject.customer(account.get().getId(),
+                account.get().getEmail().value()));
     }
 
     private void issueVerification(final CustomerAccount account) {
         final String raw = SecureTokens.newToken();
         final Instant expiresAt = clock.instant().plus(verificationTtl);
         verificationTokens.save(account.getId(), SecureTokens.sha256(raw), expiresAt);
-        events.publish(new VerificationEmailRequested(account.getId(), account.getEmail().value(), account.getFullName(), raw, expiresAt));
+        events.publish(new VerificationEmailRequested(account.getId(),
+                account.getEmail().value(),
+                account.getFullName(),
+                raw,
+                expiresAt));
     }
 
     private Optional<EmailAddress> parseEmail(final String raw) {

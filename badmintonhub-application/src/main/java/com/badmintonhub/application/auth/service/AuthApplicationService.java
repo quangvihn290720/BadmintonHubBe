@@ -17,12 +17,17 @@ public class AuthApplicationService implements LoginUseCase {
     private final RefreshTokenService refreshTokenService;
     private final LoginAttemptGuard loginAttemptGuard;
 
-    public AuthApplicationService(final NhanVienCredentialRepository repository, final PasswordVerifier passwordVerifier, final AccessTokenGenerator tokenGenerator) {
+    public AuthApplicationService(final NhanVienCredentialRepository repository,
+                                  final PasswordVerifier passwordVerifier,
+                                  final AccessTokenGenerator tokenGenerator) {
         this(repository, passwordVerifier, tokenGenerator, null, LoginAttemptGuard.disabled());
     }
 
-    public AuthApplicationService(final NhanVienCredentialRepository repository, final PasswordVerifier passwordVerifier, final AccessTokenGenerator tokenGenerator,
-                                  final RefreshTokenService refreshTokenService, final LoginAttemptGuard loginAttemptGuard) {
+    public AuthApplicationService(final NhanVienCredentialRepository repository,
+                                  final PasswordVerifier passwordVerifier,
+                                  final AccessTokenGenerator tokenGenerator,
+                                  final RefreshTokenService refreshTokenService,
+                                  final LoginAttemptGuard loginAttemptGuard) {
         this.repository = repository;
         this.passwordVerifier = passwordVerifier;
         this.tokenGenerator = tokenGenerator;
@@ -35,7 +40,8 @@ public class AuthApplicationService implements LoginUseCase {
         final String guardKey = "staff:" + command.username();
         loginAttemptGuard.ensureNotLocked(guardKey);
 
-        final NhanVienCredential nhanvien = repository.findByUsername(command.username()).filter(NhanVienCredential::isActive).orElse(null);
+        final NhanVienCredential nhanvien =
+                repository.findByUsername(command.username()).filter(NhanVienCredential::isActive).orElse(null);
 
         if (nhanvien == null || !passwordVerifier.matches(command.password(), nhanvien.passwordHash())) {
             loginAttemptGuard.recordFailure(guardKey);
@@ -45,11 +51,22 @@ public class AuthApplicationService implements LoginUseCase {
 
         if (refreshTokenService == null) {
             final AccessToken token = tokenGenerator.generate(nhanvien);
-            return new LoginResult(token.value(), "Bearer", token.expiresIn().toSeconds(), nhanvien.id(), nhanvien.username(), nhanvien.role().name());
+            return new LoginResult(token.value(),
+                    "Bearer",
+                    token.expiresIn().toSeconds(),
+                    nhanvien.id(),
+                    nhanvien.username(),
+                    nhanvien.role().name());
         }
         final TokenPair pair = refreshTokenService.issue(TokenSubject.staff(nhanvien));
-        return new LoginResult(pair.accessToken(), pair.tokenType(), pair.expiresIn(), nhanvien.id(), nhanvien.username(), nhanvien.role().name(),
-                pair.refreshToken(), pair.refreshExpiresIn());
+        return new LoginResult(pair.accessToken(),
+                pair.tokenType(),
+                pair.expiresIn(),
+                nhanvien.id(),
+                nhanvien.username(),
+                nhanvien.role().name(),
+                pair.refreshToken(),
+                pair.refreshExpiresIn());
     }
 
     private BusinessException invalidCredentials() {

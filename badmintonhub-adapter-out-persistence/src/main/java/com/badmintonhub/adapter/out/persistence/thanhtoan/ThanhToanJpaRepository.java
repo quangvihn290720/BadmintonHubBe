@@ -12,7 +12,9 @@ import java.util.UUID;
 
 interface ThanhToanJpaRepository extends JpaRepository<ThanhToanJpaEntity, UUID> {
 
-    boolean existsByLichdatIdAndThanhtoanTypeAndStatus(UUID lichdatId, LoaiGiaoDich thanhtoanType, TrangThaiThanhToan status);
+    boolean existsByLichdatIdAndThanhtoanTypeAndStatus(UUID lichdatId,
+                                                       LoaiGiaoDich thanhtoanType,
+                                                       TrangThaiThanhToan status);
 
     java.util.Optional<ThanhToanJpaEntity> findFirstByLichdatIdAndThanhtoanTypeAndStatusOrderByPaidAtDesc(
             UUID lichdatId, LoaiGiaoDich thanhtoanType, TrangThaiThanhToan status);

@@ -10,7 +10,8 @@ import com.badmintonhub.domain.shared.Money;
 import java.util.Objects;
 import java.util.UUID;
 
-public class PaymentApplicationService implements CreatePaymentIntentUseCase, GetPaymentIntentStatusUseCase, ConfirmPaymentIntentUseCase {
+public class PaymentApplicationService implements CreatePaymentIntentUseCase, GetPaymentIntentStatusUseCase,
+        ConfirmPaymentIntentUseCase {
 
     private final PaymentGatewayPort paymentGatewayPort;
 

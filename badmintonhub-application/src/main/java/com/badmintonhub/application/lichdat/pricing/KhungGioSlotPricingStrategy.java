@@ -11,13 +11,16 @@ import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.Objects;
 
-/** Tiền sân = giá cơ bản/giờ × số giờ trong khung đặt × hệ số khung giờ (snapshot lúc đặt). */
+/**
+ * Tiền sân = giá cơ bản/giờ × số giờ trong khung đặt × hệ số khung giờ (snapshot lúc đặt).
+ */
 public class KhungGioSlotPricingStrategy implements PricingStrategy {
 
     private final LoaiSanPricingPort loaisanPricingPort;
     private final KhungGioPricingPort khungGioPricingPort;
 
-    public KhungGioSlotPricingStrategy(final LoaiSanPricingPort loaisanPricingPort, final KhungGioPricingPort khungGioPricingPort) {
+    public KhungGioSlotPricingStrategy(final LoaiSanPricingPort loaisanPricingPort,
+                                       final KhungGioPricingPort khungGioPricingPort) {
         this.loaisanPricingPort = Objects.requireNonNull(loaisanPricingPort);
         this.khungGioPricingPort = Objects.requireNonNull(khungGioPricingPort);
     }

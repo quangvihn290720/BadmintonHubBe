@@ -34,7 +34,8 @@ class IdempotencyFilterTest {
 
         when(jdbcTemplate.query(anyString(), anyMap(), any(RowMapper.class))).thenAnswer(invocation -> {
             final RowMapper<?> mapper = invocation.getArgument(2);
-            return List.of(mapper.mapRow(resultSet(hashFor(request, "{}"), 200, "{\"success\":true}", "HOAN_THANH"), 0));
+            return List.of(mapper.mapRow(resultSet(hashFor(request, "{}"), 200, "{\"success\":true}", "HOAN_THANH"),
+                    0));
         });
 
         filter.doFilterInternal(request, response, chain);

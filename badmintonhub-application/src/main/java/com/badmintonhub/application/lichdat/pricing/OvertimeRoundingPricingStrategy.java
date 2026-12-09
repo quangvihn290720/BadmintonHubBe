@@ -11,13 +11,16 @@ import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.Objects;
 
-/** Phụ thu lố giờ: <=15' miễn phí, <=40' tính 30', còn lại tính 60' theo hệ số khung giờ lúc kết thúc. */
+/**
+ * Phụ thu lố giờ: <=15' miễn phí, <=40' tính 30', còn lại tính 60' theo hệ số khung giờ lúc kết thúc.
+ */
 public class OvertimeRoundingPricingStrategy implements PricingStrategy {
 
     private final LoaiSanPricingPort loaisanPricingPort;
     private final KhungGioPricingPort khungGioPricingPort;
 
-    public OvertimeRoundingPricingStrategy(final LoaiSanPricingPort loaisanPricingPort, final KhungGioPricingPort khungGioPricingPort) {
+    public OvertimeRoundingPricingStrategy(final LoaiSanPricingPort loaisanPricingPort,
+                                           final KhungGioPricingPort khungGioPricingPort) {
         this.loaisanPricingPort = Objects.requireNonNull(loaisanPricingPort);
         this.khungGioPricingPort = Objects.requireNonNull(khungGioPricingPort);
     }
@@ -34,7 +37,8 @@ public class OvertimeRoundingPricingStrategy implements PricingStrategy {
         if (billedMinutes <= 0) {
             return Money.zero();
         }
-        final BigDecimal hours = BigDecimal.valueOf(billedMinutes).divide(BigDecimal.valueOf(60), 2, RoundingMode.HALF_UP);
+        final BigDecimal hours =
+                BigDecimal.valueOf(billedMinutes).divide(BigDecimal.valueOf(60), 2, RoundingMode.HALF_UP);
         final BigDecimal multiplier = khungGioPricingPort.multiplierAt(actualEndTime);
         return loaisanPricingPort.basePricePerHour(lichdat.getLoaiSanId()).multiply(hours).multiply(multiplier);
     }

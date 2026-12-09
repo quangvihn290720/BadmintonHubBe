@@ -5,7 +5,9 @@ import com.badmintonhub.domain.shared.ErrorCode;
 
 import java.nio.charset.StandardCharsets;
 
-/** Chính sách mật khẩu: 8–72 byte (giới hạn của BCrypt), có chữ cái và chữ số. */
+/**
+ * Chính sách mật khẩu: 8–72 byte (giới hạn của BCrypt), có chữ cái và chữ số.
+ */
 public final class PasswordPolicy {
 
     private PasswordPolicy() {

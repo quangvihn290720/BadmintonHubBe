@@ -27,7 +27,8 @@ public class CustomerAuthController {
                                   @NotBlank @Size(min = 8, max = 72) String password) {
     }
 
-    public record CustomerLoginRequest(@NotBlank @Size(max = 150) String email, @NotBlank @Size(max = 128) String password) {
+    public record CustomerLoginRequest(@NotBlank @Size(max = 150) String email,
+                                       @NotBlank @Size(max = 128) String password) {
     }
 
     public record EmailRequest(@NotBlank @Size(max = 150) String email) {
@@ -49,7 +50,9 @@ public class CustomerAuthController {
                 request.fullName(), request.email(), request.phoneNumber(), request.password())));
     }
 
-    /** Link trong email xác thực trỏ tới endpoint này. */
+    /**
+     * Link trong email xác thực trỏ tới endpoint này.
+     */
     @GetMapping("/verify-email")
     public ApiResponse<String> verifyEmailLink(@RequestParam("token") final String token) {
         customerAuthUseCase.verifyEmail(token);

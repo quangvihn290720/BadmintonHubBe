@@ -14,7 +14,9 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.List;
 import java.util.UUID;
 
-/** Chỉ ADMIN (cấu hình trong SecurityConfig). */
+/**
+ * Chỉ ADMIN (cấu hình trong SecurityConfig).
+ */
 @RestController
 @RequestMapping("/api/v1/admin")
 public class CustomerAccountAdminController {
@@ -30,7 +32,9 @@ public class CustomerAccountAdminController {
         return ApiResponse.success(useCase.listAccounts());
     }
 
-    /** Xác thực thủ công tại quầy (khách không nhận được email). */
+    /**
+     * Xác thực thủ công tại quầy (khách không nhận được email).
+     */
     @PostMapping("/customer-accounts/{accountId}/verify-email")
     public ApiResponse<String> verify(@PathVariable final UUID accountId) {
         useCase.markEmailVerified(accountId);

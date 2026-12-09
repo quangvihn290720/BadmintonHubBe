@@ -17,9 +17,9 @@ import java.util.Objects;
 import java.util.UUID;
 
 /**
- * Refresh token dạng opaque (không phải JWT), chỉ lưu SHA-256 trong DB.
- * Rotation: mỗi lần refresh thu hồi token cũ và cấp token mới cùng "family".
- * Reuse detection: nếu một token đã thu hồi bị dùng lại -> thu hồi toàn bộ family (nghi bị đánh cắp).
+ * Refresh token dạng opaque (không phải JWT), chỉ lưu SHA-256 trong DB. Rotation: mỗi lần refresh thu hồi token cũ và
+ * cấp token mới cùng "family". Reuse detection: nếu một token đã thu hồi bị dùng lại -> thu hồi toàn bộ family (nghi bị
+ * đánh cắp).
  */
 public class RefreshTokenService implements RefreshTokenUseCase {
 
@@ -29,8 +29,11 @@ public class RefreshTokenService implements RefreshTokenUseCase {
     private final Duration refreshTtl;
     private final Clock clock;
 
-    public RefreshTokenService(final RefreshTokenRepository repository, final TokenSubjectResolver subjectResolver,
-                               final AccessTokenGenerator accessTokenGenerator, final Duration refreshTtl, final Clock clock) {
+    public RefreshTokenService(final RefreshTokenRepository repository,
+                               final TokenSubjectResolver subjectResolver,
+                               final AccessTokenGenerator accessTokenGenerator,
+                               final Duration refreshTtl,
+                               final Clock clock) {
         this.repository = Objects.requireNonNull(repository);
         this.subjectResolver = Objects.requireNonNull(subjectResolver);
         this.accessTokenGenerator = Objects.requireNonNull(accessTokenGenerator);
@@ -81,8 +84,13 @@ public class RefreshTokenService implements RefreshTokenUseCase {
     private TokenPair issueInFamily(final TokenSubject subject, final UUID familyId, final UUID tokenId) {
         final String raw = SecureTokens.newToken();
         final Instant now = clock.instant();
-        repository.save(new StoredRefreshToken(tokenId, SecureTokens.sha256(raw), familyId, subject.type(), subject.id(),
-                now.plus(refreshTtl), null));
+        repository.save(new StoredRefreshToken(tokenId,
+                SecureTokens.sha256(raw),
+                familyId,
+                subject.type(),
+                subject.id(),
+                now.plus(refreshTtl),
+                null));
         final AccessToken access = accessTokenGenerator.generate(subject);
         return new TokenPair(access.value(), "Bearer", access.expiresIn().toSeconds(), raw, refreshTtl.toSeconds(),
                 subject.id(), subject.username(), subject.role());
