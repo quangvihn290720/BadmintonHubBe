@@ -55,7 +55,13 @@ public class LichDatController {
     private final CancelLichDatUseCase cancelLichDatUseCase;
     private final RescheduleLichDatUseCase rescheduleLichDatUseCase;
 
-    public LichDatController(final CreateLichDatUseCase createLichDatUseCase, final CheckInLichDatUseCase checkInLichDatUseCase, final AddChiTietDichVuUseCase addChiTietDichVuUseCase, final CheckOutLichDatUseCase checkOutLichDatUseCase, final ApplyKhuyenMaiUseCase applyKhuyenMaiUseCase, final CancelLichDatUseCase cancelLichDatUseCase, final RescheduleLichDatUseCase rescheduleLichDatUseCase) {
+    public LichDatController(final CreateLichDatUseCase createLichDatUseCase,
+                             final CheckInLichDatUseCase checkInLichDatUseCase,
+                             final AddChiTietDichVuUseCase addChiTietDichVuUseCase,
+                             final CheckOutLichDatUseCase checkOutLichDatUseCase,
+                             final ApplyKhuyenMaiUseCase applyKhuyenMaiUseCase,
+                             final CancelLichDatUseCase cancelLichDatUseCase,
+                             final RescheduleLichDatUseCase rescheduleLichDatUseCase) {
         this.createLichDatUseCase = createLichDatUseCase;
         this.checkInLichDatUseCase = checkInLichDatUseCase;
         this.addChiTietDichVuUseCase = addChiTietDichVuUseCase;
@@ -66,49 +72,124 @@ public class LichDatController {
     }
 
     @PostMapping
-    public ApiResponse<CreateLichDatResponse> createLichDat(@Valid @RequestBody final CreateLichDatRequest request, final Principal principal) {
+    public ApiResponse<CreateLichDatResponse> createLichDat(@Valid @RequestBody final CreateLichDatRequest request,
+                                                            final Principal principal) {
         final CreateLichDatResult result = createLichDatUseCase.createLichDat(toCommand(request, principal));
-        return ApiResponse.success(new CreateLichDatResponse(result.lichdatId().value(), result.lichdatCode(), result.status()));
+        return ApiResponse.success(new CreateLichDatResponse(result.lichdatId().value(),
+                result.lichdatCode(),
+                result.status()));
     }
 
     @PostMapping("/{lichdatId}/check-in")
-    public ApiResponse<TrangThaiLichDatResponse> checkInLichDat(@PathVariable final UUID lichdatId, final Principal principal) {
-        final TrangThaiLichDatResult result = checkInLichDatUseCase.checkIn(new CheckInLichDatCommand(new LichDatId(lichdatId), currentNhanVienId(principal)));
-        return ApiResponse.success(new TrangThaiLichDatResponse(result.lichdatId().value(), result.lichdatCode(), result.status()));
+    public ApiResponse<TrangThaiLichDatResponse> checkInLichDat(@PathVariable final UUID lichdatId,
+                                                                final Principal principal) {
+        final TrangThaiLichDatResult result =
+                checkInLichDatUseCase.checkIn(new CheckInLichDatCommand(new LichDatId(lichdatId),
+                        currentNhanVienId(principal)));
+        return ApiResponse.success(new TrangThaiLichDatResponse(result.lichdatId().value(),
+                result.lichdatCode(),
+                result.status()));
     }
 
     @PostMapping("/{lichdatId}/service-items")
-    public ApiResponse<AddChiTietDichVuResponse> addDichVu(@PathVariable final UUID lichdatId, @Valid @RequestBody final AddChiTietDichVuRequest request, final Principal principal) {
-        final AddChiTietDichVuResult result = addChiTietDichVuUseCase.addDichVu(new AddChiTietDichVuCommand(new LichDatId(lichdatId), currentNhanVienId(principal), new DichVuId(request.dichVuId()), request.quantity(), request.note()));
-        return ApiResponse.success(new AddChiTietDichVuResponse(result.lichdatId().value(), result.dichVuId().value(), result.quantity(), result.unitPrice().amount(), result.lineTotal().amount(), result.updatedLichDatServiceAmount().amount()));
+    public ApiResponse<AddChiTietDichVuResponse> addDichVu(@PathVariable final UUID lichdatId,
+                                                           @Valid @RequestBody final AddChiTietDichVuRequest request,
+                                                           final Principal principal) {
+        final AddChiTietDichVuResult result =
+                addChiTietDichVuUseCase.addDichVu(new AddChiTietDichVuCommand(new LichDatId(lichdatId),
+                        currentNhanVienId(principal),
+                        new DichVuId(request.dichVuId()),
+                        request.quantity(),
+                        request.note()));
+        return ApiResponse.success(new AddChiTietDichVuResponse(result.lichdatId().value(),
+                result.dichVuId().value(),
+                result.quantity(),
+                result.unitPrice().amount(),
+                result.lineTotal().amount(),
+                result.updatedLichDatServiceAmount().amount()));
     }
 
     @PostMapping("/{lichdatId}/check-out")
-    public ApiResponse<CheckOutLichDatResponse> checkOutLichDat(@PathVariable final UUID lichdatId, @Valid @RequestBody final CheckOutLichDatRequest request, final Principal principal) {
-        final CheckOutLichDatResult result = checkOutLichDatUseCase.checkOut(new CheckOutLichDatCommand(new LichDatId(lichdatId), currentNhanVienId(principal), request.actualEndTime(), thanhtoanMethodOrCash(request.thanhtoanMethod()), request.transactionCode(), request.overtimeAmount() == null ? Money.zero() : Money.of(request.overtimeAmount())));
-        return ApiResponse.success(new CheckOutLichDatResponse(result.lichdatId().value(), result.lichdatCode(), result.status(), result.loaisanAmount().amount(), result.overtimeAmount().amount(), result.serviceAmount().amount(), result.discountAmount().amount(), result.depositAmount().amount(), result.finalAmount().amount(), result.thanhtoanId() == null ? null : result.thanhtoanId().value()));
+    public ApiResponse<CheckOutLichDatResponse> checkOutLichDat(@PathVariable final UUID lichdatId,
+                                                                @Valid @RequestBody final CheckOutLichDatRequest request,
+                                                                final Principal principal) {
+        final CheckOutLichDatResult result =
+                checkOutLichDatUseCase.checkOut(new CheckOutLichDatCommand(new LichDatId(lichdatId),
+                        currentNhanVienId(principal),
+                        request.actualEndTime(),
+                        thanhtoanMethodOrCash(request.thanhtoanMethod()),
+                        request.transactionCode(),
+                        request.overtimeAmount() == null ? Money.zero() : Money.of(request.overtimeAmount())));
+        return ApiResponse.success(new CheckOutLichDatResponse(result.lichdatId().value(),
+                result.lichdatCode(),
+                result.status(),
+                result.loaisanAmount().amount(),
+                result.overtimeAmount().amount(),
+                result.serviceAmount().amount(),
+                result.discountAmount().amount(),
+                result.depositAmount().amount(),
+                result.finalAmount().amount(),
+                result.thanhtoanId() == null ? null : result.thanhtoanId().value()));
     }
 
     @PostMapping("/{lichdatId}/khuyenmai")
-    public ApiResponse<ApplyKhuyenMaiResponse> applyKhuyenMai(@PathVariable final UUID lichdatId, @Valid @RequestBody final ApplyKhuyenMaiRequest request, final Principal principal) {
-        final ApplyKhuyenMaiResult result = applyKhuyenMaiUseCase.applyKhuyenMai(new ApplyKhuyenMaiCommand(new LichDatId(lichdatId), currentNhanVienId(principal), request.khuyenmaiCode()));
-        return ApiResponse.success(new ApplyKhuyenMaiResponse(result.lichdatId().value(), result.khuyenmaiCode(), result.discountAmount().amount(), result.status()));
+    public ApiResponse<ApplyKhuyenMaiResponse> applyKhuyenMai(@PathVariable final UUID lichdatId,
+                                                              @Valid @RequestBody final ApplyKhuyenMaiRequest request,
+                                                              final Principal principal) {
+        final ApplyKhuyenMaiResult result =
+                applyKhuyenMaiUseCase.applyKhuyenMai(new ApplyKhuyenMaiCommand(new LichDatId(lichdatId),
+                        currentNhanVienId(principal),
+                        request.khuyenmaiCode()));
+        return ApiResponse.success(new ApplyKhuyenMaiResponse(result.lichdatId().value(),
+                result.khuyenmaiCode(),
+                result.discountAmount().amount(),
+                result.status()));
     }
 
     @PostMapping("/{lichdatId}/cancel")
-    public ApiResponse<CancelLichDatResponse> cancelLichDat(@PathVariable final UUID lichdatId, @Valid @RequestBody final CancelLichDatRequest request, final Principal principal) {
-        final CancelLichDatResult result = cancelLichDatUseCase.cancelLichDat(new CancelLichDatCommand(new LichDatId(lichdatId), currentNhanVienId(principal), request.reason(), request.refundAmount() == null ? Money.zero() : Money.of(request.refundAmount()), thanhtoanMethodOrCash(request.refundPhuongThuc()), request.transactionCode()));
-        return ApiResponse.success(new CancelLichDatResponse(result.lichdatId().value(), result.lichdatCode(), result.status(), result.cancelledReason(), result.refundAmount().amount(), result.refundThanhToanId() == null ? null : result.refundThanhToanId().value()));
+    public ApiResponse<CancelLichDatResponse> cancelLichDat(@PathVariable final UUID lichdatId,
+                                                            @Valid @RequestBody final CancelLichDatRequest request,
+                                                            final Principal principal) {
+        final CancelLichDatResult result =
+                cancelLichDatUseCase.cancelLichDat(new CancelLichDatCommand(new LichDatId(lichdatId),
+                        currentNhanVienId(principal),
+                        request.reason(),
+                        request.refundAmount() == null ? Money.zero() : Money.of(request.refundAmount()),
+                        thanhtoanMethodOrCash(request.refundPhuongThuc()),
+                        request.transactionCode()));
+        return ApiResponse.success(new CancelLichDatResponse(result.lichdatId().value(),
+                result.lichdatCode(),
+                result.status(),
+                result.cancelledReason(),
+                result.refundAmount().amount(),
+                result.refundThanhToanId() == null ? null : result.refundThanhToanId().value()));
     }
 
     @PutMapping("/{lichdatId}/schedule")
-    public ApiResponse<RescheduleLichDatResponse> rescheduleLichDat(@PathVariable final UUID lichdatId, @Valid @RequestBody final RescheduleLichDatRequest request, final Principal principal) {
-        final RescheduleLichDatResult result = rescheduleLichDatUseCase.reschedule(new RescheduleLichDatCommand(new LichDatId(lichdatId), currentNhanVienId(principal), new LoaiSanId(request.loaisanId()), new TimeRange(request.startTime(), request.endTime())));
-        return ApiResponse.success(new RescheduleLichDatResponse(result.lichdatId().value(), result.lichdatCode(), result.loaisanId().value(), result.timeRange().startTime(), result.timeRange().endTime(), result.status()));
+    public ApiResponse<RescheduleLichDatResponse> rescheduleLichDat(@PathVariable final UUID lichdatId,
+                                                                    @Valid @RequestBody final RescheduleLichDatRequest request,
+                                                                    final Principal principal) {
+        final RescheduleLichDatResult result =
+                rescheduleLichDatUseCase.reschedule(new RescheduleLichDatCommand(new LichDatId(lichdatId),
+                        currentNhanVienId(principal),
+                        new LoaiSanId(request.loaisanId()),
+                        new TimeRange(request.startTime(), request.endTime())));
+        return ApiResponse.success(new RescheduleLichDatResponse(result.lichdatId().value(),
+                result.lichdatCode(),
+                result.loaisanId().value(),
+                result.timeRange().startTime(),
+                result.timeRange().endTime(),
+                result.status()));
     }
 
     private CreateLichDatCommand toCommand(final CreateLichDatRequest request, final Principal principal) {
-        return new CreateLichDatCommand(request.khachhangId() == null ? null : new KhachHangId(request.khachhangId()), currentNhanVienId(principal), new LoaiSanId(request.loaisanId()), new TimeRange(request.startTime(), request.endTime()), request.depositAmount() == null ? Money.zero() : Money.of(request.depositAmount()), thanhtoanMethodOrCash(request.depositPhuongThuc()), request.depositTransactionCode());
+        return new CreateLichDatCommand(request.khachhangId() == null ? null : new KhachHangId(request.khachhangId()),
+                currentNhanVienId(principal),
+                new LoaiSanId(request.loaisanId()),
+                new TimeRange(request.startTime(), request.endTime()),
+                request.depositAmount() == null ? Money.zero() : Money.of(request.depositAmount()),
+                thanhtoanMethodOrCash(request.depositPhuongThuc()),
+                request.depositTransactionCode());
     }
 
     private NhanVienId currentNhanVienId(final Principal principal) {

@@ -29,21 +29,67 @@ class PaymentIntentJpaEntity {
     @Column(name = "confirmed_at")
     private LocalDateTime confirmedAt;
 
-    UUID getId() { return id; }
-    UUID getLichdatId() { return lichdatId; }
-    BigDecimal getAmount() { return amount; }
-    PaymentIntentStatus getStatus() { return status; }
-    String getQrPayload() { return qrPayload; }
-    String getWebhookSecret() { return webhookSecret; }
-    LocalDateTime getCreatedAt() { return createdAt; }
-    LocalDateTime getConfirmedAt() { return confirmedAt; }
+    UUID getId() {
+        return id;
+    }
 
-    void setId(UUID id) { this.id = id; }
-    void setLichdatId(UUID lichdatId) { this.lichdatId = lichdatId; }
-    void setAmount(BigDecimal amount) { this.amount = amount; }
-    void setStatus(PaymentIntentStatus status) { this.status = status; }
-    void setQrPayload(String qrPayload) { this.qrPayload = qrPayload; }
-    void setWebhookSecret(String webhookSecret) { this.webhookSecret = webhookSecret; }
-    void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
-    void setConfirmedAt(LocalDateTime confirmedAt) { this.confirmedAt = confirmedAt; }
+    UUID getLichdatId() {
+        return lichdatId;
+    }
+
+    BigDecimal getAmount() {
+        return amount;
+    }
+
+    PaymentIntentStatus getStatus() {
+        return status;
+    }
+
+    String getQrPayload() {
+        return qrPayload;
+    }
+
+    String getWebhookSecret() {
+        return webhookSecret;
+    }
+
+    LocalDateTime getCreatedAt() {
+        return createdAt;
+    }
+
+    LocalDateTime getConfirmedAt() {
+        return confirmedAt;
+    }
+
+    void setId(UUID id) {
+        this.id = id;
+    }
+
+    void setLichdatId(UUID lichdatId) {
+        this.lichdatId = lichdatId;
+    }
+
+    void setAmount(BigDecimal amount) {
+        this.amount = amount;
+    }
+
+    void setStatus(PaymentIntentStatus status) {
+        this.status = status;
+    }
+
+    void setQrPayload(String qrPayload) {
+        this.qrPayload = qrPayload;
+    }
+
+    void setWebhookSecret(String webhookSecret) {
+        this.webhookSecret = webhookSecret;
+    }
+
+    void setCreatedAt(LocalDateTime createdAt) {
+        this.createdAt = createdAt;
+    }
+
+    void setConfirmedAt(LocalDateTime confirmedAt) {
+        this.confirmedAt = confirmedAt;
+    }
 }

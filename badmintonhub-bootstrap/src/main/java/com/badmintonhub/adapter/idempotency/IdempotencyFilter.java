@@ -43,7 +43,9 @@ class IdempotencyFilter extends OncePerRequestFilter {
     }
 
     @Override
-    protected void doFilterInternal(final HttpServletRequest request, final HttpServletResponse response, final FilterChain filterChain) throws ServletException, IOException {
+    protected void doFilterInternal(final HttpServletRequest request,
+                                    final HttpServletResponse response,
+                                    final FilterChain filterChain) throws ServletException, IOException {
         final String key = request.getHeader(HEADER);
         if (key == null || key.isBlank() || !isCriticalWrite(request)) {
             filterChain.doFilter(request, response);
@@ -59,7 +61,8 @@ class IdempotencyFilter extends OncePerRequestFilter {
         }
 
         if (!insertProcessing(key, hash)) {
-            findStored(key).ifPresentOrElse(storedResponse -> replayOrReject(storedResponse, hash, response), () -> writeConflict(response, "Idempotency key is being processed"));
+            findStored(key).ifPresentOrElse(storedResponse -> replayOrReject(storedResponse, hash, response),
+                    () -> writeConflict(response, "Idempotency key is being processed"));
             return;
         }
 
@@ -80,11 +83,15 @@ class IdempotencyFilter extends OncePerRequestFilter {
             return false;
         }
         final String path = request.getRequestURI();
-        return path.equals("/api/v1/lichdats") || path.matches("/api/v1/lichdats/[^/]+/(check-in|service-items|check-out|khuyenmai|cancel)");
+        return path.equals("/api/v1/lichdats") || path.matches(
+                "/api/v1/lichdats/[^/]+/(check-in|service-items|check-out|khuyenmai|cancel)");
     }
 
     private String requestHash(final CachedBodyHttpServletRequest request) {
-        final String input = request.getMethod() + "|" + request.getRequestURI() + "|" + (request.getQueryString() == null ? "" : request.getQueryString()) + "|" + new String(request.body(), StandardCharsets.UTF_8);
+        final String input =
+                request.getMethod() + "|" + request.getRequestURI() + "|" + (request.getQueryString() == null
+                        ? ""
+                        : request.getQueryString()) + "|" + new String(request.body(), StandardCharsets.UTF_8);
         try {
             final MessageDigest digest = MessageDigest.getInstance("SHA-256");
             return String.format("%064x", new BigInteger(1, digest.digest(input.getBytes(StandardCharsets.UTF_8))));
@@ -95,21 +102,36 @@ class IdempotencyFilter extends OncePerRequestFilter {
 
     private Optional<StoredResponse> findStored(final String key) {
         return jdbcTemplate.query("""
-                select request_hash, response_body, status_code, status
-                from idempotency_keys
-                where request_key = :key
-                  and expired_at > current_timestamp
-                """, Map.of("key", key), (rs, rowNum) -> new StoredResponse(rs.getString("request_hash"), rs.getString("response_body"), rs.getInt("status_code"), rs.getString("status"))).stream().findFirst();
+                        select request_hash, response_body, status_code, status
+                        from idempotency_keys
+                        where request_key = :key
+                          and expired_at > current_timestamp
+                        """,
+                Map.of("key", key),
+                (rs, rowNum) -> new StoredResponse(rs.getString("request_hash"),
+                        rs.getString("response_body"),
+                        rs.getInt("status_code"),
+                        rs.getString("status"))).stream().findFirst();
     }
 
     private boolean insertProcessing(final String key, final String hash) {
         try {
             return jdbcTemplate.update("""
-                    insert into idempotency_keys
-                        (id, request_key, request_hash, status, created_at, expired_at)
-                    values
-                        (:id, :key, :hash, :status, current_timestamp, :expiredAt)
-                    """, Map.of("id", UUID.randomUUID(), "key", key, "hash", hash, "status", DANG_XU_LY, "expiredAt", LocalDateTime.now().plusHours(24))) == 1;
+                            insert into idempotency_keys
+                                (id, request_key, request_hash, status, created_at, expired_at)
+                            values
+                                (:id, :key, :hash, :status, current_timestamp, :expiredAt)
+                            """,
+                    Map.of("id",
+                            UUID.randomUUID(),
+                            "key",
+                            key,
+                            "hash",
+                            hash,
+                            "status",
+                            DANG_XU_LY,
+                            "expiredAt",
+                            LocalDateTime.now().plusHours(24))) == 1;
         } catch (DataIntegrityViolationException exception) {
             return false;
         }
@@ -118,12 +140,20 @@ class IdempotencyFilter extends OncePerRequestFilter {
 
     private void storeCompleted(final String key, final byte[] body, final int statusCode) {
         jdbcTemplate.update("""
-                update idempotency_keys
-                set response_body = :body,
-                    status_code = :statusCode,
-                    status = :status
-                where request_key = :key
-                """, Map.of("body", new String(body, StandardCharsets.UTF_8), "statusCode", statusCode, "status", HOAN_THANH, "key", key));
+                        update idempotency_keys
+                        set response_body = :body,
+                            status_code = :statusCode,
+                            status = :status
+                        where request_key = :key
+                        """,
+                Map.of("body",
+                        new String(body, StandardCharsets.UTF_8),
+                        "statusCode",
+                        statusCode,
+                        "status",
+                        HOAN_THANH,
+                        "key",
+                        key));
     }
 
     private void storeFailed(final String key) {
@@ -157,7 +187,8 @@ class IdempotencyFilter extends OncePerRequestFilter {
         try {
             response.setStatus(HttpServletResponse.SC_CONFLICT);
             response.setContentType(MediaType.APPLICATION_JSON_VALUE);
-            response.getWriter().write(objectMapper.writeValueAsString(ApiResponse.failure("IDEMPOTENCY_CONFLICT", message)));
+            response.getWriter()
+                    .write(objectMapper.writeValueAsString(ApiResponse.failure("IDEMPOTENCY_CONFLICT", message)));
         } catch (IOException exception) {
             throw new IllegalStateException("Unable to write idempotency conflict", exception);
         }

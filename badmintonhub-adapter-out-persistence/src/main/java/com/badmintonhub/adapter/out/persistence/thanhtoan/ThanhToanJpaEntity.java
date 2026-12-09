@@ -35,25 +35,77 @@ class ThanhToanJpaEntity {
     @Column(name = "paid_at", nullable = false)
     private LocalDateTime paidAt;
 
-    void setId(UUID id) { this.id = id; }
-    void setLichDatId(UUID lichdatId) { this.lichdatId = lichdatId; }
-    void setNhanVienId(UUID nhanvienId) { this.nhanvienId = nhanvienId; }
-    void setLoaiGiaoDich(LoaiGiaoDich thanhtoanType) { this.thanhtoanType = thanhtoanType; }
-    void setPhuongThuc(PhuongThuc thanhtoanMethod) { this.thanhtoanMethod = thanhtoanMethod; }
-    void setAmount(BigDecimal amount) { this.amount = amount; }
-    void setTransactionCode(String transactionCode) { this.transactionCode = transactionCode; }
-    void setStatus(TrangThaiThanhToan status) { this.status = status; }
-    void setPaidAt(LocalDateTime paidAt) { this.paidAt = paidAt; }
+    void setId(UUID id) {
+        this.id = id;
+    }
 
-    UUID getId() { return id; }
-    UUID getLichDatId() { return lichdatId; }
-    UUID getNhanVienId() { return nhanvienId; }
-    LoaiGiaoDich getThanhtoanType() { return thanhtoanType; }
-    PhuongThuc getThanhtoanMethod() { return thanhtoanMethod; }
-    BigDecimal getAmount() { return amount; }
-    String getTransactionCode() { return transactionCode; }
-    TrangThaiThanhToan getStatus() { return status; }
-    LocalDateTime getPaidAt() { return paidAt; }
+    void setLichDatId(UUID lichdatId) {
+        this.lichdatId = lichdatId;
+    }
+
+    void setNhanVienId(UUID nhanvienId) {
+        this.nhanvienId = nhanvienId;
+    }
+
+    void setLoaiGiaoDich(LoaiGiaoDich thanhtoanType) {
+        this.thanhtoanType = thanhtoanType;
+    }
+
+    void setPhuongThuc(PhuongThuc thanhtoanMethod) {
+        this.thanhtoanMethod = thanhtoanMethod;
+    }
+
+    void setAmount(BigDecimal amount) {
+        this.amount = amount;
+    }
+
+    void setTransactionCode(String transactionCode) {
+        this.transactionCode = transactionCode;
+    }
+
+    void setStatus(TrangThaiThanhToan status) {
+        this.status = status;
+    }
+
+    void setPaidAt(LocalDateTime paidAt) {
+        this.paidAt = paidAt;
+    }
+
+    UUID getId() {
+        return id;
+    }
+
+    UUID getLichDatId() {
+        return lichdatId;
+    }
+
+    UUID getNhanVienId() {
+        return nhanvienId;
+    }
+
+    LoaiGiaoDich getThanhtoanType() {
+        return thanhtoanType;
+    }
+
+    PhuongThuc getThanhtoanMethod() {
+        return thanhtoanMethod;
+    }
+
+    BigDecimal getAmount() {
+        return amount;
+    }
+
+    String getTransactionCode() {
+        return transactionCode;
+    }
+
+    TrangThaiThanhToan getStatus() {
+        return status;
+    }
+
+    LocalDateTime getPaidAt() {
+        return paidAt;
+    }
 }
 
 

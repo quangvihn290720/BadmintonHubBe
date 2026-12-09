@@ -32,7 +32,11 @@ public class FrontendQueryController {
     private final GetLichDatDetailUseCase getLichDatDetailUseCase;
     private final GetScheduleUseCase getScheduleUseCase;
 
-    public FrontendQueryController(final ListLoaiSansUseCase listLoaiSansUseCase, final ListDichVusUseCase listDichVusUseCase, final ListAvailableKhuyenMaisUseCase listAvailableKhuyenMaisUseCase, final GetLichDatDetailUseCase getLichDatDetailUseCase, final GetScheduleUseCase getScheduleUseCase) {
+    public FrontendQueryController(final ListLoaiSansUseCase listLoaiSansUseCase,
+                                   final ListDichVusUseCase listDichVusUseCase,
+                                   final ListAvailableKhuyenMaisUseCase listAvailableKhuyenMaisUseCase,
+                                   final GetLichDatDetailUseCase getLichDatDetailUseCase,
+                                   final GetScheduleUseCase getScheduleUseCase) {
         this.listLoaiSansUseCase = listLoaiSansUseCase;
         this.listDichVusUseCase = listDichVusUseCase;
         this.listAvailableKhuyenMaisUseCase = listAvailableKhuyenMaisUseCase;
@@ -66,7 +70,25 @@ public class FrontendQueryController {
     }
 
     private LichDatDetailResponse toResponse(final LichDatDetailResult result) {
-        return new LichDatDetailResponse(result.id(), result.lichdatCode(), result.khachhangId(), result.nhanvienId(), result.loaisanId(), result.khuyenmaiId(), result.startTime(), result.endTime(), result.actualEndTime(), result.depositAmount(), result.loaisanAmount(), result.overtimeAmount(), result.serviceAmount(), result.discountAmount(), result.finalAmount(), result.status(), result.cancelledReason(), result.dichVus(), result.thanhtoans());
+        return new LichDatDetailResponse(result.id(),
+                result.lichdatCode(),
+                result.khachhangId(),
+                result.nhanvienId(),
+                result.loaisanId(),
+                result.khuyenmaiId(),
+                result.startTime(),
+                result.endTime(),
+                result.actualEndTime(),
+                result.depositAmount(),
+                result.loaisanAmount(),
+                result.overtimeAmount(),
+                result.serviceAmount(),
+                result.discountAmount(),
+                result.finalAmount(),
+                result.status(),
+                result.cancelledReason(),
+                result.dichVus(),
+                result.thanhtoans());
     }
 }
 

@@ -46,10 +46,13 @@ import static org.mockito.Mockito.when;
 class LichDatKhuyenMaiCancellationApplicationServiceTest {
 
     private static final LichDatId BOOKING_ID = new LichDatId(UUID.fromString("33333333-3333-3333-3333-333333333333"));
-    private static final KhuyenMaiId PROMOTION_ID = new KhuyenMaiId(UUID.fromString("66666666-6666-6666-6666-666666666666"));
-    private static final NhanVienId EMPLOYEE_ID = new NhanVienId(UUID.fromString("11111111-1111-1111-1111-111111111111"));
+    private static final KhuyenMaiId PROMOTION_ID =
+            new KhuyenMaiId(UUID.fromString("66666666-6666-6666-6666-666666666666"));
+    private static final NhanVienId EMPLOYEE_ID =
+            new NhanVienId(UUID.fromString("11111111-1111-1111-1111-111111111111"));
     private static final LoaiSanId COURT_ID = new LoaiSanId(UUID.fromString("22222222-2222-2222-2222-222222222222"));
-    private static final TimeRange TIME_RANGE = new TimeRange(LocalDateTime.of(2026, 6, 5, 18, 0), LocalDateTime.of(2026, 6, 5, 20, 0));
+    private static final TimeRange TIME_RANGE =
+            new TimeRange(LocalDateTime.of(2026, 6, 5, 18, 0), LocalDateTime.of(2026, 6, 5, 20, 0));
 
     private LichDatRepository lichdatRepository;
     private KhuyenMaiRepository khuyenmaiRepository;
@@ -77,11 +80,13 @@ class LichDatKhuyenMaiCancellationApplicationServiceTest {
     @Test
     void applyFixedKhuyenMaiStoresDiscountAndConsumesKhuyenMaiAtomically() {
         when(lichdatRepository.findById(BOOKING_ID)).thenReturn(Optional.of(playingLichDat()));
-        when(khuyenmaiRepository.findByCode("SAVE50")).thenReturn(Optional.of(activeKhuyenMai(LoaiGiamGia.FIXED_AMOUNT, BigDecimal.valueOf(50000))));
+        when(khuyenmaiRepository.findByCode("SAVE50")).thenReturn(Optional.of(activeKhuyenMai(LoaiGiamGia.FIXED_AMOUNT,
+                BigDecimal.valueOf(50000))));
         when(khuyenmaiRepository.consumeIfAvailable(PROMOTION_ID)).thenReturn(true);
         when(lichdatRepository.save(any(LichDat.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        final ApplyKhuyenMaiResult result = service.applyKhuyenMai(new ApplyKhuyenMaiCommand(BOOKING_ID, EMPLOYEE_ID, "SAVE50"));
+        final ApplyKhuyenMaiResult result =
+                service.applyKhuyenMai(new ApplyKhuyenMaiCommand(BOOKING_ID, EMPLOYEE_ID, "SAVE50"));
 
         assertEquals("SAVE50", result.khuyenmaiCode());
         assertEquals(BigDecimal.valueOf(50000).setScale(2), result.discountAmount().amount());
@@ -93,11 +98,13 @@ class LichDatKhuyenMaiCancellationApplicationServiceTest {
     @Test
     void applyPercentageKhuyenMaiCalculatesDiscountFromPayableAmount() {
         when(lichdatRepository.findById(BOOKING_ID)).thenReturn(Optional.of(playingLichDat()));
-        when(khuyenmaiRepository.findByCode("TEN")).thenReturn(Optional.of(activeKhuyenMai(LoaiGiamGia.PERCENT, BigDecimal.TEN)));
+        when(khuyenmaiRepository.findByCode("TEN")).thenReturn(Optional.of(activeKhuyenMai(LoaiGiamGia.PERCENT,
+                BigDecimal.TEN)));
         when(khuyenmaiRepository.consumeIfAvailable(PROMOTION_ID)).thenReturn(true);
         when(lichdatRepository.save(any(LichDat.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        final ApplyKhuyenMaiResult result = service.applyKhuyenMai(new ApplyKhuyenMaiCommand(BOOKING_ID, EMPLOYEE_ID, "TEN"));
+        final ApplyKhuyenMaiResult result =
+                service.applyKhuyenMai(new ApplyKhuyenMaiCommand(BOOKING_ID, EMPLOYEE_ID, "TEN"));
 
         assertEquals(BigDecimal.valueOf(15000).setScale(2), result.discountAmount().amount());
     }
@@ -105,12 +112,14 @@ class LichDatKhuyenMaiCancellationApplicationServiceTest {
     @Test
     void applyKhuyenMaiToDepositedLichDatUsesScheduledLoaiSanAmount() {
         when(lichdatRepository.findById(BOOKING_ID)).thenReturn(Optional.of(depositedLichDat()));
-        when(khuyenmaiRepository.findByCode("TEN")).thenReturn(Optional.of(activeKhuyenMai(LoaiGiamGia.PERCENT, BigDecimal.TEN)));
+        when(khuyenmaiRepository.findByCode("TEN")).thenReturn(Optional.of(activeKhuyenMai(LoaiGiamGia.PERCENT,
+                BigDecimal.TEN)));
         when(khuyenmaiRepository.consumeIfAvailable(PROMOTION_ID)).thenReturn(true);
         when(loaisanPricingPort.basePricePerHour(COURT_ID)).thenReturn(Money.of(BigDecimal.valueOf(100000)));
         when(lichdatRepository.save(any(LichDat.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        final ApplyKhuyenMaiResult result = service.applyKhuyenMai(new ApplyKhuyenMaiCommand(BOOKING_ID, EMPLOYEE_ID, "TEN"));
+        final ApplyKhuyenMaiResult result =
+                service.applyKhuyenMai(new ApplyKhuyenMaiCommand(BOOKING_ID, EMPLOYEE_ID, "TEN"));
 
         assertEquals(BigDecimal.valueOf(15000).setScale(2), result.discountAmount().amount());
     }
@@ -118,7 +127,8 @@ class LichDatKhuyenMaiCancellationApplicationServiceTest {
     @Test
     void applyKhuyenMaiRejectsUnavailableKhuyenMaiWhenAtomicConsumeFails() {
         when(lichdatRepository.findById(BOOKING_ID)).thenReturn(Optional.of(playingLichDat()));
-        when(khuyenmaiRepository.findByCode("SAVE50")).thenReturn(Optional.of(activeKhuyenMai(LoaiGiamGia.FIXED_AMOUNT, BigDecimal.valueOf(50000))));
+        when(khuyenmaiRepository.findByCode("SAVE50")).thenReturn(Optional.of(activeKhuyenMai(LoaiGiamGia.FIXED_AMOUNT,
+                BigDecimal.valueOf(50000))));
         when(khuyenmaiRepository.consumeIfAvailable(PROMOTION_ID)).thenReturn(false);
 
         final BusinessException exception = assertThrows(BusinessException.class,
@@ -131,7 +141,8 @@ class LichDatKhuyenMaiCancellationApplicationServiceTest {
     @Test
     void applyKhuyenMaiRejectsCompletedLichDat() {
         when(lichdatRepository.findById(BOOKING_ID)).thenReturn(Optional.of(completedLichDat()));
-        when(khuyenmaiRepository.findByCode("SAVE50")).thenReturn(Optional.of(activeKhuyenMai(LoaiGiamGia.FIXED_AMOUNT, BigDecimal.valueOf(50000))));
+        when(khuyenmaiRepository.findByCode("SAVE50")).thenReturn(Optional.of(activeKhuyenMai(LoaiGiamGia.FIXED_AMOUNT,
+                BigDecimal.valueOf(50000))));
 
         final BusinessException exception = assertThrows(BusinessException.class,
                 () -> service.applyKhuyenMai(new ApplyKhuyenMaiCommand(BOOKING_ID, EMPLOYEE_ID, "SAVE50")));
@@ -146,7 +157,12 @@ class LichDatKhuyenMaiCancellationApplicationServiceTest {
         when(thanhtoanRepository.save(any(ThanhToan.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         final CancelLichDatResult result = service.cancelLichDat(new CancelLichDatCommand(
-                BOOKING_ID, EMPLOYEE_ID, "khachhang requested", Money.of(BigDecimal.valueOf(50000)), PhuongThuc.TIEN_MAT, "RF-1"));
+                BOOKING_ID,
+                EMPLOYEE_ID,
+                "khachhang requested",
+                Money.of(BigDecimal.valueOf(50000)),
+                PhuongThuc.TIEN_MAT,
+                "RF-1"));
 
         assertEquals(TrangThaiLichDat.DA_HUY, result.status());
         verify(thanhtoanRepository).save(argThat(thanhtoan -> thanhtoan.getType() == LoaiGiaoDich.HOAN_TIEN
@@ -158,7 +174,12 @@ class LichDatKhuyenMaiCancellationApplicationServiceTest {
         when(lichdatRepository.findById(BOOKING_ID)).thenReturn(Optional.of(completedLichDat()));
 
         final BusinessException exception = assertThrows(BusinessException.class,
-                () -> service.cancelLichDat(new CancelLichDatCommand(BOOKING_ID, EMPLOYEE_ID, "late", Money.zero(), PhuongThuc.TIEN_MAT, null)));
+                () -> service.cancelLichDat(new CancelLichDatCommand(BOOKING_ID,
+                        EMPLOYEE_ID,
+                        "late",
+                        Money.zero(),
+                        PhuongThuc.TIEN_MAT,
+                        null)));
 
         assertEquals(ErrorCode.VALIDATION_ERROR, exception.getErrorCode());
     }
@@ -168,7 +189,12 @@ class LichDatKhuyenMaiCancellationApplicationServiceTest {
         when(lichdatRepository.findById(BOOKING_ID)).thenReturn(Optional.of(playingLichDat()));
 
         final BusinessException exception = assertThrows(BusinessException.class,
-                () -> service.cancelLichDat(new CancelLichDatCommand(BOOKING_ID, EMPLOYEE_ID, "late", Money.zero(), PhuongThuc.TIEN_MAT, null)));
+                () -> service.cancelLichDat(new CancelLichDatCommand(BOOKING_ID,
+                        EMPLOYEE_ID,
+                        "late",
+                        Money.zero(),
+                        PhuongThuc.TIEN_MAT,
+                        null)));
 
         assertEquals(ErrorCode.VALIDATION_ERROR, exception.getErrorCode());
     }

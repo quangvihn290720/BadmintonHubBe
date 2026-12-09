@@ -1,0 +1,573 @@
+{
+  "runId": "20261209-072549",
+  "api": "https://api-badminton.quangvinh.me",
+  "fe": "https://badminton.quangvinh.me",
+  "passed": 69,
+  "total": 69,
+  "checks": [
+    {
+      "group": "Infra",
+      "name": "API health qua Cloudflare Tunnel",
+      "result": "PASS",
+      "expected": "200",
+      "actual": "200"
+    },
+    {
+      "group": "Infra",
+      "name": "Phản hồi đi qua Cloudflare",
+      "result": "PASS",
+      "expected": "header cf-ray",
+      "actual": "a66fdffe7edcecd9-SIN"
+    },
+    {
+      "group": "Infra",
+      "name": "Frontend SPA phục vụ được",
+      "result": "PASS",
+      "expected": "200 + <app-root>",
+      "actual": "200"
+    },
+    {
+      "group": "Infra",
+      "name": "Frontend cấu hình API domain riêng",
+      "result": "PASS",
+      "expected": "env.js chứa https://api-badminton.quangvinh.me",
+      "actual": "window.__BADMINTONHUB_CONFIG__ = { apiBaseUrl: \"https://api-badminton.quangvinh.me/api/v1\" };"
+    },
+    {
+      "group": "Infra",
+      "name": "Truy cập trực tiếp IP VPS cổng 3000 bị chặn (chỉ qua Tunnel)",
+      "result": "PASS",
+      "expected": "không kết nối được",
+      "actual": "blocked"
+    },
+    {
+      "group": "Infra",
+      "name": "Truy cập trực tiếp IP VPS cổng 8080 bị chặn (chỉ qua Tunnel)",
+      "result": "PASS",
+      "expected": "không kết nối được",
+      "actual": "blocked"
+    },
+    {
+      "group": "Infra",
+      "name": "Truy cập trực tiếp IP VPS cổng 5432 bị chặn (chỉ qua Tunnel)",
+      "result": "PASS",
+      "expected": "không kết nối được",
+      "actual": "blocked"
+    },
+    {
+      "group": "Infra",
+      "name": "Truy cập trực tiếp IP VPS cổng 6379 bị chặn (chỉ qua Tunnel)",
+      "result": "PASS",
+      "expected": "không kết nối được",
+      "actual": "blocked"
+    },
+    {
+      "group": "Headers",
+      "name": "API: strict-transport-security",
+      "result": "PASS",
+      "expected": "có 'max-age'",
+      "actual": "max-age=31536000 ; includeSubDomains"
+    },
+    {
+      "group": "Headers",
+      "name": "API: content-security-policy",
+      "result": "PASS",
+      "expected": "có 'default-src'",
+      "actual": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
+    },
+    {
+      "group": "Headers",
+      "name": "API: x-frame-options",
+      "result": "PASS",
+      "expected": "có 'DENY'",
+      "actual": "DENY"
+    },
+    {
+      "group": "Headers",
+      "name": "API: x-content-type-options",
+      "result": "PASS",
+      "expected": "có 'nosniff'",
+      "actual": "nosniff"
+    },
+    {
+      "group": "Headers",
+      "name": "API: referrer-policy",
+      "result": "PASS",
+      "expected": "có 'giá trị'",
+      "actual": "no-referrer"
+    },
+    {
+      "group": "Headers",
+      "name": "Frontend: strict-transport-security",
+      "result": "PASS",
+      "expected": "có 'max-age'",
+      "actual": "max-age=31536000; includeSubDomains"
+    },
+    {
+      "group": "Headers",
+      "name": "Frontend: content-security-policy",
+      "result": "PASS",
+      "expected": "có 'default-src'",
+      "actual": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://api-badminton.quangvinh.me; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'"
+    },
+    {
+      "group": "Headers",
+      "name": "Frontend: x-frame-options",
+      "result": "PASS",
+      "expected": "có 'DENY'",
+      "actual": "DENY"
+    },
+    {
+      "group": "Headers",
+      "name": "Frontend: x-content-type-options",
+      "result": "PASS",
+      "expected": "có 'nosniff'",
+      "actual": "nosniff"
+    },
+    {
+      "group": "Headers",
+      "name": "Frontend: referrer-policy",
+      "result": "PASS",
+      "expected": "có 'giá trị'",
+      "actual": "strict-origin-when-cross-origin"
+    },
+    {
+      "group": "CORS",
+      "name": "Origin hợp lệ được phép",
+      "result": "PASS",
+      "expected": "ACAO = https://badminton.quangvinh.me",
+      "actual": "200 ACAO=https://badminton.quangvinh.me"
+    },
+    {
+      "group": "CORS",
+      "name": "Origin lạ bị chặn",
+      "result": "PASS",
+      "expected": "403, không có ACAO",
+      "actual": "403 ACAO=None"
+    },
+    {
+      "group": "AuthN",
+      "name": "ADMIN đăng nhập (mật khẩu đã xoay vòng, không phải admin123)",
+      "result": "PASS",
+      "expected": "200 + accessToken",
+      "actual": "200"
+    },
+    {
+      "group": "AuthN",
+      "name": "Mật khẩu demo mặc định admin123 không còn dùng được",
+      "result": "PASS",
+      "expected": "401",
+      "actual": "401"
+    },
+    {
+      "group": "AuthN",
+      "name": "Đăng ký khách A",
+      "result": "PASS",
+      "expected": "201",
+      "actual": "201 verify.a.1796775949267@example.com"
+    },
+    {
+      "group": "AuthN",
+      "name": "Đăng ký khách B",
+      "result": "PASS",
+      "expected": "201",
+      "actual": "201 verify.b.1796775949267@example.com"
+    },
+    {
+      "group": "XSS",
+      "name": "Input chứa <script> bị từ chối",
+      "result": "PASS",
+      "expected": "400 VALIDATION_ERROR",
+      "actual": "400 Full name is invalid"
+    },
+    {
+      "group": "AuthN",
+      "name": "Chính sách mật khẩu (thiếu chữ cái) bị từ chối",
+      "result": "PASS",
+      "expected": "400",
+      "actual": "400"
+    },
+    {
+      "group": "AuthN",
+      "name": "Chưa xác thực email -> không được đăng nhập",
+      "result": "PASS",
+      "expected": "403 EMAIL_NOT_VERIFIED",
+      "actual": "403 EMAIL_NOT_VERIFIED"
+    },
+    {
+      "group": "AuthN",
+      "name": "Token xác thực email giả bị từ chối",
+      "result": "PASS",
+      "expected": "400",
+      "actual": "400"
+    },
+    {
+      "group": "Email",
+      "name": "Observer kích hoạt email xác thực (Resend) cho A",
+      "result": "PASS",
+      "expected": "log VERIFY_EMAIL (SENT/SKIPPED/FAILED)",
+      "actual": "SKIPPED provider=RESEND id=None"
+    },
+    {
+      "group": "Email",
+      "name": "Observer kích hoạt email xác thực (Resend) cho B",
+      "result": "PASS",
+      "expected": "log VERIFY_EMAIL (SENT/SKIPPED/FAILED)",
+      "actual": "SKIPPED provider=RESEND id=None"
+    },
+    {
+      "group": "AuthN",
+      "name": "ADMIN xác thực thủ công tài khoản A",
+      "result": "PASS",
+      "expected": "200",
+      "actual": "200"
+    },
+    {
+      "group": "AuthN",
+      "name": "Khách A đăng nhập nhận Access + Refresh token",
+      "result": "PASS",
+      "expected": "200, role=CUSTOMER, expiresIn=900s",
+      "actual": "200 role=CUSTOMER expiresIn=900 refreshExpiresIn=604800"
+    },
+    {
+      "group": "AuthN",
+      "name": "ADMIN xác thực thủ công tài khoản B",
+      "result": "PASS",
+      "expected": "200",
+      "actual": "200"
+    },
+    {
+      "group": "AuthN",
+      "name": "Khách B đăng nhập nhận Access + Refresh token",
+      "result": "PASS",
+      "expected": "200, role=CUSTOMER, expiresIn=900s",
+      "actual": "200 role=CUSTOMER expiresIn=900 refreshExpiresIn=604800"
+    },
+    {
+      "group": "AuthN",
+      "name": "JWT có iss/jti/exp, không chứa mật khẩu",
+      "result": "PASS",
+      "expected": "iss=badmintonhub, jti, exp",
+      "actual": "{\"iss\": \"badmintonhub\", \"role\": \"CUSTOMER\", \"sub_type\": \"CUSTOMER\", \"typ\": \"access\"}"
+    },
+    {
+      "group": "AuthN",
+      "name": "JWT bị sửa (role=ADMIN) bị từ chối",
+      "result": "PASS",
+      "expected": "401",
+      "actual": "401"
+    },
+    {
+      "group": "AuthN",
+      "name": "JWT alg=none bị từ chối",
+      "result": "PASS",
+      "expected": "401",
+      "actual": "401"
+    },
+    {
+      "group": "Booking",
+      "name": "Khách xem danh sách sân",
+      "result": "PASS",
+      "expected": "200, >0 sân SAN_SONG",
+      "actual": "200 8 sân"
+    },
+    {
+      "group": "Race",
+      "name": "6 request đồng thời (A,B) cùng sân/cùng giờ -> chỉ 1 thành công",
+      "result": "PASS",
+      "expected": "1 x 201, 5 x 409 BOOKING_TIME_CONFLICT",
+      "actual": "[201, 409, 409, 409, 409, 409] sân COURT-04 2026-12-21T09:00:00"
+    },
+    {
+      "group": "IDOR",
+      "name": "Chủ đơn xem được đơn của mình",
+      "result": "PASS",
+      "expected": "200",
+      "actual": "200"
+    },
+    {
+      "group": "IDOR",
+      "name": "Khách B xem đơn của A -> bị chặn",
+      "result": "PASS",
+      "expected": "403/404",
+      "actual": "404 RESOURCE_NOT_FOUND"
+    },
+    {
+      "group": "IDOR",
+      "name": "Khách B hủy đơn của A -> bị chặn",
+      "result": "PASS",
+      "expected": "403/404",
+      "actual": "404"
+    },
+    {
+      "group": "IDOR",
+      "name": "Khách B check-in đơn của A -> bị chặn",
+      "result": "PASS",
+      "expected": "403/404",
+      "actual": "404"
+    },
+    {
+      "group": "IDOR",
+      "name": "Danh sách 'đơn của tôi' không lộ đơn người khác",
+      "result": "PASS",
+      "expected": "không chứa đơn của người khác",
+      "actual": "200 leaked=0"
+    },
+    {
+      "group": "RBAC",
+      "name": "CUSTOMER gọi API ADMIN (email-logs) -> 403",
+      "result": "PASS",
+      "expected": "403",
+      "actual": "403"
+    },
+    {
+      "group": "RBAC",
+      "name": "CUSTOMER gọi API ADMIN (nhanviens) -> 403",
+      "result": "PASS",
+      "expected": "403",
+      "actual": "403"
+    },
+    {
+      "group": "RBAC",
+      "name": "CUSTOMER gọi API nhân viên (hủy lịch quầy) -> 403",
+      "result": "PASS",
+      "expected": "403",
+      "actual": "403"
+    },
+    {
+      "group": "RBAC",
+      "name": "CUSTOMER xem báo cáo doanh thu -> 403",
+      "result": "PASS",
+      "expected": "403",
+      "actual": "403"
+    },
+    {
+      "group": "RBAC",
+      "name": "Không có token -> 401",
+      "result": "PASS",
+      "expected": "401",
+      "actual": "401"
+    },
+    {
+      "group": "RBAC",
+      "name": "Token nhân viên gọi API khách -> 403",
+      "result": "PASS",
+      "expected": "403",
+      "actual": "403"
+    },
+    {
+      "group": "State",
+      "name": "Check-in ngoài khung giờ cho phép bị từ chối",
+      "result": "PASS",
+      "expected": "400",
+      "actual": "400 Self check-in is only available from 30 minutes before to 15 minutes after start time"
+    },
+    {
+      "group": "Booking",
+      "name": "Khách A đặt sân bắt đầu sau 10 phút",
+      "result": "PASS",
+      "expected": "201",
+      "actual": "ok"
+    },
+    {
+      "group": "State",
+      "name": "Tự check-in trong khung giờ -> DA_COC => DANG_CHOI",
+      "result": "PASS",
+      "expected": "200 status=DANG_CHOI",
+      "actual": "200 DANG_CHOI"
+    },
+    {
+      "group": "State",
+      "name": "Không thể hủy online đơn đã check-in / sát giờ chơi (<2h)",
+      "result": "PASS",
+      "expected": "400",
+      "actual": "400 Online cancellation is only allowed at least 120 minutes before start time"
+    },
+    {
+      "group": "State",
+      "name": "Chủ đơn hủy đơn (>2h trước giờ chơi) -> DA_HUY",
+      "result": "PASS",
+      "expected": "200 status=DA_HUY",
+      "actual": "200 DA_HUY"
+    },
+    {
+      "group": "State",
+      "name": "Hủy lần 2 bị từ chối (DaHuyState)",
+      "result": "PASS",
+      "expected": "400 'already cancelled'",
+      "actual": "400 LichDat is already cancelled"
+    },
+    {
+      "group": "Booking",
+      "name": "Sau khi hủy, khung giờ được giải phóng cho người khác",
+      "result": "PASS",
+      "expected": "201",
+      "actual": "201"
+    },
+    {
+      "group": "Email",
+      "name": "Observer kích hoạt email BOOKING_CREATED",
+      "result": "PASS",
+      "expected": "có log",
+      "actual": "có"
+    },
+    {
+      "group": "Email",
+      "name": "Observer kích hoạt email BOOKING_CHECKED_IN",
+      "result": "PASS",
+      "expected": "có log",
+      "actual": "có"
+    },
+    {
+      "group": "Email",
+      "name": "Observer kích hoạt email BOOKING_CANCELLED",
+      "result": "PASS",
+      "expected": "có log",
+      "actual": "có"
+    },
+    {
+      "group": "Token",
+      "name": "Refresh hợp lệ -> cặp token mới (rotation)",
+      "result": "PASS",
+      "expected": "200, refreshToken mới",
+      "actual": "200"
+    },
+    {
+      "group": "Token",
+      "name": "Dùng lại refresh token cũ -> 401",
+      "result": "PASS",
+      "expected": "401",
+      "actual": "401"
+    },
+    {
+      "group": "Token",
+      "name": "Phát hiện reuse -> thu hồi cả family (token mới cũng chết)",
+      "result": "PASS",
+      "expected": "401",
+      "actual": "401"
+    },
+    {
+      "group": "Token",
+      "name": "Logout thu hồi refresh token",
+      "result": "PASS",
+      "expected": "logout 200, refresh 401",
+      "actual": "200/401"
+    },
+    {
+      "group": "SQLi",
+      "name": "SQL Injection vào đăng nhập nhân viên -> 401 (không bypass, không 500)",
+      "result": "PASS",
+      "expected": "401",
+      "actual": "401"
+    },
+    {
+      "group": "RateLimit",
+      "name": "Spam đăng nhập khách (8 lần/phút) -> 429",
+      "result": "PASS",
+      "expected": "có 429",
+      "actual": "[401, 401, 429, 429, 429, 429, 429, 429]"
+    },
+    {
+      "group": "RateLimit",
+      "name": "Brute-force đăng nhập nhân viên -> 429",
+      "result": "PASS",
+      "expected": "có 429",
+      "actual": "[401, 401, 429, 429, 429, 429, 429, 429]"
+    },
+    {
+      "group": "RateLimit",
+      "name": "429 kèm Retry-After",
+      "result": "PASS",
+      "expected": "Retry-After",
+      "actual": "429 Retry-After=40"
+    },
+    {
+      "group": "RateLimit",
+      "name": "Spam API gửi lại email xác thực (Resend) -> 429",
+      "result": "PASS",
+      "expected": "có 429",
+      "actual": "[202, 202, 202, 429, 429, 429]"
+    }
+  ],
+  "log": [
+    "07:25:49 GET https://api-badminton.quangvinh.me/api/v1/health -> 200 (277 ms) {\"code\": \"SUCCESS\", \"message\": \"Success\"}",
+    "07:25:49 GET https://badminton.quangvinh.me/ -> 200 (262 ms) \"<!doctype html>\\n<html lang=\\\"vi\\\">\\n\\n<head>\\n  <meta charset=\\\"utf-8\\\">\\n  <title>BadmintonHub - Hệ thống quản lý sân cầu lông</title>\\n  <meta name=\\\"description\\\" content=\\\"BadmintonHub - Hệ thống quản lý đặt sân và",
+    "07:25:49 GET https://badminton.quangvinh.me/env.js -> 200 (227 ms) \"window.__BADMINTONHUB_CONFIG__ = { apiBaseUrl: \\\"https://api-badminton.quangvinh.me/api/v1\\\" };\"",
+    "TCP 118.x.x.x:3000 -> blocked",
+    "TCP 118.x.x.x:8080 -> blocked",
+    "TCP 118.x.x.x:5432 -> blocked",
+    "TCP 118.x.x.x:6379 -> blocked",
+    "07:25:58 OPTIONS https://api-badminton.quangvinh.me/api/v1/customer/auth/login -> 200 (254 ms) null",
+    "07:25:58 OPTIONS https://api-badminton.quangvinh.me/api/v1/customer/auth/login -> 403 (221 ms) \"Invalid CORS request\"",
+    "07:25:59 POST https://api-badminton.quangvinh.me/api/v1/auth/login -> 200 (618 ms) {\"code\": \"SUCCESS\", \"message\": \"Success\"}",
+    "07:25:59 POST https://api-badminton.quangvinh.me/api/v1/auth/login -> 401 (646 ms) {\"code\": \"UNAUTHORIZED\", \"message\": \"Invalid credentials\"}",
+    "07:26:00 POST https://api-badminton.quangvinh.me/api/v1/customer/auth/register -> 201 (643 ms) {\"code\": \"SUCCESS\", \"message\": \"Success\"}",
+    "07:26:01 POST https://api-badminton.quangvinh.me/api/v1/customer/auth/register -> 201 (605 ms) {\"code\": \"SUCCESS\", \"message\": \"Success\"}",
+    "07:26:01 POST https://api-badminton.quangvinh.me/api/v1/customer/auth/register -> 400 (237 ms) {\"code\": \"VALIDATION_ERROR\", \"message\": \"Full name is invalid\"}",
+    "07:26:01 POST https://api-badminton.quangvinh.me/api/v1/customer/auth/register -> 400 (213 ms) {\"code\": \"VALIDATION_ERROR\", \"message\": \"Password must contain letters and digits\"}",
+    "07:26:02 POST https://api-badminton.quangvinh.me/api/v1/customer/auth/login -> 403 (627 ms) {\"code\": \"EMAIL_NOT_VERIFIED\", \"message\": \"Email has not been verified\"}",
+    "07:26:02 GET https://api-badminton.quangvinh.me/api/v1/customer/auth/verify-email?token=invalid-token-123 -> 400 (237 ms) {\"code\": \"VALIDATION_ERROR\", \"message\": \"Invalid or expired verification token\"}",
+    "07:26:04 GET https://api-badminton.quangvinh.me/api/v1/admin/email-logs?limit=50 -> 200 (224 ms) {\"code\": \"SUCCESS\", \"message\": \"Success\"}",
+    "07:26:04 POST https://api-badminton.quangvinh.me/api/v1/admin/customer-accounts/82977e57-e9e6-4346-bb84-ef95e7a3243e/verify-email -> 200 (224 ms) {\"code\": \"SUCCESS\", \"message\": \"Success\"}",
+    "07:26:05 POST https://api-badminton.quangvinh.me/api/v1/customer/auth/login -> 200 (606 ms) {\"code\": \"SUCCESS\", \"message\": \"Success\"}",
+    "07:26:05 POST https://api-badminton.quangvinh.me/api/v1/admin/customer-accounts/247ed0ee-4506-4fde-bc49-b5f27ea57f9d/verify-email -> 200 (213 ms) {\"code\": \"SUCCESS\", \"message\": \"Success\"}",
+    "07:26:06 POST https://api-badminton.quangvinh.me/api/v1/customer/auth/login -> 200 (602 ms) {\"code\": \"SUCCESS\", \"message\": \"Success\"}",
+    "07:26:06 GET https://api-badminton.quangvinh.me/api/v1/admin/email-logs -> 401 (196 ms) {\"code\": \"UNAUTHORIZED\", \"message\": \"Invalid or expired token\"}",
+    "07:26:06 GET https://api-badminton.quangvinh.me/api/v1/customer/bookings -> 401 (224 ms) {\"code\": \"UNAUTHORIZED\", \"message\": \"Invalid or expired token\"}",
+    "07:26:06 GET https://api-badminton.quangvinh.me/api/v1/customer/courts -> 200 (222 ms) {\"code\": \"SUCCESS\", \"message\": \"Success\"}",
+    "07:26:07 POST https://api-badminton.quangvinh.me/api/v1/customer/bookings -> 409 (240 ms) {\"code\": \"BOOKING_TIME_CONFLICT\", \"message\": \"This loaisan is being booked by another request\"}",
+    "07:26:07 POST https://api-badminton.quangvinh.me/api/v1/customer/bookings -> 409 (241 ms) {\"code\": \"BOOKING_TIME_CONFLICT\", \"message\": \"This loaisan is being booked by another request\"}",
+    "07:26:07 POST https://api-badminton.quangvinh.me/api/v1/customer/bookings -> 409 (271 ms) {\"code\": \"BOOKING_TIME_CONFLICT\", \"message\": \"This loaisan is being booked by another request\"}",
+    "07:26:07 POST https://api-badminton.quangvinh.me/api/v1/customer/bookings -> 201 (272 ms) {\"code\": \"SUCCESS\", \"message\": \"Success\"}",
+    "07:26:07 POST https://api-badminton.quangvinh.me/api/v1/customer/bookings -> 409 (274 ms) {\"code\": \"BOOKING_TIME_CONFLICT\", \"message\": \"This loaisan already has a lichdat in the selected time range\"}",
+    "07:26:07 POST https://api-badminton.quangvinh.me/api/v1/customer/bookings -> 409 (288 ms) {\"code\": \"BOOKING_TIME_CONFLICT\", \"message\": \"This loaisan already has a lichdat in the selected time range\"}",
+    "07:26:07 GET https://api-badminton.quangvinh.me/api/v1/customer/bookings/ae723fee-1512-42d7-97ae-dfe0ebae47df -> 200 (249 ms) {\"code\": \"SUCCESS\", \"message\": \"Success\"}",
+    "07:26:07 GET https://api-badminton.quangvinh.me/api/v1/customer/bookings/ae723fee-1512-42d7-97ae-dfe0ebae47df -> 404 (241 ms) {\"code\": \"RESOURCE_NOT_FOUND\", \"message\": \"Booking not found\"}",
+    "07:26:08 POST https://api-badminton.quangvinh.me/api/v1/customer/bookings/ae723fee-1512-42d7-97ae-dfe0ebae47df/cancel -> 404 (351 ms) {\"code\": \"RESOURCE_NOT_FOUND\", \"message\": \"Booking not found\"}",
+    "07:26:08 POST https://api-badminton.quangvinh.me/api/v1/customer/bookings/ae723fee-1512-42d7-97ae-dfe0ebae47df/check-in -> 404 (218 ms) {\"code\": \"RESOURCE_NOT_FOUND\", \"message\": \"Booking not found\"}",
+    "07:26:08 GET https://api-badminton.quangvinh.me/api/v1/customer/bookings -> 200 (228 ms) {\"code\": \"SUCCESS\", \"message\": \"Success\"}",
+    "07:26:08 GET https://api-badminton.quangvinh.me/api/v1/admin/email-logs -> 403 (211 ms) {\"code\": \"FORBIDDEN\", \"message\": \"Access is denied\"}",
+    "07:26:08 GET https://api-badminton.quangvinh.me/api/v1/admin/nhanviens -> 403 (213 ms) {\"code\": \"FORBIDDEN\", \"message\": \"Access is denied\"}",
+    "07:26:09 POST https://api-badminton.quangvinh.me/api/v1/lichdats/ae723fee-1512-42d7-97ae-dfe0ebae47df/cancel -> 403 (265 ms) {\"code\": \"FORBIDDEN\", \"message\": \"Access is denied\"}",
+    "07:26:09 GET https://api-badminton.quangvinh.me/api/v1/reports/daily-revenue -> 403 (225 ms) {\"code\": \"FORBIDDEN\", \"message\": \"Access is denied\"}",
+    "07:26:09 GET https://api-badminton.quangvinh.me/api/v1/customer/bookings -> 401 (228 ms) {\"code\": \"UNAUTHORIZED\", \"message\": \"Authentication is required\"}",
+    "07:26:09 GET https://api-badminton.quangvinh.me/api/v1/customer/bookings -> 403 (237 ms) {\"code\": \"FORBIDDEN\", \"message\": \"Access is denied\"}",
+    "07:26:10 POST https://api-badminton.quangvinh.me/api/v1/customer/bookings/ae723fee-1512-42d7-97ae-dfe0ebae47df/check-in -> 400 (228 ms) {\"code\": \"VALIDATION_ERROR\", \"message\": \"Self check-in is only available from 30 minutes before to 15 minutes after start time\"}",
+    "07:26:10 POST https://api-badminton.quangvinh.me/api/v1/customer/bookings -> 201 (234 ms) {\"code\": \"SUCCESS\", \"message\": \"Success\"}",
+    "07:26:10 POST https://api-badminton.quangvinh.me/api/v1/customer/bookings/82e10ea8-1c78-4bab-b444-45f7f9b8f5cd/check-in -> 200 (242 ms) {\"code\": \"SUCCESS\", \"message\": \"Success\"}",
+    "07:26:10 POST https://api-badminton.quangvinh.me/api/v1/customer/bookings/82e10ea8-1c78-4bab-b444-45f7f9b8f5cd/cancel -> 400 (244 ms) {\"code\": \"VALIDATION_ERROR\", \"message\": \"Online cancellation is only allowed at least 120 minutes before start time\"}",
+    "07:26:11 POST https://api-badminton.quangvinh.me/api/v1/customer/bookings/ae723fee-1512-42d7-97ae-dfe0ebae47df/cancel -> 200 (259 ms) {\"code\": \"SUCCESS\", \"message\": \"Success\"}",
+    "07:26:11 POST https://api-badminton.quangvinh.me/api/v1/customer/bookings/ae723fee-1512-42d7-97ae-dfe0ebae47df/cancel -> 400 (231 ms) {\"code\": \"VALIDATION_ERROR\", \"message\": \"LichDat is already cancelled\"}",
+    "07:26:11 POST https://api-badminton.quangvinh.me/api/v1/customer/bookings -> 201 (219 ms) {\"code\": \"SUCCESS\", \"message\": \"Success\"}",
+    "07:26:13 GET https://api-badminton.quangvinh.me/api/v1/admin/email-logs?limit=100 -> 200 (239 ms) {\"code\": \"SUCCESS\", \"message\": \"Success\"}",
+    "07:26:13 POST https://api-badminton.quangvinh.me/api/v1/auth/refresh -> 200 (235 ms) {\"code\": \"SUCCESS\", \"message\": \"Success\"}",
+    "07:26:14 POST https://api-badminton.quangvinh.me/api/v1/auth/refresh -> 401 (222 ms) {\"code\": \"UNAUTHORIZED\", \"message\": \"Invalid refresh token\"}",
+    "07:26:14 POST https://api-badminton.quangvinh.me/api/v1/auth/refresh -> 401 (245 ms) {\"code\": \"UNAUTHORIZED\", \"message\": \"Invalid refresh token\"}",
+    "07:26:14 POST https://api-badminton.quangvinh.me/api/v1/auth/logout -> 200 (217 ms) {\"code\": \"SUCCESS\", \"message\": \"Success\"}",
+    "07:26:14 POST https://api-badminton.quangvinh.me/api/v1/auth/refresh -> 401 (221 ms) {\"code\": \"UNAUTHORIZED\", \"message\": \"Invalid refresh token\"}",
+    "07:26:15 POST https://api-badminton.quangvinh.me/api/v1/auth/login -> 401 (202 ms) {\"code\": \"UNAUTHORIZED\", \"message\": \"Invalid credentials\"}",
+    "07:26:15 POST https://api-badminton.quangvinh.me/api/v1/customer/auth/login -> 401 (313 ms) {\"code\": \"UNAUTHORIZED\", \"message\": \"Invalid credentials\"}",
+    "07:26:15 POST https://api-badminton.quangvinh.me/api/v1/customer/auth/login -> 401 (310 ms) {\"code\": \"UNAUTHORIZED\", \"message\": \"Invalid credentials\"}",
+    "07:26:15 POST https://api-badminton.quangvinh.me/api/v1/customer/auth/login -> 429 (244 ms) {\"code\": \"TOO_MANY_REQUESTS\", \"message\": \"Rate limit exceeded (customer-login). Retry after 46 seconds\"}",
+    "07:26:16 POST https://api-badminton.quangvinh.me/api/v1/customer/auth/login -> 429 (188 ms) {\"code\": \"TOO_MANY_REQUESTS\", \"message\": \"Rate limit exceeded (customer-login). Retry after 46 seconds\"}",
+    "07:26:16 POST https://api-badminton.quangvinh.me/api/v1/customer/auth/login -> 429 (223 ms) {\"code\": \"TOO_MANY_REQUESTS\", \"message\": \"Rate limit exceeded (customer-login). Retry after 46 seconds\"}",
+    "07:26:16 POST https://api-badminton.quangvinh.me/api/v1/customer/auth/login -> 429 (239 ms) {\"code\": \"TOO_MANY_REQUESTS\", \"message\": \"Rate limit exceeded (customer-login). Retry after 46 seconds\"}",
+    "07:26:16 POST https://api-badminton.quangvinh.me/api/v1/customer/auth/login -> 429 (233 ms) {\"code\": \"TOO_MANY_REQUESTS\", \"message\": \"Rate limit exceeded (customer-login). Retry after 45 seconds\"}",
+    "07:26:17 POST https://api-badminton.quangvinh.me/api/v1/customer/auth/login -> 429 (224 ms) {\"code\": \"TOO_MANY_REQUESTS\", \"message\": \"Rate limit exceeded (customer-login). Retry after 45 seconds\"}",
+    "07:26:17 POST https://api-badminton.quangvinh.me/api/v1/auth/login -> 401 (210 ms) {\"code\": \"UNAUTHORIZED\", \"message\": \"Invalid credentials\"}",
+    "07:26:17 POST https://api-badminton.quangvinh.me/api/v1/auth/login -> 401 (249 ms) {\"code\": \"UNAUTHORIZED\", \"message\": \"Invalid credentials\"}",
+    "07:26:17 POST https://api-badminton.quangvinh.me/api/v1/auth/login -> 429 (193 ms) {\"code\": \"TOO_MANY_REQUESTS\", \"message\": \"Rate limit exceeded (staff-login). Retry after 42 seconds\"}",
+    "07:26:17 POST https://api-badminton.quangvinh.me/api/v1/auth/login -> 429 (228 ms) {\"code\": \"TOO_MANY_REQUESTS\", \"message\": \"Rate limit exceeded (staff-login). Retry after 41 seconds\"}",
+    "07:26:18 POST https://api-badminton.quangvinh.me/api/v1/auth/login -> 429 (189 ms) {\"code\": \"TOO_MANY_REQUESTS\", \"message\": \"Rate limit exceeded (staff-login). Retry after 41 seconds\"}",
+    "07:26:18 POST https://api-badminton.quangvinh.me/api/v1/auth/login -> 429 (207 ms) {\"code\": \"TOO_MANY_REQUESTS\", \"message\": \"Rate limit exceeded (staff-login). Retry after 41 seconds\"}",
+    "07:26:18 POST https://api-badminton.quangvinh.me/api/v1/auth/login -> 429 (203 ms) {\"code\": \"TOO_MANY_REQUESTS\", \"message\": \"Rate limit exceeded (staff-login). Retry after 41 seconds\"}",
+    "07:26:18 POST https://api-badminton.quangvinh.me/api/v1/auth/login -> 429 (228 ms) {\"code\": \"TOO_MANY_REQUESTS\", \"message\": \"Rate limit exceeded (staff-login). Retry after 40 seconds\"}",
+    "07:26:19 POST https://api-badminton.quangvinh.me/api/v1/auth/login -> 429 (214 ms) {\"code\": \"TOO_MANY_REQUESTS\", \"message\": \"Rate limit exceeded (staff-login). Retry after 40 seconds\"}",
+    "07:26:19 POST https://api-badminton.quangvinh.me/api/v1/customer/auth/resend-verification -> 202 (226 ms) {\"code\": \"SUCCESS\", \"message\": \"Success\"}",
+    "07:26:19 POST https://api-badminton.quangvinh.me/api/v1/customer/auth/resend-verification -> 202 (185 ms) {\"code\": \"SUCCESS\", \"message\": \"Success\"}",
+    "07:26:19 POST https://api-badminton.quangvinh.me/api/v1/customer/auth/resend-verification -> 202 (210 ms) {\"code\": \"SUCCESS\", \"message\": \"Success\"}",
+    "07:26:19 POST https://api-badminton.quangvinh.me/api/v1/customer/auth/resend-verification -> 429 (213 ms) {\"code\": \"TOO_MANY_REQUESTS\", \"message\": \"Rate limit exceeded (resend-email). Retry after 900 seconds\"}",
+    "07:26:20 POST https://api-badminton.quangvinh.me/api/v1/customer/auth/resend-verification -> 429 (215 ms) {\"code\": \"TOO_MANY_REQUESTS\", \"message\": \"Rate limit exceeded (resend-email). Retry after 900 seconds\"}",
+    "07:26:20 POST https://api-badminton.quangvinh.me/api/v1/customer/auth/resend-verification -> 429 (214 ms) {\"code\": \"TOO_MANY_REQUESTS\", \"message\": \"Rate limit exceeded (resend-email). Retry after 899 seconds\"}"
+  ]
+}

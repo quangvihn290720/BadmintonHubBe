@@ -15,7 +15,7 @@ public final class OwnerNotificationTemplates {
     public static String telegramBookingCreated(final OwnerBookingDetails details) {
         return """
                 BADMINTONHUB — ĐƠN ĐẶT SÂN MỚI
-
+                
                 Mã đơn: %s
                 Sân: %s
                 Thời gian: %s
@@ -23,7 +23,7 @@ public final class OwnerNotificationTemplates {
                 SĐT: %s
                 Tiền cọc: %s
                 Trạng thái: %s
-
+                
                 Vui lòng kiểm tra Dashboard để xử lý đơn.
                 """.formatted(
                 details.bookingCode(),
@@ -105,7 +105,7 @@ public final class OwnerNotificationTemplates {
     public static String telegramGeneric(final String title, final String body) {
         return """
                 BADMINTONHUB — %s
-
+                
                 %s
                 """.formatted(title.toUpperCase(), body).trim();
     }

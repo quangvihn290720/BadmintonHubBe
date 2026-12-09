@@ -1,4 +1,4 @@
-﻿# BadmintonHub Backend
+# BadmintonHub Backend
 
 BadmintonHub is a Spring Boot backend for badminton loaisan lichdat, thanhtoan, khuyenmai, service-item, report, audit, and outbox workflows. It is built as a Clean Architecture modular monolith for a university/course demo, with production-style deployment and operational basics.
 
@@ -280,3 +280,22 @@ CI is defined in `.github/workflows/ci.yml` and runs existing tests plus a packa
 - Docker defaults are demo-friendly. Set strong secrets and review profile exposure for production.
 
 
+
+## Production Deploy (VPS + Docker Compose + Cloudflare Tunnel)
+
+See `deploy/`:
+
+- `docker-compose.prod.yml`: postgres, redis, backend, nginx (frontend + API proxy, bound to 127.0.0.1 only), cloudflared (`network_mode: host`).
+- `.env.prod.example`: copy to `deploy/.env` (chmod 600, never committed).
+- `vps-setup.sh`: one-time Docker + ufw setup (sudo).
+- `verify_prod.py`: end-to-end functional + security verification against the public domains.
+
+Audit against the OOAD / Web Security course criteria: `docs/audit-ooad-security.md`.
+
+## Code Style
+
+Java sources are formatted with IntelliJ IDEA using `codestyle/BadmintonHub-IntelliJ.xml` (120 columns, 4-space indent, chop down long argument lists and call chains). Import it via *Settings > Editor > Code Style > Import Scheme*, or run headless:
+
+```
+format.bat -s codestyle/BadmintonHub-IntelliJ.xml -r -m *.java badmintonhub-*/src
+```

@@ -23,8 +23,8 @@ class KhachHangStatusAdapter implements KhachHangStatusPort {
             return Optional.empty();
         }
         return jdbcTemplate.query("""
-                select status from khachhangs where id = :id
-                """, Map.of("id", khachhangId.value()), (rs, rowNum) -> rs.getString("status"))
+                        select status from khachhangs where id = :id
+                        """, Map.of("id", khachhangId.value()), (rs, rowNum) -> rs.getString("status"))
                 .stream()
                 .findFirst();
     }

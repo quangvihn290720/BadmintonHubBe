@@ -1,67 +1,50 @@
 package com.badmintonhub.application.lichdat.service;
 
 import com.badmintonhub.application.khunggio.port.out.KhungGioPricingPort;
+import com.badmintonhub.application.lichdat.pricing.KhungGioSlotPricingStrategy;
+import com.badmintonhub.application.lichdat.pricing.OvertimeRoundingPricingStrategy;
+import com.badmintonhub.application.lichdat.pricing.PricingContext;
+import com.badmintonhub.application.lichdat.pricing.PricingStrategy;
 import com.badmintonhub.application.loaisan.port.out.LoaiSanPricingPort;
 import com.badmintonhub.domain.lichdat.LichDat;
-import com.badmintonhub.domain.loaisan.LoaiSanId;
 import com.badmintonhub.domain.shared.Money;
 
-import java.math.BigDecimal;
-import java.math.RoundingMode;
-import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.Objects;
 
+/**
+ * Context của Strategy pattern: ủy quyền việc tính từng thành phần giá cho các {@link PricingStrategy}.
+ */
 public class LichDatPricingCalculator {
 
-    private final LoaiSanPricingPort loaisanPricingPort;
     private final KhungGioPricingPort khungGioPricingPort;
+    private final PricingStrategy slotPricingStrategy;
+    private final PricingStrategy overtimePricingStrategy;
 
-    public LichDatPricingCalculator(final LoaiSanPricingPort loaisanPricingPort, final KhungGioPricingPort khungGioPricingPort) {
-        this.loaisanPricingPort = Objects.requireNonNull(loaisanPricingPort);
+    public LichDatPricingCalculator(final LoaiSanPricingPort loaisanPricingPort,
+                                    final KhungGioPricingPort khungGioPricingPort) {
+        this(khungGioPricingPort,
+                new KhungGioSlotPricingStrategy(loaisanPricingPort, khungGioPricingPort),
+                new OvertimeRoundingPricingStrategy(loaisanPricingPort, khungGioPricingPort));
+    }
+
+    public LichDatPricingCalculator(final KhungGioPricingPort khungGioPricingPort,
+                                    final PricingStrategy slotPricingStrategy,
+                                    final PricingStrategy overtimePricingStrategy) {
         this.khungGioPricingPort = Objects.requireNonNull(khungGioPricingPort);
+        this.slotPricingStrategy = Objects.requireNonNull(slotPricingStrategy);
+        this.overtimePricingStrategy = Objects.requireNonNull(overtimePricingStrategy);
     }
 
     public Money calculateLoaiSanAmount(final LichDat lichdat, final LocalDateTime actualEndTime) {
-        final LocalDateTime slotEnd = lichdat.getTimeRange().endTime();
-        final LocalDateTime billableEnd = actualEndTime.isAfter(slotEnd) ? slotEnd : actualEndTime;
-        final long minutes = Duration.between(lichdat.getTimeRange().startTime(), billableEnd).toMinutes();
-        if (minutes <= 0) {
-            return Money.zero();
-        }
-        final BigDecimal hours = BigDecimal.valueOf(minutes).divide(BigDecimal.valueOf(60), 2, RoundingMode.HALF_UP);
-        final BigDecimal multiplier = lichdat.getHeSoGiaSnapshot() == null
-                ? khungGioPricingPort.multiplierAt(lichdat.getTimeRange().startTime())
-                : lichdat.getHeSoGiaSnapshot();
-        return loaisanPricingPort.basePricePerHour(lichdat.getLoaiSanId()).multiply(hours).multiply(multiplier);
+        return slotPricingStrategy.calculate(new PricingContext(lichdat, actualEndTime));
     }
 
     public Money calculateOvertimeAmount(final LichDat lichdat, final LocalDateTime actualEndTime) {
-        final LocalDateTime slotEnd = lichdat.getTimeRange().endTime();
-        if (!actualEndTime.isAfter(slotEnd)) {
-            return Money.zero();
-        }
-        final long rawMinutes = Duration.between(slotEnd, actualEndTime).toMinutes();
-        final long billedMinutes = roundOvertimeMinutes(rawMinutes);
-        if (billedMinutes <= 0) {
-            return Money.zero();
-        }
-        final BigDecimal hours = BigDecimal.valueOf(billedMinutes).divide(BigDecimal.valueOf(60), 2, RoundingMode.HALF_UP);
-        final BigDecimal multiplier = khungGioPricingPort.multiplierAt(actualEndTime);
-        return loaisanPricingPort.basePricePerHour(lichdat.getLoaiSanId()).multiply(hours).multiply(multiplier);
+        return overtimePricingStrategy.calculate(new PricingContext(lichdat, actualEndTime));
     }
 
     public KhungGioPricingPort.KhungGioSnapshot resolveKhungGioForCreate(final LocalDateTime startTime) {
         return khungGioPricingPort.resolveAt(startTime);
-    }
-
-    private long roundOvertimeMinutes(final long rawMinutes) {
-        if (rawMinutes <= 15) {
-            return 0;
-        }
-        if (rawMinutes <= 40) {
-            return 30;
-        }
-        return 60;
     }
 }

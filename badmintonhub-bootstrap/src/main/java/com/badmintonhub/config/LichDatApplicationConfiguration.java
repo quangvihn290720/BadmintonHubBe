@@ -63,8 +63,12 @@ import java.util.UUID;
 class LichDatApplicationConfiguration {
 
     @Bean
-    RescheduleLichDatApplicationService rescheduleLichDatApplicationService(final LichDatRepository lichdatRepository, final LoaiSanAvailabilityPort loaisanAvailabilityPort, final LichDatEventPublisher lichdatEventPublisher) {
-        return new RescheduleLichDatApplicationService(lichdatRepository, loaisanAvailabilityPort, lichdatEventPublisher);
+    RescheduleLichDatApplicationService rescheduleLichDatApplicationService(final LichDatRepository lichdatRepository,
+                                                                            final LoaiSanAvailabilityPort loaisanAvailabilityPort,
+                                                                            final LichDatEventPublisher lichdatEventPublisher) {
+        return new RescheduleLichDatApplicationService(lichdatRepository,
+                loaisanAvailabilityPort,
+                lichdatEventPublisher);
     }
 
     @Bean
@@ -73,23 +77,68 @@ class LichDatApplicationConfiguration {
     }
 
     @Bean
-    LichDatPricingCalculator lichDatPricingCalculator(final LoaiSanPricingPort loaisanPricingPort, final KhungGioPricingPort khungGioPricingPort) {
+    LichDatPricingCalculator lichDatPricingCalculator(final LoaiSanPricingPort loaisanPricingPort,
+                                                      final KhungGioPricingPort khungGioPricingPort) {
         return new LichDatPricingCalculator(loaisanPricingPort, khungGioPricingPort);
     }
 
     @Bean
-    LichDatApplicationService lichdatApplicationService(final LichDatRepository lichdatRepository, final LoaiSanAvailabilityPort loaisanAvailabilityPort, final LichDatCodeGenerator lichdatCodeGenerator, final LichDatSlotLockPort lichdatSlotLockPort, final LichDatEventPublisher lichdatEventPublisher, final ThanhToanRepository thanhtoanRepository, final NotificationPort notificationPort, final KhachHangStatusPort khachhangStatusPort, final LichDatPricingCalculator lichDatPricingCalculator) {
-        return new LichDatApplicationService(lichdatRepository, loaisanAvailabilityPort, lichdatCodeGenerator, lichdatSlotLockPort, lichdatEventPublisher, thanhtoanRepository, notificationPort, khachhangStatusPort, lichDatPricingCalculator);
+    LichDatApplicationService lichdatApplicationService(final LichDatRepository lichdatRepository,
+                                                        final LoaiSanAvailabilityPort loaisanAvailabilityPort,
+                                                        final LichDatCodeGenerator lichdatCodeGenerator,
+                                                        final LichDatSlotLockPort lichdatSlotLockPort,
+                                                        final LichDatEventPublisher lichdatEventPublisher,
+                                                        final ThanhToanRepository thanhtoanRepository,
+                                                        final NotificationPort notificationPort,
+                                                        final KhachHangStatusPort khachhangStatusPort,
+                                                        final LichDatPricingCalculator lichDatPricingCalculator) {
+        return new LichDatApplicationService(lichdatRepository,
+                loaisanAvailabilityPort,
+                lichdatCodeGenerator,
+                lichdatSlotLockPort,
+                lichdatEventPublisher,
+                thanhtoanRepository,
+                notificationPort,
+                khachhangStatusPort,
+                lichDatPricingCalculator);
     }
 
     @Bean
-    LichDatLifecycleApplicationService lichdatLifecycleApplicationService(final LichDatRepository lichdatRepository, final DichVuRepository dichVuRepository, final ChiTietDichVuRepository chiTietDichVuRepository, final ThanhToanRepository thanhtoanRepository, final LichDatPricingCalculator lichDatPricingCalculator, final LichDatEventPublisher lichdatEventPublisher, final AuditLogPort auditLogPort, final NotificationPort notificationPort, final KhachHangVipRepository khachhangVipRepository) {
-        return new LichDatLifecycleApplicationService(lichdatRepository, dichVuRepository, chiTietDichVuRepository, thanhtoanRepository, lichDatPricingCalculator, lichdatEventPublisher, auditLogPort, notificationPort, khachhangVipRepository);
+    LichDatLifecycleApplicationService lichdatLifecycleApplicationService(final LichDatRepository lichdatRepository,
+                                                                          final DichVuRepository dichVuRepository,
+                                                                          final ChiTietDichVuRepository chiTietDichVuRepository,
+                                                                          final ThanhToanRepository thanhtoanRepository,
+                                                                          final LichDatPricingCalculator lichDatPricingCalculator,
+                                                                          final LichDatEventPublisher lichdatEventPublisher,
+                                                                          final AuditLogPort auditLogPort,
+                                                                          final NotificationPort notificationPort,
+                                                                          final KhachHangVipRepository khachhangVipRepository) {
+        return new LichDatLifecycleApplicationService(lichdatRepository,
+                dichVuRepository,
+                chiTietDichVuRepository,
+                thanhtoanRepository,
+                lichDatPricingCalculator,
+                lichdatEventPublisher,
+                auditLogPort,
+                notificationPort,
+                khachhangVipRepository);
     }
 
     @Bean
-    LichDatKhuyenMaiCancellationApplicationService lichdatKhuyenMaiCancellationApplicationService(final LichDatRepository lichdatRepository, final KhuyenMaiRepository khuyenmaiRepository, final ThanhToanRepository thanhtoanRepository, final LoaiSanPricingPort loaisanPricingPort, final LichDatEventPublisher lichdatEventPublisher, final AuditLogPort auditLogPort, final NotificationPort notificationPort) {
-        return new LichDatKhuyenMaiCancellationApplicationService(lichdatRepository, khuyenmaiRepository, thanhtoanRepository, loaisanPricingPort, lichdatEventPublisher, auditLogPort, notificationPort);
+    LichDatKhuyenMaiCancellationApplicationService lichdatKhuyenMaiCancellationApplicationService(final LichDatRepository lichdatRepository,
+                                                                                                  final KhuyenMaiRepository khuyenmaiRepository,
+                                                                                                  final ThanhToanRepository thanhtoanRepository,
+                                                                                                  final LoaiSanPricingPort loaisanPricingPort,
+                                                                                                  final LichDatEventPublisher lichdatEventPublisher,
+                                                                                                  final AuditLogPort auditLogPort,
+                                                                                                  final NotificationPort notificationPort) {
+        return new LichDatKhuyenMaiCancellationApplicationService(lichdatRepository,
+                khuyenmaiRepository,
+                thanhtoanRepository,
+                loaisanPricingPort,
+                lichdatEventPublisher,
+                auditLogPort,
+                notificationPort);
     }
 
     @Bean
@@ -103,7 +152,9 @@ class LichDatApplicationConfiguration {
     }
 
     @Bean
-    AdminManagementApplicationService adminManagementApplicationService(final AdminManagementRepository repository, final PasswordHashPort passwordHashPort, final AuditLogPort auditLogPort) {
+    AdminManagementApplicationService adminManagementApplicationService(final AdminManagementRepository repository,
+                                                                        final PasswordHashPort passwordHashPort,
+                                                                        final AuditLogPort auditLogPort) {
         return new AdminManagementApplicationService(repository, passwordHashPort, auditLogPort);
     }
 
@@ -471,19 +522,30 @@ class LichDatApplicationConfiguration {
 
         @Override
         @Transactional
-        public AdminLoaiSanResult createLoaiSan(final UUID actorId, final String code, final BigDecimal basePricePerHour, final String locationNote, final String status) {
+        public AdminLoaiSanResult createLoaiSan(final UUID actorId,
+                                                final String code,
+                                                final BigDecimal basePricePerHour,
+                                                final String locationNote,
+                                                final String status) {
             return delegate.createLoaiSan(actorId, code, basePricePerHour, locationNote, status);
         }
 
         @Override
         @Transactional
-        public AdminLoaiSanResult updateLoaiSan(final UUID actorId, final UUID loaisanId, final String code, final BigDecimal basePricePerHour, final String locationNote, final String status) {
+        public AdminLoaiSanResult updateLoaiSan(final UUID actorId,
+                                                final UUID loaisanId,
+                                                final String code,
+                                                final BigDecimal basePricePerHour,
+                                                final String locationNote,
+                                                final String status) {
             return delegate.updateLoaiSan(actorId, loaisanId, code, basePricePerHour, locationNote, status);
         }
 
         @Override
         @Transactional
-        public AdminLoaiSanResult updateTrangThaiVanHanh(final UUID actorId, final UUID loaisanId, final String status) {
+        public AdminLoaiSanResult updateTrangThaiVanHanh(final UUID actorId,
+                                                         final UUID loaisanId,
+                                                         final String status) {
             return delegate.updateTrangThaiVanHanh(actorId, loaisanId, status);
         }
 
@@ -495,19 +557,33 @@ class LichDatApplicationConfiguration {
 
         @Override
         @Transactional
-        public AdminDichVuResult createDichVu(final UUID actorId, final String name, final String type, final BigDecimal price, final int stockQuantity, final String status) {
+        public AdminDichVuResult createDichVu(final UUID actorId,
+                                              final String name,
+                                              final String type,
+                                              final BigDecimal price,
+                                              final int stockQuantity,
+                                              final String status) {
             return delegate.createDichVu(actorId, name, type, price, stockQuantity, status);
         }
 
         @Override
         @Transactional
-        public AdminDichVuResult updateDichVu(final UUID actorId, final UUID dichVuId, final String name, final String type, final BigDecimal price, final int stockQuantity, final String status) {
+        public AdminDichVuResult updateDichVu(final UUID actorId,
+                                              final UUID dichVuId,
+                                              final String name,
+                                              final String type,
+                                              final BigDecimal price,
+                                              final int stockQuantity,
+                                              final String status) {
             return delegate.updateDichVu(actorId, dichVuId, name, type, price, stockQuantity, status);
         }
 
         @Override
         @Transactional
-        public AdminDichVuResult adjustDichVuStock(final UUID actorId, final UUID dichVuId, final int adjustment, final String reason) {
+        public AdminDichVuResult adjustDichVuStock(final UUID actorId,
+                                                   final UUID dichVuId,
+                                                   final int adjustment,
+                                                   final String reason) {
             return delegate.adjustDichVuStock(actorId, dichVuId, adjustment, reason);
         }
 
@@ -525,19 +601,47 @@ class LichDatApplicationConfiguration {
 
         @Override
         @Transactional
-        public AdminKhuyenMaiResult createKhuyenMai(final UUID actorId, final String code, final String loaiGiamGia, final BigDecimal discountValue, final int remainingQuantity, final LocalDateTime expiredAt, final String status) {
-            return delegate.createKhuyenMai(actorId, code, loaiGiamGia, discountValue, remainingQuantity, expiredAt, status);
+        public AdminKhuyenMaiResult createKhuyenMai(final UUID actorId,
+                                                    final String code,
+                                                    final String loaiGiamGia,
+                                                    final BigDecimal discountValue,
+                                                    final int remainingQuantity,
+                                                    final LocalDateTime expiredAt,
+                                                    final String status) {
+            return delegate.createKhuyenMai(actorId,
+                    code,
+                    loaiGiamGia,
+                    discountValue,
+                    remainingQuantity,
+                    expiredAt,
+                    status);
         }
 
         @Override
         @Transactional
-        public AdminKhuyenMaiResult updateKhuyenMai(final UUID actorId, final UUID khuyenmaiId, final String code, final String loaiGiamGia, final BigDecimal discountValue, final int remainingQuantity, final LocalDateTime expiredAt, final String status) {
-            return delegate.updateKhuyenMai(actorId, khuyenmaiId, code, loaiGiamGia, discountValue, remainingQuantity, expiredAt, status);
+        public AdminKhuyenMaiResult updateKhuyenMai(final UUID actorId,
+                                                    final UUID khuyenmaiId,
+                                                    final String code,
+                                                    final String loaiGiamGia,
+                                                    final BigDecimal discountValue,
+                                                    final int remainingQuantity,
+                                                    final LocalDateTime expiredAt,
+                                                    final String status) {
+            return delegate.updateKhuyenMai(actorId,
+                    khuyenmaiId,
+                    code,
+                    loaiGiamGia,
+                    discountValue,
+                    remainingQuantity,
+                    expiredAt,
+                    status);
         }
 
         @Override
         @Transactional
-        public AdminKhuyenMaiResult updateTrangThaiKhuyenMai(final UUID actorId, final UUID khuyenmaiId, final String status) {
+        public AdminKhuyenMaiResult updateTrangThaiKhuyenMai(final UUID actorId,
+                                                             final UUID khuyenmaiId,
+                                                             final String status) {
             return delegate.updateTrangThaiKhuyenMai(actorId, khuyenmaiId, status);
         }
 
@@ -549,13 +653,20 @@ class LichDatApplicationConfiguration {
 
         @Override
         @Transactional
-        public AdminNhanVienResult createNhanVien(final UUID actorId, final String fullName, final String username, final String password, final String role, final String status) {
+        public AdminNhanVienResult createNhanVien(final UUID actorId,
+                                                  final String fullName,
+                                                  final String username,
+                                                  final String password,
+                                                  final String role,
+                                                  final String status) {
             return delegate.createNhanVien(actorId, fullName, username, password, role, status);
         }
 
         @Override
         @Transactional
-        public AdminNhanVienResult updateTrangThaiNhanVien(final UUID actorId, final UUID nhanvienId, final String status) {
+        public AdminNhanVienResult updateTrangThaiNhanVien(final UUID actorId,
+                                                           final UUID nhanvienId,
+                                                           final String status) {
             return delegate.updateTrangThaiNhanVien(actorId, nhanvienId, status);
         }
 
@@ -594,13 +705,20 @@ class LichDatApplicationConfiguration {
 
         @Override
         @Transactional
-        public KhachHangResult createKhachHang(final String fullName, final String phoneNumber, final String email, final String status) {
+        public KhachHangResult createKhachHang(final String fullName,
+                                               final String phoneNumber,
+                                               final String email,
+                                               final String status) {
             return delegate.createKhachHang(fullName, phoneNumber, email, status);
         }
 
         @Override
         @Transactional
-        public KhachHangResult updateKhachHang(final UUID khachhangId, final String fullName, final String phoneNumber, final String email, final String status) {
+        public KhachHangResult updateKhachHang(final UUID khachhangId,
+                                               final String fullName,
+                                               final String phoneNumber,
+                                               final String email,
+                                               final String status) {
             return delegate.updateKhachHang(khachhangId, fullName, phoneNumber, email, status);
         }
 
@@ -639,14 +757,34 @@ class LichDatApplicationConfiguration {
 
         @Override
         @Transactional
-        public KhungGioResult createKhungGio(final String name, final java.time.LocalTime startTime, final java.time.LocalTime endTime, final BigDecimal multiplier, final LocalDate effectiveFrom, final LocalDate effectiveTo, final String status) {
+        public KhungGioResult createKhungGio(final String name,
+                                             final java.time.LocalTime startTime,
+                                             final java.time.LocalTime endTime,
+                                             final BigDecimal multiplier,
+                                             final LocalDate effectiveFrom,
+                                             final LocalDate effectiveTo,
+                                             final String status) {
             return delegate.createKhungGio(name, startTime, endTime, multiplier, effectiveFrom, effectiveTo, status);
         }
 
         @Override
         @Transactional
-        public KhungGioResult updateKhungGio(final UUID khungGioId, final String name, final java.time.LocalTime startTime, final java.time.LocalTime endTime, final BigDecimal multiplier, final LocalDate effectiveFrom, final LocalDate effectiveTo, final String status) {
-            return delegate.updateKhungGio(khungGioId, name, startTime, endTime, multiplier, effectiveFrom, effectiveTo, status);
+        public KhungGioResult updateKhungGio(final UUID khungGioId,
+                                             final String name,
+                                             final java.time.LocalTime startTime,
+                                             final java.time.LocalTime endTime,
+                                             final BigDecimal multiplier,
+                                             final LocalDate effectiveFrom,
+                                             final LocalDate effectiveTo,
+                                             final String status) {
+            return delegate.updateKhungGio(khungGioId,
+                    name,
+                    startTime,
+                    endTime,
+                    multiplier,
+                    effectiveFrom,
+                    effectiveTo,
+                    status);
         }
 
         @Override

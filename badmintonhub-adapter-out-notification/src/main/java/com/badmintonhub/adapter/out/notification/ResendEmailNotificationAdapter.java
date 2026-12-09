@@ -33,9 +33,16 @@ public class ResendEmailNotificationAdapter {
             return;
         }
 
-        final String html = StringUtils.hasText(command.htmlMessage()) ? command.htmlMessage() : "<pre>" + escapeHtml(command.message()) + "</pre>";
+        final String html = StringUtils.hasText(command.htmlMessage())
+                ? command.htmlMessage()
+                : "<pre>" + escapeHtml(command.message()) + "</pre>";
 
-        final CreateEmailOptions options = CreateEmailOptions.builder().from(fromAddress).to(toAddress).subject(command.subject()).html(html).build();
+        final CreateEmailOptions options = CreateEmailOptions.builder()
+                .from(fromAddress)
+                .to(toAddress)
+                .subject(command.subject())
+                .html(html)
+                .build();
 
         try {
             final CreateEmailResponse response = resend.emails().send(options);

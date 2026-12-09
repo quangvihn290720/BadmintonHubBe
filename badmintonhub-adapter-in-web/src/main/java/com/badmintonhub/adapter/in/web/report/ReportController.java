@@ -35,7 +35,8 @@ public class ReportController {
     }
 
     @GetMapping("/revenue-range")
-    public ApiResponse<List<DailyRevenueReportResponse>> revenueRange(@RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) final LocalDate from, @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) final LocalDate to) {
+    public ApiResponse<List<DailyRevenueReportResponse>> revenueRange(@RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) final LocalDate from,
+                                                                      @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) final LocalDate to) {
         final LocalDate end = to.isBefore(from) ? from : to;
         final List<DailyRevenueReportResponse> response = new ArrayList<>();
         LocalDate cursor = from;
@@ -47,7 +48,18 @@ public class ReportController {
     }
 
     private DailyRevenueReportResponse toResponse(final DailyRevenueReportResult result) {
-        return new DailyRevenueReportResponse(result.date(), amount(result.totalLoaiSanAmount()), amount(result.totalServiceAmount()), amount(result.totalDepositAmount()), amount(result.totalFinalThanhToanAmount()), amount(result.totalRefundAmount()), amount(result.totalDiscountAmount()), amount(result.netRevenue()), result.completedLichDatCount(), result.cancelledLichDatCount(), amount(result.dichVuRevenue()), breakdown(result.thanhtoanBreakdownByMethod()));
+        return new DailyRevenueReportResponse(result.date(),
+                amount(result.totalLoaiSanAmount()),
+                amount(result.totalServiceAmount()),
+                amount(result.totalDepositAmount()),
+                amount(result.totalFinalThanhToanAmount()),
+                amount(result.totalRefundAmount()),
+                amount(result.totalDiscountAmount()),
+                amount(result.netRevenue()),
+                result.completedLichDatCount(),
+                result.cancelledLichDatCount(),
+                amount(result.dichVuRevenue()),
+                breakdown(result.thanhtoanBreakdownByMethod()));
     }
 
     private BigDecimal amount(final Money money) {

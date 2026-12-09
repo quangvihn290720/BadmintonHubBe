@@ -49,7 +49,10 @@ class KafkaTopicInitializer implements ApplicationListener<ApplicationReadyEvent
                 return;
             }
 
-            LOGGER.warn("Kafka topic '{}' not found — creating (partitions={}, replicas={}).", topic, partitions, replicas);
+            LOGGER.warn("Kafka topic '{}' not found — creating (partitions={}, replicas={}).",
+                    topic,
+                    partitions,
+                    replicas);
             createTopic(admin);
 
             for (int attempt = 1; attempt <= 12; attempt++) {

@@ -16,7 +16,11 @@ class AuditLogRepositoryAdapter implements AuditLogPort {
     }
 
     @Override
-    public void record(final UUID actorId, final String action, final String entityType, final UUID entityId, final String newValue) {
+    public void record(final UUID actorId,
+                       final String action,
+                       final String entityType,
+                       final UUID entityId,
+                       final String newValue) {
         final AuditLogJpaEntity entity = new AuditLogJpaEntity();
         entity.setId(UUID.randomUUID());
         entity.setActorId(actorId);

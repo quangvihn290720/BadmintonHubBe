@@ -33,16 +33,31 @@ public class KhungGioController {
 
     @PostMapping
     public ApiResponse<KhungGioResult> createKhungGio(@Valid @RequestBody final KhungGioRequest request) {
-        return ApiResponse.success(useCase.createKhungGio(request.name(), request.startTime(), request.endTime(), request.multiplier(), request.effectiveFrom(), request.effectiveTo(), request.status()));
+        return ApiResponse.success(useCase.createKhungGio(request.name(),
+                request.startTime(),
+                request.endTime(),
+                request.multiplier(),
+                request.effectiveFrom(),
+                request.effectiveTo(),
+                request.status()));
     }
 
     @PutMapping("/{khungGioId}")
-    public ApiResponse<KhungGioResult> updateKhungGio(@PathVariable final UUID khungGioId, @Valid @RequestBody final KhungGioRequest request) {
-        return ApiResponse.success(useCase.updateKhungGio(khungGioId, request.name(), request.startTime(), request.endTime(), request.multiplier(), request.effectiveFrom(), request.effectiveTo(), request.status()));
+    public ApiResponse<KhungGioResult> updateKhungGio(@PathVariable final UUID khungGioId,
+                                                      @Valid @RequestBody final KhungGioRequest request) {
+        return ApiResponse.success(useCase.updateKhungGio(khungGioId,
+                request.name(),
+                request.startTime(),
+                request.endTime(),
+                request.multiplier(),
+                request.effectiveFrom(),
+                request.effectiveTo(),
+                request.status()));
     }
 
     @PatchMapping("/{khungGioId}/status")
-    public ApiResponse<KhungGioResult> updateStatus(@PathVariable final UUID khungGioId, @Valid @RequestBody final KhungGioStatusRequest request) {
+    public ApiResponse<KhungGioResult> updateStatus(@PathVariable final UUID khungGioId,
+                                                    @Valid @RequestBody final KhungGioStatusRequest request) {
         return ApiResponse.success(useCase.updateKhungGioStatus(khungGioId, request.status()));
     }
 }

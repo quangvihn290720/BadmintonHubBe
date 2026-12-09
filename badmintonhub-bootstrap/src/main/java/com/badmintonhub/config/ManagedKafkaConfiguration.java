@@ -40,7 +40,13 @@ class ManagedKafkaConfiguration {
             @Value("${AIVEN_KAFKA_PASSWORD:}") final String password
     ) {
         final Map<String, Object> properties = new HashMap<>(kafkaProperties.buildAdminProperties());
-        applySecurityProperties(properties, authMethod, caCertificate, accessCertificate, accessKey, username, password);
+        applySecurityProperties(properties,
+                authMethod,
+                caCertificate,
+                accessCertificate,
+                accessKey,
+                username,
+                password);
         final KafkaAdmin admin = new KafkaAdmin(properties);
         admin.setAutoCreate(true);
         return admin;
@@ -60,7 +66,13 @@ class ManagedKafkaConfiguration {
         final Map<String, Object> properties = new HashMap<>(kafkaProperties.buildProducerProperties());
         properties.put(ProducerConfig.ENABLE_IDEMPOTENCE_CONFIG, true);
         properties.put(ProducerConfig.MAX_IN_FLIGHT_REQUESTS_PER_CONNECTION, 1);
-        applySecurityProperties(properties, authMethod, caCertificate, accessCertificate, accessKey, username, password);
+        applySecurityProperties(properties,
+                authMethod,
+                caCertificate,
+                accessCertificate,
+                accessKey,
+                username,
+                password);
         return new DefaultKafkaProducerFactory<>(properties);
     }
 
@@ -84,7 +96,13 @@ class ManagedKafkaConfiguration {
         final Map<String, Object> properties = new HashMap<>(kafkaProperties.buildConsumerProperties());
         properties.put(ConsumerConfig.KEY_DESERIALIZER_CLASS_CONFIG, StringDeserializer.class);
         properties.put(ConsumerConfig.VALUE_DESERIALIZER_CLASS_CONFIG, StringDeserializer.class);
-        applySecurityProperties(properties, authMethod, caCertificate, accessCertificate, accessKey, username, password);
+        applySecurityProperties(properties,
+                authMethod,
+                caCertificate,
+                accessCertificate,
+                accessKey,
+                username,
+                password);
         return new DefaultKafkaConsumerFactory<>(properties);
     }
 
@@ -93,7 +111,8 @@ class ManagedKafkaConfiguration {
     ConcurrentKafkaListenerContainerFactory<String, String> kafkaListenerContainerFactory(
             final ConsumerFactory<String, String> consumerFactory
     ) {
-        final ConcurrentKafkaListenerContainerFactory<String, String> factory = new ConcurrentKafkaListenerContainerFactory<>();
+        final ConcurrentKafkaListenerContainerFactory<String, String> factory =
+                new ConcurrentKafkaListenerContainerFactory<>();
         factory.setConsumerFactory(consumerFactory);
         return factory;
     }

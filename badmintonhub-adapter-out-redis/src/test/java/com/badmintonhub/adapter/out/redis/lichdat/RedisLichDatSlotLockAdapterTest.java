@@ -23,14 +23,16 @@ class RedisLichDatSlotLockAdapterTest {
             LocalDateTime.of(2026, 6, 5, 18, 0),
             LocalDateTime.of(2026, 6, 5, 20, 0)
     );
-    private static final String EXPECTED_KEY = "lichdat:slot:22222222-2222-2222-2222-222222222222:2026-06-05T18:00:2026-06-05T20:00";
+    private static final String EXPECTED_KEY =
+            "lichdat:slot:22222222-2222-2222-2222-222222222222:2026-06-05T18:00:2026-06-05T20:00";
 
     @Test
     void acquireShouldUseSetIfAbsentWithDeterministicKey() {
         final StringRedisTemplate redisTemplate = mock(StringRedisTemplate.class);
         final ValueOperations<String, String> operations = mock(ValueOperations.class);
         when(redisTemplate.opsForValue()).thenReturn(operations);
-        when(operations.setIfAbsent(eq(EXPECTED_KEY), eq("locked"), org.mockito.ArgumentMatchers.any())).thenReturn(Boolean.TRUE);
+        when(operations.setIfAbsent(eq(EXPECTED_KEY), eq("locked"), org.mockito.ArgumentMatchers.any())).thenReturn(
+                Boolean.TRUE);
 
         final boolean acquired = new RedisLichDatSlotLockAdapter(redisTemplate).acquire(COURT_ID, TIME_RANGE);
 
@@ -42,7 +44,8 @@ class RedisLichDatSlotLockAdapterTest {
         final StringRedisTemplate redisTemplate = mock(StringRedisTemplate.class);
         final ValueOperations<String, String> operations = mock(ValueOperations.class);
         when(redisTemplate.opsForValue()).thenReturn(operations);
-        when(operations.setIfAbsent(eq(EXPECTED_KEY), eq("locked"), org.mockito.ArgumentMatchers.any())).thenReturn(Boolean.FALSE);
+        when(operations.setIfAbsent(eq(EXPECTED_KEY), eq("locked"), org.mockito.ArgumentMatchers.any())).thenReturn(
+                Boolean.FALSE);
 
         final boolean acquired = new RedisLichDatSlotLockAdapter(redisTemplate).acquire(COURT_ID, TIME_RANGE);
 

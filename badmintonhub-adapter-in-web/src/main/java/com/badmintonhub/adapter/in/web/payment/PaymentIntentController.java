@@ -25,14 +25,16 @@ public class PaymentIntentController {
     private final CreatePaymentIntentUseCase createPaymentIntentUseCase;
     private final GetPaymentIntentStatusUseCase getPaymentIntentStatusUseCase;
 
-    public PaymentIntentController(final CreatePaymentIntentUseCase createPaymentIntentUseCase, final GetPaymentIntentStatusUseCase getPaymentIntentStatusUseCase) {
+    public PaymentIntentController(final CreatePaymentIntentUseCase createPaymentIntentUseCase,
+                                   final GetPaymentIntentStatusUseCase getPaymentIntentStatusUseCase) {
         this.createPaymentIntentUseCase = createPaymentIntentUseCase;
         this.getPaymentIntentStatusUseCase = getPaymentIntentStatusUseCase;
     }
 
     @PostMapping
     public ApiResponse<PaymentIntentResponse> createIntent(@Valid @RequestBody final CreatePaymentIntentRequest request) {
-        final PaymentIntentResult result = createPaymentIntentUseCase.createIntent(request.lichdatId(), Money.of(request.amount()));
+        final PaymentIntentResult result =
+                createPaymentIntentUseCase.createIntent(request.lichdatId(), Money.of(request.amount()));
         return ApiResponse.success(toResponse(result));
     }
 
@@ -42,7 +44,14 @@ public class PaymentIntentController {
     }
 
     private PaymentIntentResponse toResponse(final PaymentIntentResult result) {
-        return new PaymentIntentResponse(result.id(), result.lichdatId(), result.amount(), result.status().name(), result.qrPayload(), result.webhookSecret(), result.createdAt(), result.confirmedAt());
+        return new PaymentIntentResponse(result.id(),
+                result.lichdatId(),
+                result.amount(),
+                result.status().name(),
+                result.qrPayload(),
+                result.webhookSecret(),
+                result.createdAt(),
+                result.confirmedAt());
     }
 
     public record CreatePaymentIntentRequest(@NotNull UUID lichdatId, @NotNull @Positive BigDecimal amount) {

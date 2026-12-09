@@ -42,8 +42,8 @@ class KhungGioManagementRepositoryAdapter implements KhungGioManagementRepositor
 
     @Override
     public KhungGioResult createKhungGio(final String name, final LocalTime startTime, final LocalTime endTime,
-                                           final BigDecimal multiplier, final LocalDate effectiveFrom,
-                                           final LocalDate effectiveTo, final String status) {
+                                         final BigDecimal multiplier, final LocalDate effectiveFrom,
+                                         final LocalDate effectiveTo, final String status) {
         final UUID id = UUID.randomUUID();
         jdbcTemplate.update("""
                 insert into khung_gio (id, name, start_time, end_time, multiplier, effective_from, effective_to, status)
@@ -62,9 +62,9 @@ class KhungGioManagementRepositoryAdapter implements KhungGioManagementRepositor
 
     @Override
     public KhungGioResult updateKhungGio(final UUID khungGioId, final String name, final LocalTime startTime,
-                                           final LocalTime endTime, final BigDecimal multiplier,
-                                           final LocalDate effectiveFrom, final LocalDate effectiveTo,
-                                           final String status) {
+                                         final LocalTime endTime, final BigDecimal multiplier,
+                                         final LocalDate effectiveFrom, final LocalDate effectiveTo,
+                                         final String status) {
         jdbcTemplate.update("""
                 update khung_gio
                 set name = :name,
