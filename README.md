@@ -285,7 +285,7 @@ CI is defined in `.github/workflows/ci.yml` and runs existing tests plus a packa
 
 See `deploy/`:
 
-- `docker-compose.prod.yml`: postgres, redis, backend, nginx (frontend + API proxy, bound to 127.0.0.1 only), cloudflared (`network_mode: host`).
+- `docker-compose.prod.yml`: postgres, redis, kafka (KRaft), backend, nginx (frontend + API proxy, bound to 127.0.0.1 only), cloudflared (`network_mode: host`).
 - `.env.prod.example`: copy to `deploy/.env` (chmod 600, never committed).
 - `vps-setup.sh`: one-time Docker + ufw setup (sudo).
 - `verify_prod.py`: end-to-end functional + security verification against the public domains.

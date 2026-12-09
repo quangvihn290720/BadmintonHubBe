@@ -202,3 +202,21 @@ Ký hiệu trạng thái:
 - **Kết quả:** **72/72 PASS** (`verify_report_20261209-130320.md`). Email xác thực của khách A và B ở trạng thái `SENT`, kèm message id Resend.
 - **FE:** trang mặc định (`/`) và mọi đường dẫn không tồn tại đều chuyển về cổng khách hàng `/khach/dang-nhap`. Nhân viên đăng nhập tại `/login`; trang quản trị (ví dụ `/dashboard`) khi chưa đăng nhập vẫn chuyển về `/login`.
 - **Sau khi merge `develop` vào `main` và deploy lại từ `main`:** E2E bảo mật **72/72 PASS** (`verify_report_20261209-130856.md`), luồng quầy **45/45 PASS** (`verify_staff_20261209-131051.md`).
+
+## 10. Triển khai đầy đủ Kafka trên VPS (09/12/2026)
+
+Trước đó prod chạy profile nhẹ (`KAFKA_ENABLED=false`, `OUTBOX_RELAY_ENABLED=false`). VPS có 8 GB RAM (toàn stack dùng khoảng 1,2 GB) nên đã bật đầy đủ:
+
+| Thành phần | Cấu hình |
+|---|---|
+| Kafka | `apache/kafka:4.1.1`, chế độ **KRaft** 1 node (Kafka 4.x đã bỏ Zookeeper), heap tối đa 512 MB, giới hạn container 900 MB, lưu 72 giờ, volume `kafkadata`. Chỉ nằm trong mạng nội bộ Docker, không publish cổng ra host. |
+| Producer | `OutboxEventRelay` (scheduled, 5 giây/lần) đọc bảng `outbox_events` trạng thái `PENDING` và gửi lên topic `badmintonhub.lichdat.events`. Ghi outbox nằm cùng transaction với đặt sân (Transactional Outbox) nên Kafka lỗi không làm hỏng đặt sân. |
+| Consumer | `LichDatEventKafkaConsumer`, group `badmintonhub-api`, `auto-offset-reset=earliest`, khử trùng lặp thông báo bằng Redis. |
+| Thông báo chủ sân | Mới chỉ ghi log. Email và Telegram cho chủ sân chưa bật (cần `NOTIFICATION_EMAIL_TO` / Telegram token). |
+
+**Kết quả trên production:**
+- Topic được tạo tự động; 83 sự kiện tồn đọng từ các lần kiểm thử trước được đẩy hết sang Kafka và consumer đọc đủ, **lag = 0**.
+- Sau lần chạy E2E mới: 93/93 sự kiện `PUBLISHED`, lag = 0. Bộ E2E vẫn **72/72 PASS** (`verify_report_20261209-132723.md`).
+- RAM: Kafka dùng khoảng 420 MB, toàn stack còn trống khoảng 6 GB.
+
+**Lỗi phát hiện và đã sửa:** sau khi backend được tạo lại (do thêm Kafka), Nginx vẫn giữ IP cũ của backend nên API trả 502. Đã sửa cấu hình proxy: `resolver 127.0.0.11 valid=10s` và dùng biến cho `proxy_pass`, để Nginx tự phân giải lại DNS nội bộ Docker. Đã thử tạo lại backend mà không động đến Nginx: API tự hồi phục sau khoảng 25 giây.
