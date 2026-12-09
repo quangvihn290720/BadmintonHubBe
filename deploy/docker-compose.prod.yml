@@ -1,7 +1,7 @@
 # BadmintonHub - production stack (VPS Ubuntu 24.04)
 #   Internet -> Cloudflare -> cloudflared (network_mode: host)
 #            -> 127.0.0.1:3000 (nginx: frontend) / 127.0.0.1:8080 (nginx: API proxy) -> backend:8080
-# Không service nào publish cổng ra 0.0.0.0; PostgreSQL/Redis/Backend chỉ nằm trong mạng nội bộ Docker.
+# Không service nào publish cổng ra 0.0.0.0; PostgreSQL/Redis/Kafka/Backend chỉ nằm trong mạng nội bộ Docker.
 name: badmintonhub
 
 # Giới hạn log Docker để không làm đầy đĩa VPS
@@ -46,6 +46,41 @@ services:
       REDIS_PASSWORD: ${REDIS_PASSWORD}
     mem_limit: 96m
 
+  # Kafka (KRaft, 1 node, không Zookeeper): nhận sự kiện lịch đặt từ outbox relay của backend.
+  # Chỉ nằm trong mạng nội bộ Docker (không publish cổng ra host).
+  kafka:
+    logging: *default-logging
+    image: apache/kafka:4.1.1
+    restart: unless-stopped
+    environment:
+      KAFKA_NODE_ID: "1"
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,CONTROLLER:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: "1"
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: "1"
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: "1"
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: "0"
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+      KAFKA_LOG_RETENTION_HOURS: "72"
+      KAFKA_HEAP_OPTS: "-Xms256m -Xmx512m"
+      TZ: Asia/Ho_Chi_Minh
+    volumes:
+      - kafkadata:/var/lib/kafka/data
+    networks: [backend]
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --list >/dev/null 2>&1"]
+      interval: 15s
+      timeout: 10s
+      retries: 10
+      start_period: 40s
+    mem_limit: 900m
+
   backend:
     logging: *default-logging
     build:
@@ -58,6 +93,8 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+      kafka:
+        condition: service_healthy
     environment:
       SPRING_PROFILES_ACTIVE: prod,prod-free
       TZ: Asia/Ho_Chi_Minh
@@ -69,8 +106,12 @@ services:
       SPRING_DATA_REDIS_HOST: redis
       SPRING_DATA_REDIS_PORT: "6379"
       SPRING_DATA_REDIS_PASSWORD: ${REDIS_PASSWORD}
-      KAFKA_ENABLED: "false"
-      OUTBOX_RELAY_ENABLED: "false"
+      KAFKA_ENABLED: "true"
+      OUTBOX_RELAY_ENABLED: "true"
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      SPRING_KAFKA_CONSUMER_GROUP_ID: badmintonhub-api
+      SPRING_KAFKA_CONSUMER_AUTO_OFFSET_RESET: earliest
+      KAFKA_LICHDAT_EVENTS_REPLICAS: "1"
       JWT_SECRET: ${JWT_SECRET}
       JWT_EXPIRATION: ${JWT_EXPIRATION:-PT15M}
       JWT_REFRESH_EXPIRATION: ${JWT_REFRESH_EXPIRATION:-P7D}
@@ -127,3 +168,4 @@ networks:
 
 volumes:
   pgdata:
+  kafkadata:
