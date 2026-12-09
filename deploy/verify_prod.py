@@ -180,7 +180,8 @@ def main() -> int:
 
     users = {}
     for key in ("A", "B"):
-        email = f"verify.{key.lower()}.{suffix}@example.com"
+        # Địa chỉ test chính thức của Resend: luôn "delivered", không làm hỏng uy tín domain gửi.
+        email = f"delivered+verify.{key.lower()}.{suffix}@resend.dev"
         phone = "09" + "".join(random.choice("0123456789") for _ in range(8))
         st, body, _ = api.call("POST", "/api/v1/customer/auth/register",
                                {"fullName": f"Khach {key} Kiem Thu", "email": email, "phoneNumber": phone, "password": password})
@@ -203,11 +204,16 @@ def main() -> int:
     time.sleep(2)  # email gửi bất đồng bộ sau commit
     st, body, _ = api.call("GET", "/api/v1/admin/email-logs?limit=50", token=admin_token)
     logs = data(body) or []
-    for key in ("A", "B"):
-        masked = users[key]["email"][:2] + "***@example.com"
-        hit = [l for l in logs if l["eventType"] == "VERIFY_EMAIL" and l["recipientMasked"] == masked]
-        rep.check("Email", f"Observer kích hoạt email xác thực (Resend) cho {key}", bool(hit),
-                  "log VERIFY_EMAIL (SENT/SKIPPED/FAILED)", f"{hit[0]['status']} provider={hit[0]['provider']} id={hit[0]['providerMessageId']}" if hit else "không thấy")
+    # A và B có cùng dạng che "de***@resend.dev" -> lấy 2 log VERIFY_EMAIL mới nhất (API trả mới nhất trước).
+    expect_sent = bool(env.get("RESEND_API_KEY"))
+    hits = [l for l in logs if l["eventType"] == "VERIFY_EMAIL" and l["recipientMasked"] == "de***@resend.dev"][:2]
+    for key, hit in zip(("B", "A"), hits + [None] * (2 - len(hits))):
+        rep.check("Email", f"Observer kích hoạt email xác thực (Resend) cho {key}", hit is not None,
+                  "log VERIFY_EMAIL (SENT/SKIPPED/FAILED)", f"{hit['status']} provider={hit['provider']} id={hit['providerMessageId']}" if hit else "không thấy")
+        if expect_sent:
+            rep.check("Email", f"Resend nhận email xác thực của {key} (có message id)",
+                      hit is not None and hit["status"] == "SENT" and bool(hit["providerMessageId"]),
+                      "SENT + providerMessageId", f"{hit['status']} id={hit['providerMessageId']}" if hit else "không thấy")
 
     for key in ("A", "B"):
         st, _, _ = api.call("POST", f"/api/v1/admin/customer-accounts/{users[key]['accountId']}/verify-email", token=admin_token)

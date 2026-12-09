@@ -192,3 +192,12 @@ Ký hiệu trạng thái:
 - Sửa lỗi mã hóa có sẵn từ trước trong `KhachHangRequest`: thông báo validate số điện thoại bị vỡ chữ tiếng Việt.
 - Toàn bộ unit test pass sau khi format.
 - Cách dùng trong IDE: *Settings → Editor → Code Style → ⚙ → Import Scheme → IntelliJ IDEA code style XML*.
+
+## 9. Kích hoạt gửi email thật qua Resend và trang mặc định (09/12/2026)
+
+- Domain gửi `quangvinh.me` đã được verify trên Resend (DKIM `resend._domainkey`, SPF/MX ở `send.quangvinh.me`). Địa chỉ gửi: `BadmintonHub <no-reply@quangvinh.me>`.
+- `RESEND_API_KEY` và `NOTIFICATION_EMAIL_FROM` chỉ nằm trong `deploy/.env` (gitignored, chmod 600 trên VPS). Chỉ cần restart backend để nạp, không phải build lại.
+- Script E2E đăng ký khách bằng địa chỉ test chính thức của Resend (`delivered+<nhãn>@resend.dev`) thay cho `@example.com`. Email test vẫn đi qua Resend thật nhưng không bị bounce, nên không làm giảm uy tín domain gửi.
+- Script kiểm tra thêm: khi có key, log email xác thực phải là `SENT` và có `providerMessageId`.
+- **Kết quả:** **72/72 PASS** (`verify_report_20261209-130320.md`). Email xác thực của khách A và B ở trạng thái `SENT`, kèm message id Resend.
+- **FE:** trang mặc định (`/`) và mọi đường dẫn không tồn tại đều chuyển về cổng khách hàng `/khach/dang-nhap`. Nhân viên đăng nhập tại `/login`; trang quản trị (ví dụ `/dashboard`) khi chưa đăng nhập vẫn chuyển về `/login`.
