@@ -225,6 +225,7 @@ public class AdminManagementApplicationService implements AdminManagementUseCase
         requireText("fullName", fullName);
         requireText("username", username);
         requireText("password", password);
+        com.badmintonhub.domain.taikhoan.PasswordPolicy.validate(password);
         requireIn("role", role, EMPLOYEE_ROLES);
         requireIn("status", status, ACTIVE_STATUSES);
     }

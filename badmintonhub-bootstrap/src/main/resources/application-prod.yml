@@ -7,6 +7,17 @@ spring:
     url: ${SPRING_DATASOURCE_URL}
     username: ${SPRING_DATASOURCE_USERNAME}
     password: ${SPRING_DATASOURCE_PASSWORD}
+    # Fail fast instead of hanging until the reverse proxy returns 504
+    hikari:
+      connection-timeout: 5000
+      validation-timeout: 3000
+      data-source-properties:
+        socketTimeout: 30
+        options: "-c statement_timeout=15000 -c idle_in_transaction_session_timeout=60000"
+  data:
+    redis:
+      timeout: 2s
+      connect-timeout: 2s
   flyway:
     enabled: ${SPRING_FLYWAY_ENABLED:true}
 

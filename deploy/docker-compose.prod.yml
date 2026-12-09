@@ -4,8 +4,16 @@
 # Không service nào publish cổng ra 0.0.0.0; PostgreSQL/Redis/Backend chỉ nằm trong mạng nội bộ Docker.
 name: badmintonhub
 
+# Giới hạn log Docker để không làm đầy đĩa VPS
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
 services:
   postgres:
+    logging: *default-logging
     image: postgres:18-alpine
     restart: unless-stopped
     environment:
@@ -24,6 +32,7 @@ services:
     mem_limit: 384m
 
   redis:
+    logging: *default-logging
     image: redis:8-alpine
     restart: unless-stopped
     command: ["redis-server", "--requirepass", "${REDIS_PASSWORD}", "--save", "", "--appendonly", "no", "--maxmemory", "64mb", "--maxmemory-policy", "allkeys-lru"]
@@ -38,6 +47,7 @@ services:
     mem_limit: 96m
 
   backend:
+    logging: *default-logging
     build:
       context: ..
       dockerfile: Dockerfile
@@ -78,6 +88,7 @@ services:
     mem_limit: 768m
 
   nginx:
+    logging: *default-logging
     build:
       context: ../../BadmintonHubFe
       dockerfile: ../BadmintonHubBe/deploy/frontend.Dockerfile
@@ -98,6 +109,7 @@ services:
     mem_limit: 64m
 
   cloudflared:
+    logging: *default-logging
     image: cloudflare/cloudflared:latest
     restart: unless-stopped
     command: tunnel --no-autoupdate --metrics 127.0.0.1:20243 run

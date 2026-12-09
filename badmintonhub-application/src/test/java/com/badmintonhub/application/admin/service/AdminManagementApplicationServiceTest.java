@@ -48,15 +48,15 @@ class AdminManagementApplicationServiceTest {
     void adminCanCreateNhanVienWithHashedPasswordAndNoHashInResult() {
         final UUID actorId = UUID.randomUUID();
         when(repository.usernameExists("newcashier")).thenReturn(false);
-        when(passwordHashPort.hash("secret")).thenReturn("$2a$hash");
+        when(passwordHashPort.hash("Secret123")).thenReturn("$2a$hash");
         when(repository.insertNhanVien(any(), eq("New Cashier"), eq("newcashier"), eq("$2a$hash"), eq("THU_NGAN"), eq("ACTIVE"))).thenReturn(new AdminNhanVienResult(UUID.randomUUID(), "New Cashier", "newcashier", "THU_NGAN", "ACTIVE"));
 
-        final AdminNhanVienResult result = service.createNhanVien(actorId, "New Cashier", "newcashier", "secret", "THU_NGAN", "ACTIVE");
+        final AdminNhanVienResult result = service.createNhanVien(actorId, "New Cashier", "newcashier", "Secret123", "THU_NGAN", "ACTIVE");
 
         assertEquals("newcashier", result.username());
         assertFalse(result.toString().contains("$2a$hash"));
-        assertFalse(result.toString().contains("secret"));
-        verify(passwordHashPort).hash("secret");
+        assertFalse(result.toString().contains("Secret123"));
+        verify(passwordHashPort).hash("Secret123");
     }
 
     @Test

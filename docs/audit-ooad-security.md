@@ -121,3 +121,41 @@ Ký hiệu trạng thái:
 - Truy cập trực tiếp IP VPS vào cổng 3000/8080/5432/6379: không kết nối được.
 - Email: Observer kích hoạt đủ các sự kiện `VERIFY_EMAIL`, `BOOKING_CREATED`, `BOOKING_CHECKED_IN`, `BOOKING_CANCELLED`. Ở lần chạy này `RESEND_API_KEY` chưa được cấu hình nên trạng thái là `SKIPPED`. Khi điền key vào `deploy/.env` trên VPS và restart backend, trạng thái sẽ là `SENT` (kèm `providerMessageId` của Resend).
 - Unit test mới: `LichDatStateTest` (State pattern), `RefreshTokenServiceTest` (rotation, reuse detection), `CustomerBookingIdorTest` (IDOR).
+
+## 5. Sự cố 504 Gateway Timeout (08–09/12/2026)
+
+- **Triệu chứng:** frontend vẫn trả 200, nhưng đăng nhập nhân viên và `/actuator/health` treo 60 giây rồi Nginx trả 504. SSH xác thực xong thì treo.
+- **Nguyên nhân:** từ 22:38:32 ngày 08/12, mọi thao tác ghi đĩa trên VPS (VM QEMU) dừng hẳn: journal hệ thống, log Docker của cả 5 container và Postgres đều không ghi thêm. Thao tác chỉ đọc vẫn chạy; thao tác cần ghi hoặc fsync (INSERT/COMMIT, mở phiên SSH) thì bị treo. Đĩa mới dùng 13%. Không phải lỗi port hay cấu hình BE; nhiều khả năng do lưu trữ phía nhà cung cấp VPS.
+- **Khắc phục:** chủ VPS reboot máy; stack tự khởi động lại nhờ `restart: unless-stopped`.
+- **Phòng ngừa:**
+  - Thêm timeout fail-fast trong `application-prod.yml`: Hikari 5s, `statement_timeout` 15s, `idle_in_transaction_session_timeout` 60s, Redis 2s. Khi có sự cố, API trả lỗi ngay thay vì giữ thread tới 504.
+  - Xoay vòng log Docker (10 MB × 3 file) để log không làm đầy đĩa.
+- **Kiểm chứng lại:** `verify_report_20261209-071720.md` cho kết quả **69/69 PASS**.
+
+## 6. Bổ sung ngày 09/12/2026
+
+**Frontend (lỗ hổng A07, lộ thông tin đăng nhập):**
+
+- Bỏ dòng "Demo: admin, manager, cashier / admin123" trên trang đăng nhập.
+- Bỏ mật khẩu mặc định `admin123` khi tạo nhân viên.
+- Form nhân viên áp chính sách mật khẩu: 8–72 ký tự, có chữ và số. Khi sửa nhân viên thì không hiển thị và không gửi lại mật khẩu; state UI không lưu mật khẩu.
+- Quét 33 file JS của bản production: không còn `admin123`.
+
+**Phiên đăng nhập FE:**
+
+- FE lưu refresh token. Interceptor tự gọi `/auth/refresh` khi access token (15 phút) hết hạn, rồi gửi lại request (nhiều request cùng lúc chỉ refresh 1 lần).
+- Đăng xuất gọi `/auth/logout` để thu hồi refresh token phía server.
+
+**Backend:** API tạo nhân viên cũng áp `PasswordPolicy`. Trước đây API này chấp nhận cả `123456`.
+
+**Kiểm thử luồng nghiệp vụ tại quầy** (`deploy/verify_staff_flow.py`): **45/45 PASS** (`deploy/reports/verify_staff_20261209-072434.md`).
+
+- Đăng nhập 3 vai trò; refresh token cho nhân viên.
+- 21 API đọc dữ liệu và màn hình quản trị.
+- Phân quyền THU_NGAN / QUAN_LY / ADMIN.
+- Vòng đời đơn: đặt cọc → đổi lịch → khuyến mãi → check-in → dịch vụ → QR → check-out (tính tiền sân, dịch vụ, giảm giá, trừ cọc); không hủy được đơn đã hoàn thành; hủy kèm hoàn cọc.
+- Quản lý nhân viên; API không trả mật khẩu; không endpoint nào chậm hơn 3 giây.
+
+**E2E bảo mật chạy lại:** **69/69 PASS** (`deploy/reports/verify_report_20261209-072549.md`).
+
+**Đăng nhập nhân viên trên production:** mật khẩu của `admin`, `manager`, `cashier` nằm trong `deploy/.env` trên máy quản trị và trên VPS (biến `STAFF_*_PASSWORD`, chmod 600). Không ghi ở bất kỳ đâu trên giao diện hay trong repo.
