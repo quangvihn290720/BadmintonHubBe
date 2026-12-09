@@ -201,3 +201,4 @@ Ký hiệu trạng thái:
 - Script kiểm tra thêm: khi có key, log email xác thực phải là `SENT` và có `providerMessageId`.
 - **Kết quả:** **72/72 PASS** (`verify_report_20261209-130320.md`). Email xác thực của khách A và B ở trạng thái `SENT`, kèm message id Resend.
 - **FE:** trang mặc định (`/`) và mọi đường dẫn không tồn tại đều chuyển về cổng khách hàng `/khach/dang-nhap`. Nhân viên đăng nhập tại `/login`; trang quản trị (ví dụ `/dashboard`) khi chưa đăng nhập vẫn chuyển về `/login`.
+- **Sau khi merge `develop` vào `main` và deploy lại từ `main`:** E2E bảo mật **72/72 PASS** (`verify_report_20261209-130856.md`), luồng quầy **45/45 PASS** (`verify_staff_20261209-131051.md`).
