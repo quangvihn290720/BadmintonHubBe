@@ -68,6 +68,20 @@ a Cloudflare Tunnel:
 
 Secrets live only in `deploy/.env` on the VPS (gitignored, chmod 600). The old Render/Vercel deployment is retired.
 
+The VPS keeps git clones of both repositories side by side in `~/badmintonhub`. Deployment is pull-based:
+`deploy/auto-deploy.sh` runs from cron, fetches `main` of both repositories, and when either has new commits it
+fast-forwards and runs `docker compose up -d --build`, then waits for the API health check. Install it once with
+`crontab -e`:
+
+```
+*/5 * * * * $HOME/badmintonhub/BadmintonHubBe/deploy/auto-deploy.sh >> $HOME/badmintonhub/auto-deploy.log 2>&1
+```
+
+A push to `main` is therefore live within about five minutes plus build time. Run the script by hand with
+`FORCE_DEPLOY=1` to rebuild without new commits. End-to-end checks against production:
+`python3 deploy/verify_prod.py --env-file deploy/.env` (on the VPS, so the login-lockout group can reach the backend
+directly through Docker).
+
 ## Environment Variables
 
 Local (`dev` / `docker`):

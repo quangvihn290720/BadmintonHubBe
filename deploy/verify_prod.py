@@ -8,6 +8,10 @@ Chạy:
 
 Mật khẩu ADMIN lấy từ biến môi trường ADMIN_PASSWORD hoặc STAFF_ADMIN_PASSWORD trong --env-file.
 Chỉ dùng thư viện chuẩn của Python. Kết quả: bảng PASS/FAIL trên console + file Markdown/JSON trong deploy/reports/.
+
+Nhóm [8] (khóa đăng nhập theo tài khoản + IP) cần một client có IP khác. Khi chạy trên VPS, script gọi thẳng
+backend trong mạng Docker (`docker compose exec`), nên request đó có IP nội bộ thay vì IP public. Không có Docker thì
+nhóm này được bỏ qua. Nhóm [9] tạo một tài khoản ADMIN tạm `verify-admin-<số>` rồi khóa nó lại (không có API xóa).
 """
 from __future__ import annotations
 
@@ -16,6 +20,8 @@ import base64
 import json
 import os
 import random
+import shutil
+import subprocess
 import sys
 import threading
 import time
@@ -87,6 +93,55 @@ def load_env(path: str | None) -> dict:
                 k, v = line.split("=", 1)
                 values[k.strip()] = v.strip()
     return values
+
+
+def message(payload) -> str:
+    return payload.get("message") or "" if isinstance(payload, dict) else ""
+
+
+def jwt_claims(token: str) -> dict:
+    part = token.split(".")[1]
+    return json.loads(base64.urlsafe_b64decode(part + "=" * (-len(part) % 4)))
+
+
+LOCKED_MESSAGE = "Too many failed login attempts"
+
+
+class DirectBackend:
+    """Gọi backend thẳng trong mạng Docker trên VPS, không qua Cloudflare: request mang IP nội bộ, khác IP public."""
+
+    def __init__(self, compose_file: Path):
+        self.compose = ["docker", "compose", "-f", str(compose_file)]
+
+    @staticmethod
+    def detect(compose_file: Path) -> "DirectBackend | None":
+        if not compose_file.exists() or not shutil.which("docker"):
+            return None
+        backend = DirectBackend(compose_file)
+        return backend if backend.request("/api/v1/health", None) is not None else None
+
+    def request(self, path: str, body) -> int | None:
+        payload = json.dumps(body) if body is not None else None
+        # eclipse-temurin có sẵn curl; nếu không có thì dùng wget (busybox) trong container nginx.
+        curl = ["curl", "-s", "-o", "/dev/null", "-w", "%{http_code}", "-H", "Content-Type: application/json"]
+        curl += ["-d", payload, f"http://localhost:8080{path}"] if payload else [f"http://localhost:8080{path}"]
+        try:
+            out = subprocess.run(self.compose + ["exec", "-T", "backend"] + curl, capture_output=True, text=True, timeout=60)
+            if out.returncode == 0 and out.stdout.strip().isdigit():
+                return int(out.stdout.strip())
+            wget = ["wget", "-q", "-O", "/dev/null", "--header", "Content-Type: application/json"]
+            wget += ["--post-data", payload] if payload else []
+            out = subprocess.run(self.compose + ["exec", "-T", "nginx"] + wget + [f"http://backend:8080{path}"],
+                                 capture_output=True, text=True, timeout=60)
+        except (OSError, subprocess.SubprocessError):
+            return None
+        if out.returncode == 0:
+            return 200
+        marker = "HTTP/1.1 "
+        if marker in out.stderr:
+            code = out.stderr.split(marker, 1)[1][:3]
+            return int(code) if code.isdigit() else None
+        return None
 
 
 def vn_now() -> datetime:
@@ -174,6 +229,7 @@ def main() -> int:
     print("\n[2] Authentication: đăng ký, xác thực email, JWT")
     st, body, _ = api.call("POST", "/api/v1/auth/login", {"username": args.admin_user, "password": admin_password})
     admin_token = (data(body) or {}).get("accessToken")
+    admin_id = (data(body) or {}).get("nhanvienId")
     rep.check("AuthN", "ADMIN đăng nhập (mật khẩu đã xoay vòng, không phải admin123)", st == 200 and bool(admin_token), "200 + accessToken", f"{st}")
     st, body, _ = api.call("POST", "/api/v1/auth/login", {"username": "manager", "password": "admin123"})
     rep.check("AuthN", "Mật khẩu demo mặc định admin123 không còn dùng được", st == 401, "401", f"{st}")
@@ -353,17 +409,103 @@ def main() -> int:
     rep.check("Token", "Dùng lại refresh token cũ -> 401", st == 401, "401", f"{st}")
     st, _, _ = api.call("POST", "/api/v1/auth/refresh", {"refreshToken": r2})
     rep.check("Token", "Phát hiện reuse -> thu hồi cả family (token mới cũng chết)", st == 401, "401", f"{st}")
+    sid_a = jwt_claims(token_a).get("sid")
+    rep.check("Token", "Access token gắn với phiên đăng nhập (claim sid)", bool(sid_a), "có claim sid", "có" if sid_a else "không có")
+    st, body, _ = api.call("POST", "/api/v1/customer/auth/login", {"email": users["A"]["email"], "password": password})
+    token_a_other = (data(body) or {}).get("accessToken")
+    st0, _, _ = api.call("GET", "/api/v1/customer/bookings", token=token_a)
+    rep.check("Token", "Trước khi logout: access token của phiên 1 dùng được", st0 == 200, "200", f"{st0}")
     st, _, _ = api.call("POST", "/api/v1/auth/logout", {"refreshToken": users["A"]["refresh"]})
     st2, _, _ = api.call("POST", "/api/v1/auth/refresh", {"refreshToken": users["A"]["refresh"]})
     rep.check("Token", "Logout thu hồi refresh token", st == 200 and st2 == 401, "logout 200, refresh 401", f"{st}/{st2}")
+    st, _, _ = api.call("GET", "/api/v1/customer/bookings", token=token_a)
+    rep.check("Token", "Sau logout: access token cũ (chưa hết hạn) bị từ chối ngay", st == 401, "401", f"{st}")
+    st, _, _ = api.call("GET", "/api/v1/customer/bookings", token=token_a_other)
+    rep.check("Token", "Logout chỉ thu hồi phiên đó: phiên khác của cùng khách vẫn dùng được", st == 200, "200", f"{st}")
 
     # ------------------------------------------------------------------ 7. Injection
     print("\n[7] Injection")
     st, body, _ = api.call("POST", "/api/v1/auth/login", {"username": "admin' OR '1'='1' --", "password": "x' OR '1'='1"})
     rep.check("SQLi", "SQL Injection vào đăng nhập nhân viên -> 401 (không bypass, không 500)", st == 401, "401", f"{st}")
 
-    # ------------------------------------------------------------------ 8. Rate limiting (cuối cùng)
-    print("\n[8] Rate limiting")
+    # ------------------------------------------------------------------ 8. Khóa đăng nhập theo (tài khoản, IP)
+    print("\n[8] Khóa đăng nhập theo tài khoản + IP (kẻ tấn công không khóa được chủ tài khoản)")
+    direct = DirectBackend.detect(Path(__file__).parent / "docker-compose.prod.yml")
+    if direct is None:
+        print("  [SKIP] Cần chạy trên VPS có Docker để có client thứ hai với IP khác")
+        log.append("[8] bỏ qua: không gọi được backend trong mạng Docker")
+    else:
+        victim = {"email": users["B"]["email"], "password": password}
+
+        def customer_login(body):
+            # Rate limit theo IP (5 lần/phút) chặn trước khi tới bộ đếm sai mật khẩu: chờ hết cửa sổ rồi thử lại.
+            for _ in range(4):
+                st_, body_, h_ = api.call("POST", "/api/v1/customer/auth/login", body)
+                if st_ == 429 and LOCKED_MESSAGE not in message(body_):
+                    time.sleep(int(h_.get("retry-after", "60")) + 1)
+                    continue
+                return st_, body_
+            return st_, body_
+
+        attack = []
+        for i in range(8):
+            st, body = customer_login({"email": victim["email"], "password": f"Wrong-pass-{i}"})
+            attack.append(st)
+            if st == 429:
+                break
+        locked = attack[-1] == 429
+        rep.check("Lockout", "IP kẻ tấn công nhập sai mật khẩu của khách B nhiều lần -> bị khóa", locked,
+                  "429 'Too many failed login attempts'", f"{attack} {message(body)[:60]}")
+        st = direct.request("/api/v1/customer/auth/login", victim)
+        rep.check("Lockout", "Chủ tài khoản B đăng nhập từ IP khác (mạng nội bộ) -> vẫn vào được", st == 200, "200", f"{st}")
+        st, body = customer_login(victim)
+        rep.check("Lockout", "Từ IP kẻ tấn công, kể cả đúng mật khẩu vẫn bị khóa", st == 429 and LOCKED_MESSAGE in message(body),
+                  "429 'Too many failed login attempts'", f"{st} {message(body)[:60]}")
+
+    # ------------------------------------------------------------------ 9. Bảo vệ tài khoản ADMIN
+    print("\n[9] Bảo vệ ADMIN: không tự khóa mình, không khóa / hạ quyền ADMIN cuối cùng")
+    st, body, _ = api.call("PATCH", f"/api/v1/admin/nhanviens/{admin_id}/status", {"status": "ACTIVE"}, token=admin_token)
+    rep.check("AdminGuard", "ADMIN đổi trạng thái tài khoản của chính mình -> bị từ chối", st == 400 and "own account" in message(body),
+              "400 'own account'", f"{st} {message(body)}")
+    st, body, _ = api.call("PATCH", f"/api/v1/admin/nhanviens/{admin_id}/role", {"role": "ADMIN"}, token=admin_token)
+    rep.check("AdminGuard", "ADMIN đổi vai trò của chính mình -> bị từ chối", st == 400 and "own account" in message(body),
+              "400 'own account'", f"{st} {message(body)}")
+
+    temp_admin = f"verify-admin-{suffix}"
+    st, body, _ = api.call("POST", "/api/v1/admin/nhanviens", {"fullName": "Verify Temp Admin", "username": temp_admin,
+                                                              "password": password, "role": "ADMIN", "status": "ACTIVE"}, token=admin_token)
+    temp_id = (data(body) or {}).get("id")
+    rep.check("AdminGuard", "Tạo ADMIN tạm thứ hai", st in (200, 201) and bool(temp_id), "200/201", f"{st} {temp_admin}")
+    st, body, _ = api.call("POST", "/api/v1/auth/login", {"username": temp_admin, "password": password})
+    temp_token = (data(body) or {}).get("accessToken")
+    st, body, _ = api.call("PATCH", f"/api/v1/admin/nhanviens/{temp_id}/status", {"status": "INACTIVE"}, token=admin_token)
+    rep.check("AdminGuard", "Khóa một ADMIN khi vẫn còn ADMIN khác hoạt động -> được phép", st == 200 and (data(body) or {}).get("status") == "INACTIVE",
+              "200 status=INACTIVE", f"{st} {(data(body) or {}).get('status')}")
+
+    st, body, _ = api.call("GET", "/api/v1/admin/nhanviens", token=admin_token)
+    active_admins = [n["username"] for n in (data(body) or []) if n.get("role") == "ADMIN" and n.get("status") == "ACTIVE"]
+    if not temp_token or active_admins != [args.admin_user]:
+        print(f"  [SKIP] Cần đúng 1 ADMIN đang hoạt động là '{args.admin_user}' (hiện có: {active_admins})")
+        log.append(f"[9] bỏ qua kiểm thử ADMIN cuối cùng: active ADMIN = {active_admins}")
+    else:
+        # ADMIN tạm đã bị khóa nhưng access token còn hạn: '{admin}' giờ là ADMIN hoạt động duy nhất.
+        st, body, _ = api.call("PATCH", f"/api/v1/admin/nhanviens/{admin_id}/status", {"status": "INACTIVE"}, token=temp_token)
+        if st == 200:
+            api.call("PATCH", f"/api/v1/admin/nhanviens/{admin_id}/status", {"status": "ACTIVE"}, token=temp_token)
+        rep.check("AdminGuard", "Khóa ADMIN hoạt động cuối cùng -> bị từ chối", st == 400 and "At least one active ADMIN" in message(body),
+                  "400 'At least one active ADMIN'", f"{st} {message(body)}")
+        st, body, _ = api.call("PATCH", f"/api/v1/admin/nhanviens/{admin_id}/role", {"role": "QUAN_LY"}, token=temp_token)
+        if st == 200:
+            api.call("PATCH", f"/api/v1/admin/nhanviens/{admin_id}/role", {"role": "ADMIN"}, token=temp_token)
+        rep.check("AdminGuard", "Hạ quyền ADMIN hoạt động cuối cùng -> bị từ chối", st == 400 and "At least one active ADMIN" in message(body),
+                  "400 'At least one active ADMIN'", f"{st} {message(body)}")
+    st, body, _ = api.call("GET", "/api/v1/admin/nhanviens", token=admin_token)
+    me = next((n for n in (data(body) or []) if n.get("id") == admin_id), {})
+    rep.check("AdminGuard", f"Sau kiểm thử: '{args.admin_user}' vẫn là ADMIN đang hoạt động", me.get("role") == "ADMIN" and me.get("status") == "ACTIVE",
+              "ADMIN / ACTIVE", f"{me.get('role')} / {me.get('status')}")
+
+    # ------------------------------------------------------------------ 10. Rate limiting (cuối cùng)
+    print("\n[10] Rate limiting")
     codes = [api.call("POST", "/api/v1/customer/auth/login", {"email": f"nobody{i}.{suffix}@example.com", "password": "Wrong-pass-1"})[0] for i in range(8)]
     rep.check("RateLimit", "Spam đăng nhập khách (8 lần/phút) -> 429", 429 in codes, "có 429", str(codes))
     codes = [api.call("POST", "/api/v1/auth/login", {"username": "bruteforce-target", "password": f"wrong-{i}"})[0] for i in range(8)]
