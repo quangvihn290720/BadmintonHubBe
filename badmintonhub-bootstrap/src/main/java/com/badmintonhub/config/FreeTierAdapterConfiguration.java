@@ -1,5 +1,7 @@
 package com.badmintonhub.config;
 
+import com.badmintonhub.adapter.security.session.InMemoryRevokedSessionStore;
+import com.badmintonhub.application.auth.port.out.RevokedSessionStore;
 import com.badmintonhub.application.lichdat.port.out.LichDatSlotLockPort;
 import com.badmintonhub.application.notification.port.out.NotificationDedupPort;
 import com.badmintonhub.application.notification.port.out.NotificationPort;
@@ -10,6 +12,8 @@ import com.badmintonhub.domain.shared.TimeRange;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+
+import java.time.Clock;
 
 @Configuration
 class FreeTierAdapterConfiguration {
@@ -28,6 +32,12 @@ class FreeTierAdapterConfiguration {
                 // PostgreSQL overlap constraints remain the source of truth in free deployments.
             }
         };
+    }
+
+    @Bean
+    @ConditionalOnMissingBean
+    RevokedSessionStore inMemoryRevokedSessionStore(final Clock clock) {
+        return new InMemoryRevokedSessionStore(clock);
     }
 
     @Bean

@@ -8,6 +8,7 @@ import com.badmintonhub.application.auth.port.out.AccessTokenGenerator;
 import com.badmintonhub.application.auth.port.out.NhanVienCredentialRepository;
 import com.badmintonhub.application.auth.port.out.PasswordVerifier;
 import com.badmintonhub.application.auth.port.out.RefreshTokenRepository;
+import com.badmintonhub.application.auth.port.out.RevokedSessionStore;
 import com.badmintonhub.application.auth.port.out.TokenSubjectResolver;
 import com.badmintonhub.application.auth.service.AuthApplicationService;
 import com.badmintonhub.application.auth.service.LoginAttemptGuard;
@@ -91,9 +92,12 @@ class CustomerApplicationConfiguration {
     RefreshTokenService refreshTokenService(final RefreshTokenRepository repository,
                                             final TokenSubjectResolver resolver,
                                             final AccessTokenGenerator accessTokenGenerator,
+                                            final RevokedSessionStore revokedSessions,
                                             final Clock clock,
-                                            @Value("${badmintonhub.security.jwt.refresh-expires-in:P7D}") final Duration refreshTtl) {
-        return new RefreshTokenService(repository, resolver, accessTokenGenerator, refreshTtl, clock);
+                                            @Value("${badmintonhub.security.jwt.refresh-expires-in:P7D}") final Duration refreshTtl,
+                                            @Value("${badmintonhub.security.jwt.expires-in:PT15M}") final Duration accessTtl) {
+        return new RefreshTokenService(repository, resolver, accessTokenGenerator, revokedSessions, refreshTtl,
+                accessTtl, clock);
     }
 
     @Bean

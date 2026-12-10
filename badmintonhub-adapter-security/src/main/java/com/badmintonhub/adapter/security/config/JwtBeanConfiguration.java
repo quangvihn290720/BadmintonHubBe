@@ -1,5 +1,6 @@
 package com.badmintonhub.adapter.security.config;
 
+import com.badmintonhub.application.auth.port.out.RevokedSessionStore;
 import com.nimbusds.jose.jwk.source.ImmutableSecret;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
@@ -21,12 +22,15 @@ import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
 import javax.crypto.SecretKey;
 import javax.crypto.spec.SecretKeySpec;
 import java.nio.charset.StandardCharsets;
+import java.util.UUID;
+
 
 @Configuration
 class JwtBeanConfiguration {
 
     private static final int MIN_SECRET_BYTES = 32;
     private static final String ISSUER = "badmintonhub";
+    private static final String SESSION_ID_CLAIM = "sid";
 
     @Bean
     PasswordEncoder passwordEncoder(@Value("${badmintonhub.security.bcrypt-strength:12}") final int strength) {
@@ -39,15 +43,39 @@ class JwtBeanConfiguration {
     }
 
     @Bean
-    JwtDecoder jwtDecoder(@Value("${badmintonhub.security.jwt.secret}") final String secret) {
+    JwtDecoder jwtDecoder(@Value("${badmintonhub.security.jwt.secret}") final String secret,
+                          final RevokedSessionStore revokedSessions) {
         final NimbusJwtDecoder decoder =
                 NimbusJwtDecoder.withSecretKey(secretKey(secret)).macAlgorithm(MacAlgorithm.HS256).build();
         final OAuth2TokenValidator<Jwt> accessTokenType = jwt -> "access".equals(jwt.getClaimAsString("typ"))
                 ? OAuth2TokenValidatorResult.success()
                 : OAuth2TokenValidatorResult.failure(new OAuth2Error("invalid_token", "Not an access token", null));
         decoder.setJwtValidator(new DelegatingOAuth2TokenValidator<>(JwtValidators.createDefaultWithIssuer(ISSUER),
-                accessTokenType));
+                accessTokenType,
+                sessionNotRevoked(revokedSessions)));
         return decoder;
+    }
+
+    /**
+     * Từ chối access token thuộc phiên đã logout (hoặc bị thu hồi vì refresh token bị dùng lại). Token không có
+     * {@code sid} (cấp trước khi có tính năng này) vẫn được chấp nhận đến khi hết hạn.
+     */
+    private static OAuth2TokenValidator<Jwt> sessionNotRevoked(final RevokedSessionStore revokedSessions) {
+        return jwt -> {
+            final String sid = jwt.getClaimAsString(SESSION_ID_CLAIM);
+            if (sid == null) {
+                return OAuth2TokenValidatorResult.success();
+            }
+            final UUID sessionId;
+            try {
+                sessionId = UUID.fromString(sid);
+            } catch (final IllegalArgumentException ex) {
+                return OAuth2TokenValidatorResult.failure(new OAuth2Error("invalid_token", "Malformed session id", null));
+            }
+            return revokedSessions.isRevoked(sessionId)
+                    ? OAuth2TokenValidatorResult.failure(new OAuth2Error("invalid_token", "Session has been logged out", null))
+                    : OAuth2TokenValidatorResult.success();
+        };
     }
 
     private SecretKey secretKey(final String secret) {

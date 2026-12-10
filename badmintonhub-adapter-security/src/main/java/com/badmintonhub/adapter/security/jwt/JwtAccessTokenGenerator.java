@@ -20,6 +20,7 @@ import org.springframework.stereotype.Component;
 class JwtAccessTokenGenerator implements AccessTokenGenerator {
 
     static final String ISSUER = "badmintonhub";
+    static final String SESSION_ID_CLAIM = "sid";
 
     private final JwtEncoder jwtEncoder;
     private final Duration expiresIn;
@@ -31,9 +32,9 @@ class JwtAccessTokenGenerator implements AccessTokenGenerator {
     }
 
     @Override
-    public AccessToken generate(final TokenSubject subject) {
+    public AccessToken generate(final TokenSubject subject, final UUID sessionId) {
         final Instant now = Instant.now();
-        final JwtClaimsSet claims = JwtClaimsSet.builder()
+        final JwtClaimsSet.Builder claims = JwtClaimsSet.builder()
                 .issuer(ISSUER)
                 .id(UUID.randomUUID().toString())
                 .subject(subject.id().toString())
@@ -43,10 +44,13 @@ class JwtAccessTokenGenerator implements AccessTokenGenerator {
                 .claim("typ", "access")
                 .issuedAt(now)
                 .notBefore(now)
-                .expiresAt(now.plus(expiresIn))
-                .build();
+                .expiresAt(now.plus(expiresIn));
+        if (sessionId != null) {
+            claims.claim(SESSION_ID_CLAIM, sessionId.toString());
+        }
         final JwsHeader header = JwsHeader.with(MacAlgorithm.HS256).build();
 
-        return new AccessToken(jwtEncoder.encode(JwtEncoderParameters.from(header, claims)).getTokenValue(), expiresIn);
+        return new AccessToken(jwtEncoder.encode(JwtEncoderParameters.from(header, claims.build())).getTokenValue(),
+                expiresIn);
     }
 }

@@ -63,8 +63,8 @@ Ký hiệu trạng thái:
 | Tiêu chí | Trước audit | Sau audit |
 |---|---|---|
 | Hash mật khẩu | BCrypt cost 10 | BCrypt **cost 12** (hash cũ vẫn verify được). Chính sách mật khẩu: 8–72 byte, có chữ và số. |
-| JWT access token | HS256, TTL 1h (prod 24h), không có `iss`/`jti` | HS256, **TTL 15 phút**, claim `iss`, `jti`, `nbf`, `typ=access`. Decoder kiểm tra chữ ký, `exp`/`nbf`, `iss`, `typ`. Secret < 32 byte thì không khởi động. |
-| Refresh token | Không có | **Đã fix**: token opaque 256-bit, chỉ lưu SHA-256 trong DB, TTL 7 ngày. **Rotation** mỗi lần refresh. **Reuse detection**: dùng lại token cũ thì thu hồi cả family. Có `POST /auth/logout` để thu hồi. |
+| JWT access token | HS256, TTL 1h (prod 24h), không có `iss`/`jti` | HS256, **TTL 15 phút**, claim `iss`, `jti`, `nbf`, `typ=access`, `sid` (id phiên = family của refresh token). Decoder kiểm tra chữ ký, `exp`/`nbf`, `iss`, `typ`, và `sid` chưa bị thu hồi. Secret < 32 byte thì không khởi động. |
+| Refresh token | Không có | **Đã fix**: token opaque 256-bit, chỉ lưu SHA-256 trong DB, TTL 7 ngày. **Rotation** mỗi lần refresh. **Reuse detection**: dùng lại token cũ thì thu hồi cả family. Có `POST /auth/logout` để thu hồi. **Đã fix**: logout (hoặc reuse) còn ghi `sid` vào danh sách phiên bị thu hồi (Redis `auth:session:revoked:<sid>`, TTL = thời gian sống access token; tắt Redis thì dùng bộ nhớ), nên access token đã cấp bị từ chối ngay, không còn dùng được thêm tối đa 15 phút. Redis lỗi thì fail-open: phiên vẫn chết khi access token hết hạn. |
 | Xác thực email | Không có | **Đã fix**: token ngẫu nhiên, hết hạn sau 24h, dùng 1 lần (UPDATE … RETURNING nguyên tử), chỉ lưu hash. Email gửi qua Resend, có nhật ký gửi. Chưa xác thực thì login trả `403 EMAIL_NOT_VERIFIED`. |
 | Chống dò tài khoản | Không | Login khách so BCrypt với hash giả khi email không tồn tại (thời gian phản hồi đồng đều). `resend-verification` luôn trả 202. |
 | Mật khẩu mặc định | Migration V9 seed `admin/manager/cashier` với mật khẩu **`admin123`** (lỗi nghiêm trọng, A07) | **Đã fix**: `StaffCredentialHardening` xoay mật khẩu từ biến môi trường `STAFF_*_PASSWORD` (≥ 12 ký tự). Tài khoản nào vẫn dùng mật khẩu mặc định thì bị vô hiệu hóa. |
@@ -144,7 +144,7 @@ Ký hiệu trạng thái:
 **Phiên đăng nhập FE:**
 
 - FE lưu refresh token. Interceptor tự gọi `/auth/refresh` khi access token (15 phút) hết hạn, rồi gửi lại request (nhiều request cùng lúc chỉ refresh 1 lần).
-- Đăng xuất gọi `/auth/logout` để thu hồi refresh token phía server.
+- Đăng xuất gọi `/auth/logout` để thu hồi refresh token và cả access token của phiên đó phía server. Các phiên khác (thiết bị khác) không bị ảnh hưởng.
 
 **Backend:** API tạo nhân viên cũng áp `PasswordPolicy`. Trước đây API này chấp nhận cả `123456`.
 

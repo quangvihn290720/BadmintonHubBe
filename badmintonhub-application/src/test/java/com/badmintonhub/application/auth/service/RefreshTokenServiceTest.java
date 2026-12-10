@@ -2,19 +2,26 @@ package com.badmintonhub.application.auth.service;
 
 import com.badmintonhub.application.auth.model.TokenSubject;
 import com.badmintonhub.application.auth.port.out.RefreshTokenRepository;
+import com.badmintonhub.application.auth.port.out.RevokedSessionStore;
 import com.badmintonhub.domain.shared.BusinessException;
 import org.junit.jupiter.api.Test;
 
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class RefreshTokenServiceTest {
 
@@ -60,12 +67,38 @@ class RefreshTokenServiceTest {
         }
     }
 
+    /**
+     * Danh sách phiên bị thu hồi giả, ghi lại TTL được yêu cầu.
+     */
+    static class RecordingRevokedSessions implements RevokedSessionStore {
+        final Map<UUID, Duration> revoked = new HashMap<>();
+
+        @Override
+        public void revoke(final UUID sessionId, final Duration ttl) {
+            revoked.put(sessionId, ttl);
+        }
+
+        @Override
+        public boolean isRevoked(final UUID sessionId) {
+            return revoked.containsKey(sessionId);
+        }
+    }
+
+    private static final Duration ACCESS_TTL = Duration.ofMinutes(15);
+
     private final TokenSubject subject = TokenSubject.customer(UUID.randomUUID(), "a@example.com");
     private final InMemoryRepo repo = new InMemoryRepo();
+    private final RecordingRevokedSessions revokedSessions = new RecordingRevokedSessions();
+    private final List<UUID> sessionIdsInAccessTokens = new ArrayList<>();
     private final RefreshTokenService service = new RefreshTokenService(repo,
             (type, id) -> Optional.of(subject),
-            s -> new AccessToken("access-" + UUID.randomUUID(), Duration.ofMinutes(15)),
+            (s, sessionId) -> {
+                sessionIdsInAccessTokens.add(sessionId);
+                return new AccessToken("access-" + UUID.randomUUID(), ACCESS_TTL);
+            },
+            revokedSessions,
             Duration.ofDays(7),
+            ACCESS_TTL,
             Clock.systemUTC());
 
     @Test
@@ -83,6 +116,53 @@ class RefreshTokenServiceTest {
         final TokenPair pair = service.issue(subject);
         service.logout(pair.refreshToken());
         assertThrows(BusinessException.class, () -> service.refresh(pair.refreshToken()));
+    }
+
+    @Test
+    void accessTokensOfOneLoginShareTheRefreshFamilyAsSessionId() {
+        final TokenPair first = service.issue(subject);
+        service.refresh(first.refreshToken());
+
+        assertEquals(2, sessionIdsInAccessTokens.size());
+        assertNotNull(sessionIdsInAccessTokens.get(0));
+        assertEquals(sessionIdsInAccessTokens.get(0), sessionIdsInAccessTokens.get(1));
+
+        service.issue(subject);
+        assertNotEquals(sessionIdsInAccessTokens.getFirst(), sessionIdsInAccessTokens.getLast(),
+                "mỗi lần đăng nhập là một phiên riêng");
+    }
+
+    @Test
+    void logoutRevokesTheSessionSoItsAccessTokensStopWorking() {
+        final TokenPair pair = service.issue(subject);
+        final UUID sessionId = sessionIdsInAccessTokens.getFirst();
+
+        service.logout(pair.refreshToken());
+
+        assertTrue(revokedSessions.isRevoked(sessionId));
+        assertEquals(ACCESS_TTL, revokedSessions.revoked.get(sessionId));
+    }
+
+    @Test
+    void refreshTokenReuseAlsoRevokesTheSession() {
+        final TokenPair first = service.issue(subject);
+        final UUID sessionId = sessionIdsInAccessTokens.getFirst();
+        service.refresh(first.refreshToken());
+
+        assertThrows(BusinessException.class, () -> service.refresh(first.refreshToken()));
+
+        assertTrue(revokedSessions.isRevoked(sessionId));
+    }
+
+    @Test
+    void logoutOfOneSessionLeavesOtherSessionsAlone() {
+        final TokenPair laptop = service.issue(subject);
+        service.issue(subject);
+        final UUID phoneSession = sessionIdsInAccessTokens.getLast();
+
+        service.logout(laptop.refreshToken());
+
+        assertFalse(revokedSessions.isRevoked(phoneSession));
     }
 
     @Test

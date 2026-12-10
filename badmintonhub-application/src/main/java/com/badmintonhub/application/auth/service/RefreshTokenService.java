@@ -5,6 +5,7 @@ import com.badmintonhub.application.auth.port.in.RefreshTokenUseCase;
 import com.badmintonhub.application.auth.port.out.AccessTokenGenerator;
 import com.badmintonhub.application.auth.port.out.RefreshTokenRepository;
 import com.badmintonhub.application.auth.port.out.RefreshTokenRepository.StoredRefreshToken;
+import com.badmintonhub.application.auth.port.out.RevokedSessionStore;
 import com.badmintonhub.application.auth.port.out.TokenSubjectResolver;
 import com.badmintonhub.application.shared.SecureTokens;
 import com.badmintonhub.domain.shared.BusinessException;
@@ -20,24 +21,34 @@ import java.util.UUID;
  * Refresh token dạng opaque (không phải JWT), chỉ lưu SHA-256 trong DB. Rotation: mỗi lần refresh thu hồi token cũ và
  * cấp token mới cùng "family". Reuse detection: nếu một token đã thu hồi bị dùng lại -> thu hồi toàn bộ family (nghi bị
  * đánh cắp).
+ * <p>
+ * Family cũng là id phiên đăng nhập: access token mang claim {@code sid} = family. Khi family bị thu hồi (logout, reuse,
+ * tài khoản bị khóa) thì phiên được ghi vào {@link RevokedSessionStore} trong suốt thời gian sống của access token, để
+ * access token đã cấp cũng hết dùng được ngay thay vì còn sống đến khi hết hạn.
  */
 public class RefreshTokenService implements RefreshTokenUseCase {
 
     private final RefreshTokenRepository repository;
     private final TokenSubjectResolver subjectResolver;
     private final AccessTokenGenerator accessTokenGenerator;
+    private final RevokedSessionStore revokedSessions;
     private final Duration refreshTtl;
+    private final Duration accessTtl;
     private final Clock clock;
 
     public RefreshTokenService(final RefreshTokenRepository repository,
                                final TokenSubjectResolver subjectResolver,
                                final AccessTokenGenerator accessTokenGenerator,
+                               final RevokedSessionStore revokedSessions,
                                final Duration refreshTtl,
+                               final Duration accessTtl,
                                final Clock clock) {
         this.repository = Objects.requireNonNull(repository);
         this.subjectResolver = Objects.requireNonNull(subjectResolver);
         this.accessTokenGenerator = Objects.requireNonNull(accessTokenGenerator);
+        this.revokedSessions = Objects.requireNonNull(revokedSessions);
         this.refreshTtl = Objects.requireNonNull(refreshTtl);
+        this.accessTtl = Objects.requireNonNull(accessTtl);
         this.clock = Objects.requireNonNull(clock);
     }
 
@@ -51,7 +62,7 @@ public class RefreshTokenService implements RefreshTokenUseCase {
         final StoredRefreshToken stored = find(rawRefreshToken);
 
         if (stored.revokedAt() != null) {
-            repository.revokeFamily(stored.familyId(), now);
+            revokeSession(stored.familyId(), now);
             throw invalid();
         }
         if (!stored.expiresAt().isAfter(now)) {
@@ -60,13 +71,13 @@ public class RefreshTokenService implements RefreshTokenUseCase {
 
         final UUID newId = UUID.randomUUID();
         if (!repository.revokeIfActive(stored.tokenHash(), newId, now)) {
-            repository.revokeFamily(stored.familyId(), now);
+            revokeSession(stored.familyId(), now);
             throw invalid();
         }
 
         final TokenSubject subject = subjectResolver.resolveActive(stored.subjectType(), stored.subjectId())
                 .orElseThrow(() -> {
-                    repository.revokeFamily(stored.familyId(), now);
+                    revokeSession(stored.familyId(), now);
                     return invalid();
                 });
         return issueInFamily(subject, stored.familyId(), newId);
@@ -78,7 +89,12 @@ public class RefreshTokenService implements RefreshTokenUseCase {
             return;
         }
         repository.findByHash(SecureTokens.sha256(rawRefreshToken))
-                .ifPresent(stored -> repository.revokeFamily(stored.familyId(), clock.instant()));
+                .ifPresent(stored -> revokeSession(stored.familyId(), clock.instant()));
+    }
+
+    private void revokeSession(final UUID familyId, final Instant now) {
+        repository.revokeFamily(familyId, now);
+        revokedSessions.revoke(familyId, accessTtl);
     }
 
     private TokenPair issueInFamily(final TokenSubject subject, final UUID familyId, final UUID tokenId) {
@@ -91,7 +107,7 @@ public class RefreshTokenService implements RefreshTokenUseCase {
                 subject.id(),
                 now.plus(refreshTtl),
                 null));
-        final AccessToken access = accessTokenGenerator.generate(subject);
+        final AccessToken access = accessTokenGenerator.generate(subject, familyId);
         return new TokenPair(access.value(), "Bearer", access.expiresIn().toSeconds(), raw, refreshTtl.toSeconds(),
                 subject.id(), subject.username(), subject.role());
     }
