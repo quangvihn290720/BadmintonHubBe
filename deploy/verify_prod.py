@@ -110,14 +110,16 @@ LOCKED_MESSAGE = "Too many failed login attempts"
 class DirectBackend:
     """Gọi backend thẳng trong mạng Docker trên VPS, không qua Cloudflare: request mang IP nội bộ, khác IP public."""
 
-    def __init__(self, compose_file: Path):
+    def __init__(self, compose_file: Path, backend: str = "backend", nginx: str = "nginx"):
         self.compose = ["docker", "compose", "-f", str(compose_file)]
+        self.backend = backend
+        self.nginx = nginx
 
     @staticmethod
-    def detect(compose_file: Path) -> "DirectBackend | None":
+    def detect(compose_file: Path, backend: str = "backend", nginx: str = "nginx") -> "DirectBackend | None":
         if not compose_file.exists() or not shutil.which("docker"):
             return None
-        backend = DirectBackend(compose_file)
+        backend = DirectBackend(compose_file, backend, nginx)
         return backend if backend.request("/api/v1/health", None) is not None else None
 
     def request(self, path: str, body) -> int | None:
@@ -126,12 +128,12 @@ class DirectBackend:
         curl = ["curl", "-s", "-o", "/dev/null", "-w", "%{http_code}", "-H", "Content-Type: application/json"]
         curl += ["-d", payload, f"http://localhost:8080{path}"] if payload else [f"http://localhost:8080{path}"]
         try:
-            out = subprocess.run(self.compose + ["exec", "-T", "backend"] + curl, capture_output=True, text=True, timeout=60)
+            out = subprocess.run(self.compose + ["exec", "-T", self.backend] + curl, capture_output=True, text=True, timeout=60)
             if out.returncode == 0 and out.stdout.strip().isdigit():
                 return int(out.stdout.strip())
             wget = ["wget", "-q", "-O", "/dev/null", "--header", "Content-Type: application/json"]
             wget += ["--post-data", payload] if payload else []
-            out = subprocess.run(self.compose + ["exec", "-T", "nginx"] + wget + [f"http://backend:8080{path}"],
+            out = subprocess.run(self.compose + ["exec", "-T", self.nginx] + wget + [f"http://{self.backend}:8080{path}"],
                                  capture_output=True, text=True, timeout=60)
         except (OSError, subprocess.SubprocessError):
             return None

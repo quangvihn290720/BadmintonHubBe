@@ -28,12 +28,25 @@ public class LoginAttemptGuard {
     private final Duration window;
     private final Duration lockDuration;
     private final Clock clock;
+    private final boolean perAccountOnly;
     private final Map<String, Attempts> attempts = new ConcurrentHashMap<>();
 
     public LoginAttemptGuard(final int maxFailures,
                              final Duration window,
                              final Duration lockDuration,
                              final Clock clock) {
+        this(maxFailures, window, lockDuration, clock, false);
+    }
+
+    /**
+     * @param perAccountOnly {@code true} chỉ cho stack demo lỗ hổng: khóa theo riêng tài khoản (hành vi cũ, có lỗi DoS)
+     */
+    public LoginAttemptGuard(final int maxFailures,
+                             final Duration window,
+                             final Duration lockDuration,
+                             final Clock clock,
+                             final boolean perAccountOnly) {
+        this.perAccountOnly = perAccountOnly;
         this.maxFailures = maxFailures;
         this.window = Objects.requireNonNull(window);
         this.lockDuration = Objects.requireNonNull(lockDuration);
@@ -70,6 +83,9 @@ public class LoginAttemptGuard {
 
     private String key(final String principal, final String clientIp) {
         final String account = principal == null ? "" : principal.trim().toLowerCase(Locale.ROOT);
+        if (perAccountOnly) {
+            return account;
+        }
         final String ip = clientIp == null || clientIp.isBlank() ? "unknown" : clientIp.trim();
         return account + "|" + ip;
     }

@@ -12,6 +12,18 @@ public interface CustomerBookingUseCase {
 
     CustomerBookingResult create(UUID accountId, UUID loaisanId, LocalDateTime startTime, LocalDateTime endTime);
 
+    /**
+     * Như {@link #create(UUID, UUID, LocalDateTime, LocalDateTime)}; {@code requestedKhachhangId} lấy từ request body
+     * và bị bỏ qua, trừ khi stack demo lỗ hổng bật mass assignment.
+     */
+    default CustomerBookingResult create(UUID accountId,
+                                         UUID loaisanId,
+                                         LocalDateTime startTime,
+                                         LocalDateTime endTime,
+                                         UUID requestedKhachhangId) {
+        return create(accountId, loaisanId, startTime, endTime);
+    }
+
     List<CustomerBookingResult> listMine(UUID accountId);
 
     CustomerBookingResult getMine(UUID accountId, UUID lichdatId);

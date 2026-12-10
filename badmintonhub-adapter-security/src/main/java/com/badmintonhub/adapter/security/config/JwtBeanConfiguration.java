@@ -1,6 +1,7 @@
 package com.badmintonhub.adapter.security.config;
 
 import com.badmintonhub.application.auth.port.out.RevokedSessionStore;
+import com.badmintonhub.application.shared.DemoVulnerabilities;
 import com.nimbusds.jose.jwk.source.ImmutableSecret;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
@@ -44,15 +45,20 @@ class JwtBeanConfiguration {
 
     @Bean
     JwtDecoder jwtDecoder(@Value("${badmintonhub.security.jwt.secret}") final String secret,
-                          final RevokedSessionStore revokedSessions) {
+                          final RevokedSessionStore revokedSessions,
+                          final DemoVulnerabilities demoVulnerabilities) {
         final NimbusJwtDecoder decoder =
                 NimbusJwtDecoder.withSecretKey(secretKey(secret)).macAlgorithm(MacAlgorithm.HS256).build();
         final OAuth2TokenValidator<Jwt> accessTokenType = jwt -> "access".equals(jwt.getClaimAsString("typ"))
                 ? OAuth2TokenValidatorResult.success()
                 : OAuth2TokenValidatorResult.failure(new OAuth2Error("invalid_token", "Not an access token", null));
+        // Stack demo lỗ hổng: bỏ kiểm tra phiên đã đăng xuất, access token còn dùng được tới khi hết hạn.
+        final OAuth2TokenValidator<Jwt> session = demoVulnerabilities.tokenAfterLogout()
+                ? jwt -> OAuth2TokenValidatorResult.success()
+                : sessionNotRevoked(revokedSessions);
         decoder.setJwtValidator(new DelegatingOAuth2TokenValidator<>(JwtValidators.createDefaultWithIssuer(ISSUER),
                 accessTokenType,
-                sessionNotRevoked(revokedSessions)));
+                session));
         return decoder;
     }
 

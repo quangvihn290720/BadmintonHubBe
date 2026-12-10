@@ -38,6 +38,17 @@ class LoginAttemptGuardTest {
     }
 
     @Test
+    void demoPerAccountLockLetsAnAttackerLockTheOwnerOut() {
+        final LoginAttemptGuard vulnerable = new LoginAttemptGuard(5, Duration.ofMinutes(15), Duration.ofMinutes(15),
+                Clock.fixed(Instant.parse("2026-12-10T10:00:00Z"), ZoneOffset.UTC), true);
+        for (int i = 0; i < 5; i++) {
+            vulnerable.recordFailure("staff:admin", ATTACKER_IP);
+        }
+
+        assertThrows(BusinessException.class, () -> vulnerable.ensureNotLocked("staff:admin", OWNER_IP));
+    }
+
+    @Test
     void lockIgnoresUsernameCase() {
         failFive("staff:ADMIN", ATTACKER_IP);
 

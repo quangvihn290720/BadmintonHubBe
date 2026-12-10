@@ -1,6 +1,7 @@
 package com.badmintonhub.adapter.security.config;
 
 import com.badmintonhub.adapter.security.session.InMemoryRevokedSessionStore;
+import com.badmintonhub.application.shared.DemoVulnerabilities;
 import org.junit.jupiter.api.Test;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
 import org.springframework.security.oauth2.jwt.JwsHeader;
@@ -28,7 +29,7 @@ class JwtDecoderRevocationTest {
     private final JwtBeanConfiguration configuration = new JwtBeanConfiguration();
     private final InMemoryRevokedSessionStore revokedSessions = new InMemoryRevokedSessionStore(Clock.systemUTC());
     private final JwtEncoder encoder = configuration.jwtEncoder(SECRET);
-    private final JwtDecoder decoder = configuration.jwtDecoder(SECRET, revokedSessions);
+    private final JwtDecoder decoder = configuration.jwtDecoder(SECRET, revokedSessions, DemoVulnerabilities.NONE);
 
     @Test
     void tokenOfActiveSessionIsAccepted() {
@@ -55,6 +56,18 @@ class JwtDecoderRevocationTest {
     @Test
     void tokenWithoutSidIsStillAccepted() {
         assertDoesNotThrow(() -> decoder.decode(accessToken(null)));
+    }
+
+    @Test
+    void demoStackWithTokenAfterLogoutStillAcceptsRevokedSession() {
+        final JwtDecoder vulnerable = configuration.jwtDecoder(SECRET, revokedSessions,
+                new DemoVulnerabilities(false, false, true, false, false, false, false));
+        final UUID sessionId = UUID.randomUUID();
+        final String token = accessToken(sessionId);
+
+        revokedSessions.revoke(sessionId, Duration.ofMinutes(15));
+
+        assertDoesNotThrow(() -> vulnerable.decode(token));
     }
 
     @Test

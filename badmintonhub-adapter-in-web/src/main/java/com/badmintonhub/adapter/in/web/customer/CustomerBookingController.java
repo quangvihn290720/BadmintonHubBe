@@ -35,8 +35,12 @@ import java.util.UUID;
 @RequestMapping("/api/v1/customer")
 public class CustomerBookingController {
 
+    /**
+     * {@code khachhangId} chỉ tồn tại để demo lỗ hổng mass assignment: bản chính bỏ qua giá trị này, chủ đơn luôn lấy
+     * từ JWT.
+     */
     public record CreateCustomerBookingRequest(@NotNull UUID loaisanId, @NotNull LocalDateTime startTime,
-                                               @NotNull LocalDateTime endTime) {
+                                               @NotNull LocalDateTime endTime, UUID khachhangId) {
     }
 
     public record CancelCustomerBookingRequest(@Size(max = 200) String reason) {
@@ -72,7 +76,8 @@ public class CustomerBookingController {
         return ApiResponse.success(customerBookingUseCase.create(accountId(principal),
                 request.loaisanId(),
                 request.startTime(),
-                request.endTime()));
+                request.endTime(),
+                request.khachhangId()));
     }
 
     @GetMapping("/bookings")

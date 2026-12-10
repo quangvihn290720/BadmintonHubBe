@@ -36,6 +36,9 @@ import org.springframework.boot.security.autoconfigure.web.servlet.ServletWebSec
 import org.springframework.boot.security.oauth2.server.resource.autoconfigure.servlet.OAuth2ResourceServerAutoConfiguration;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.context.annotation.Bean;
+import org.springframework.boot.test.context.TestConfiguration;
+import com.badmintonhub.application.shared.DemoVulnerabilities;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -66,8 +69,17 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         ReportController.class,
         FrontendQueryController.class,
         AdminManagementController.class,
-        SecurityConfig.class})
+        SecurityConfig.class,
+        SecurityConfigTest.NoDemoVulnerabilities.class})
 class SecurityConfigTest {
+
+    @TestConfiguration
+    static class NoDemoVulnerabilities {
+        @Bean
+        DemoVulnerabilities demoVulnerabilities() {
+            return DemoVulnerabilities.NONE;
+        }
+    }
 
     private static final String ROLE_ADMIN = VaiTro.ADMIN.name();
     private static final String ROLE_QUAN_LY = VaiTro.QUAN_LY.name();

@@ -2,11 +2,13 @@ package com.badmintonhub.application.customer;
 
 import com.badmintonhub.application.customer.port.out.CustomerAccountRepository;
 import com.badmintonhub.application.customer.port.out.CustomerBookingQueryPort;
+import com.badmintonhub.application.customer.result.CustomerBookingResult;
 import com.badmintonhub.application.customer.service.CustomerBookingApplicationService;
 import com.badmintonhub.application.lichdat.port.in.CancelLichDatUseCase;
 import com.badmintonhub.application.lichdat.port.in.CheckInLichDatUseCase;
 import com.badmintonhub.application.lichdat.port.in.CreateLichDatUseCase;
 import com.badmintonhub.application.lichdat.port.out.LichDatRepository;
+import com.badmintonhub.application.shared.DemoVulnerabilities;
 import com.badmintonhub.application.shared.DomainEventPublisher;
 import com.badmintonhub.domain.khachhang.KhachHangId;
 import com.badmintonhub.domain.lichdat.LichDat;
@@ -86,6 +88,38 @@ class CustomerBookingIdorTest {
                 assertThrows(BusinessException.class, () -> service.checkInMine(attacker.getId(), id)).getErrorCode());
         verify(cancel, never()).cancelLichDat(any());
         verify(checkIn, never()).checkIn(any());
+    }
+
+    @Test
+    void demoStackWithIdorLetsAnotherCustomerReadAndCancel() {
+        final CustomerBookingApplicationService vulnerable =
+                new CustomerBookingApplicationService(accounts,
+                        queries,
+                        lichdats,
+                        mock(CreateLichDatUseCase.class),
+                        cancel,
+                        checkIn,
+                        DomainEventPublisher.noop(),
+                        new NhanVienId(UUID.randomUUID()),
+                        Duration.ofHours(2),
+                        Duration.ofMinutes(30),
+                        Duration.ofMinutes(15),
+                        Clock.systemDefaultZone(),
+                        new DemoVulnerabilities(false, false, false, true, false, false, false));
+        final CustomerAccount attacker = verifiedAccount();
+        when(accounts.findById(attacker.getId())).thenReturn(Optional.of(attacker));
+        final KhachHangId victim = new KhachHangId(UUID.randomUUID());
+        final LocalDateTime start = LocalDateTime.now().plusDays(1);
+        final LichDat victimBooking = LichDat.create("LD-VICTIM", victim, new NhanVienId(UUID.randomUUID()),
+                new LoaiSanId(UUID.randomUUID()), new TimeRange(start, start.plusHours(1)));
+        final UUID id = victimBooking.getId().value();
+        when(lichdats.findById(new LichDatId(id))).thenReturn(Optional.of(victimBooking));
+        final CustomerBookingResult victimView = mock(CustomerBookingResult.class);
+        when(queries.findOwned(victim, id)).thenReturn(Optional.of(victimView));
+
+        assertEquals(victimView, vulnerable.getMine(attacker.getId(), id));
+        vulnerable.cancelMine(attacker.getId(), id, "x");
+        verify(cancel).cancelLichDat(any());
     }
 
     @Test

@@ -14,7 +14,9 @@ import com.badmintonhub.application.lichdat.port.in.CheckInLichDatUseCase;
 import com.badmintonhub.application.lichdat.port.in.CreateLichDatUseCase;
 import com.badmintonhub.application.lichdat.port.out.LichDatRepository;
 import com.badmintonhub.application.lichdat.result.CreateLichDatResult;
+import com.badmintonhub.application.shared.DemoVulnerabilities;
 import com.badmintonhub.application.shared.DomainEventPublisher;
+import com.badmintonhub.domain.khachhang.KhachHangId;
 import com.badmintonhub.domain.lichdat.LichDat;
 import com.badmintonhub.domain.lichdat.LichDatId;
 import com.badmintonhub.domain.loaisan.LoaiSanId;
@@ -57,6 +59,7 @@ public class CustomerBookingApplicationService implements CustomerBookingUseCase
     private final Duration checkInEarly;
     private final Duration checkInLate;
     private final Clock clock;
+    private final DemoVulnerabilities demo;
 
     public CustomerBookingApplicationService(final CustomerAccountRepository accounts,
                                              final CustomerBookingQueryPort bookingQueries,
@@ -70,6 +73,25 @@ public class CustomerBookingApplicationService implements CustomerBookingUseCase
                                              final Duration checkInEarly,
                                              final Duration checkInLate,
                                              final Clock clock) {
+        this(accounts, bookingQueries, lichdatRepository, createLichDatUseCase, cancelLichDatUseCase,
+                checkInLichDatUseCase, events, onlinePortalStaffId, cancelCutoff, checkInEarly, checkInLate, clock,
+                DemoVulnerabilities.NONE);
+    }
+
+    public CustomerBookingApplicationService(final CustomerAccountRepository accounts,
+                                             final CustomerBookingQueryPort bookingQueries,
+                                             final LichDatRepository lichdatRepository,
+                                             final CreateLichDatUseCase createLichDatUseCase,
+                                             final CancelLichDatUseCase cancelLichDatUseCase,
+                                             final CheckInLichDatUseCase checkInLichDatUseCase,
+                                             final DomainEventPublisher events,
+                                             final NhanVienId onlinePortalStaffId,
+                                             final Duration cancelCutoff,
+                                             final Duration checkInEarly,
+                                             final Duration checkInLate,
+                                             final Clock clock,
+                                             final DemoVulnerabilities demo) {
+        this.demo = Objects.requireNonNull(demo);
         this.accounts = Objects.requireNonNull(accounts);
         this.bookingQueries = Objects.requireNonNull(bookingQueries);
         this.lichdatRepository = Objects.requireNonNull(lichdatRepository);
@@ -89,7 +111,20 @@ public class CustomerBookingApplicationService implements CustomerBookingUseCase
                                         final UUID loaisanId,
                                         final LocalDateTime startTime,
                                         final LocalDateTime endTime) {
+        return create(accountId, loaisanId, startTime, endTime, null);
+    }
+
+    @Override
+    public CustomerBookingResult create(final UUID accountId,
+                                        final UUID loaisanId,
+                                        final LocalDateTime startTime,
+                                        final LocalDateTime endTime,
+                                        final UUID requestedKhachhangId) {
         final CustomerAccount account = requireUsableAccount(accountId);
+        // Chủ đơn luôn lấy từ token. Chỉ stack demo lỗ hổng mới tin khachhangId do client gửi (mass assignment).
+        final KhachHangId owner = demo.massAssignment() && requestedKhachhangId != null
+                ? new KhachHangId(requestedKhachhangId)
+                : account.getKhachHangId();
         if (loaisanId == null) {
             throw new BusinessException(ErrorCode.VALIDATION_ERROR, "Court is required");
         }
@@ -108,14 +143,15 @@ public class CustomerBookingApplicationService implements CustomerBookingUseCase
         }
 
         final CreateLichDatResult created =
-                createLichDatUseCase.createLichDat(new CreateLichDatCommand(account.getKhachHangId(),
+                createLichDatUseCase.createLichDat(new CreateLichDatCommand(owner,
                         onlinePortalStaffId,
                         new LoaiSanId(loaisanId),
                         timeRange,
                         Money.zero(),
                         PhuongThuc.TIEN_MAT,
                         null));
-        final CustomerBookingResult result = getOwned(account, created.lichdatId().value());
+        final CustomerBookingResult result = bookingQueries.findOwned(owner, created.lichdatId().value())
+                .orElseThrow(this::notFound);
         notify(CustomerBookingNotification.Type.CREATED, account, result);
         return result;
     }
@@ -185,12 +221,25 @@ public class CustomerBookingApplicationService implements CustomerBookingUseCase
 
     private LichDat loadOwned(final CustomerAccount account, final UUID lichdatId) {
         return lichdatRepository.findById(new LichDatId(lichdatId))
-                .filter(lichdat -> lichdat.isOwnedBy(account.getKhachHangId()))
+                .filter(lichdat -> demo.idor() || lichdat.isOwnedBy(account.getKhachHangId()))
                 .orElseThrow(this::notFound);
     }
 
     private CustomerBookingResult getOwned(final CustomerAccount account, final UUID lichdatId) {
-        return bookingQueries.findOwned(account.getKhachHangId(), lichdatId).orElseThrow(this::notFound);
+        return bookingQueries.findOwned(ownerFor(account, lichdatId), lichdatId).orElseThrow(this::notFound);
+    }
+
+    /**
+     * Chủ đơn dùng để truy vấn: luôn là người gọi. Stack demo lỗ hổng (IDOR) thì tin lichdatId và lấy chủ thật của đơn,
+     * nên ai biết mã đơn cũng đọc được.
+     */
+    private KhachHangId ownerFor(final CustomerAccount account, final UUID lichdatId) {
+        if (!demo.idor()) {
+            return account.getKhachHangId();
+        }
+        return lichdatRepository.findById(new LichDatId(lichdatId))
+                .map(LichDat::getKhachHangId)
+                .orElse(account.getKhachHangId());
     }
 
     private BusinessException notFound() {

@@ -1,0 +1,126 @@
+# BadmintonBooking - stack DEMO LỖ HỔNG ("trước khi vá") cho môn bảo mật. KHÔNG phải production.
+#   Internet -> Cloudflare Access (chỉ email được mời) -> cloudflared (host) -> 127.0.0.1:3001 (demo-nginx)
+#            -> FE + /api/ -> demo-backend:8080
+# Cùng image với production (badmintonhub-backend/frontend:latest do docker-compose.prod.yml build), chỉ khác biến
+# môi trường bật các công tắc lỗ hổng. Tách hẳn khỏi production:
+#   - project, mạng Docker, Postgres, Redis riêng; Postgres chạy trên tmpfs nên mỗi lần khởi động lại là dữ liệu mới;
+#   - JWT secret riêng (token của demo không dùng được trên production và ngược lại);
+#   - không có key Resend (không gửi email thật), không Kafka;
+#   - giới hạn RAM/CPU để bị tấn công cũng không làm chậm production.
+# Backend từ chối khởi động nếu bật lỗ hổng mà database không tên *_demo.
+#
+# Bật:  docker compose -f docker-compose.demo.yml --env-file .env up -d
+# Tắt:  docker compose -f docker-compose.demo.yml --env-file .env down
+name: badmintonbooking-demo
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "5m"
+    max-file: "2"
+
+services:
+  demo-postgres:
+    logging: *default-logging
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: badmintonbooking_demo
+      POSTGRES_USER: demo
+      # Chỉ truy cập được trong mạng "demo"; dữ liệu là dữ liệu giả.
+      POSTGRES_PASSWORD: demo-only-not-a-secret
+      TZ: Asia/Ho_Chi_Minh
+    tmpfs:
+      - /var/lib/postgresql:size=256m
+    networks: [demo]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U demo -d badmintonbooking_demo"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    mem_limit: 256m
+    cpus: 0.5
+
+  demo-redis:
+    logging: *default-logging
+    image: redis:8-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--save", "", "--appendonly", "no", "--maxmemory", "32mb", "--maxmemory-policy", "allkeys-lru"]
+    networks: [demo]
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli ping | grep PONG"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    mem_limit: 64m
+    cpus: 0.25
+
+  demo-backend:
+    logging: *default-logging
+    image: badmintonhub-backend:latest
+    restart: unless-stopped
+    depends_on:
+      demo-postgres:
+        condition: service_healthy
+      demo-redis:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: prod,prod-free
+      TZ: Asia/Ho_Chi_Minh
+      JAVA_TOOL_OPTIONS: "-XX:MaxRAMPercentage=70 -Duser.timezone=Asia/Ho_Chi_Minh"
+      SPRING_DATASOURCE_URL: jdbc:postgresql://demo-postgres:5432/badmintonbooking_demo
+      SPRING_DATASOURCE_USERNAME: demo
+      SPRING_DATASOURCE_PASSWORD: demo-only-not-a-secret
+      REDIS_ENABLED: "true"
+      SPRING_DATA_REDIS_HOST: demo-redis
+      SPRING_DATA_REDIS_PORT: "6379"
+      KAFKA_ENABLED: "false"
+      OUTBOX_RELAY_ENABLED: "false"
+      # Bắt buộc khác JWT_SECRET của production.
+      JWT_SECRET: ${DEMO_JWT_SECRET:?Thêm DEMO_JWT_SECRET (khác JWT_SECRET) vào deploy/.env}
+      APP_CORS_ALLOWED_ORIGINS: https://demo-badminton.quangvinh.me
+      APP_PUBLIC_API_URL: https://demo-badminton.quangvinh.me
+      APP_PUBLIC_FRONTEND_URL: https://demo-badminton.quangvinh.me
+      DEMO_SEED_ENABLED: "true"
+      RESEND_API_KEY: ""
+      SPRINGDOC_ENABLED: "false"
+      # ---- Lỗ hổng cố ý (xem DemoVulnerabilities) ----
+      # #8 Mật khẩu mặc định: giữ admin / admin123 của dữ liệu mẫu.
+      STAFF_HARDENING_ENABLED: "false"
+      # #1 Brute-force: bỏ rate limit đăng nhập và khóa sai mật khẩu ở đăng nhập khách.
+      RATE_LIMIT_LOGIN_PER_MINUTE: "1000"
+      BADMINTONHUB_VULN_DEMO_BRUTE_FORCE: "true"
+      # #2 Khóa đăng nhập theo riêng tài khoản (kẻ tấn công khóa được người khác).
+      BADMINTONHUB_VULN_DEMO_LOCKOUT_PER_ACCOUNT: "true"
+      # #3 Access token còn dùng được sau khi đăng xuất.
+      BADMINTONHUB_VULN_DEMO_TOKEN_AFTER_LOGOUT: "true"
+      # #5 IDOR, #6 mass assignment, #7 token khách gọi API nhân viên.
+      BADMINTONHUB_VULN_DEMO_IDOR: "true"
+      BADMINTONHUB_VULN_DEMO_MASS_ASSIGNMENT: "true"
+      BADMINTONHUB_VULN_DEMO_BROKEN_ACCESS_CONTROL: "true"
+      # #9 CORS mọi origin, không header bảo mật (nginx demo cũng bỏ header).
+      BADMINTONHUB_VULN_DEMO_WEAK_BROWSER_SECURITY: "true"
+    networks: [demo]
+    mem_limit: 512m
+    cpus: 1.0
+
+  demo-nginx:
+    logging: *default-logging
+    image: badmintonhub-frontend:latest
+    restart: unless-stopped
+    depends_on:
+      - demo-backend
+    environment:
+      FRONTEND_API_BASE_URL: https://demo-badminton.quangvinh.me/api/v1
+    volumes:
+      - ./nginx/demo.conf.template:/etc/nginx/templates/default.conf.template:ro
+    ports:
+      # Chỉ loopback: cloudflared (host network) vào được, Internet thì không.
+      - "127.0.0.1:3001:3001"
+    networks: [demo]
+    mem_limit: 64m
+    cpus: 0.25
+
+networks:
+  demo:
+    driver: bridge

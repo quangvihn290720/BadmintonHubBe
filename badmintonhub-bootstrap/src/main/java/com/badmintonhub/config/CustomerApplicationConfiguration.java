@@ -36,6 +36,7 @@ import com.badmintonhub.application.lichdat.port.in.CancelLichDatUseCase;
 import com.badmintonhub.application.lichdat.port.in.CheckInLichDatUseCase;
 import com.badmintonhub.application.lichdat.port.in.CreateLichDatUseCase;
 import com.badmintonhub.application.lichdat.port.out.LichDatRepository;
+import com.badmintonhub.application.shared.DemoVulnerabilities;
 import com.badmintonhub.application.shared.DomainEventPublisher;
 import com.badmintonhub.domain.nhanvien.NhanVienId;
 import org.springframework.beans.factory.annotation.Value;
@@ -84,8 +85,9 @@ class CustomerApplicationConfiguration {
     @Bean
     LoginAttemptGuard loginAttemptGuard(final Clock clock,
                                         @Value("${badmintonhub.security.login.max-failures:5}") final int maxFailures,
-                                        @Value("${badmintonhub.security.login.lock-duration:PT15M}") final Duration lockDuration) {
-        return new LoginAttemptGuard(maxFailures, Duration.ofMinutes(15), lockDuration, clock);
+                                        @Value("${badmintonhub.security.login.lock-duration:PT15M}") final Duration lockDuration,
+                                        final DemoVulnerabilities demo) {
+        return new LoginAttemptGuard(maxFailures, Duration.ofMinutes(15), lockDuration, clock, demo.lockoutPerAccount());
     }
 
     @Bean
@@ -126,13 +128,15 @@ class CustomerApplicationConfiguration {
                                             final RefreshTokenService refreshTokenService,
                                             final LoginAttemptGuard loginAttemptGuard,
                                             final DomainEventPublisher events,
-                                            final Clock clock) {
+                                            final Clock clock,
+                                            final DemoVulnerabilities demo) {
         return new TransactionalCustomerAuthUseCase(new CustomerAuthApplicationService(accounts,
                 tokens,
                 passwordHashPort,
                 passwordVerifier,
                 refreshTokenService,
-                loginAttemptGuard,
+                // Stack demo lỗ hổng: đăng nhập khách không bị khóa dù sai bao nhiêu lần (brute-force).
+                demo.bruteForce() ? LoginAttemptGuard.disabled() : loginAttemptGuard,
                 events,
                 Duration.ofHours(24),
                 clock));
@@ -149,7 +153,8 @@ class CustomerApplicationConfiguration {
                                                   final Clock clock,
                                                   @Value("${badmintonhub.customer.cancel-cutoff:PT2H}") final Duration cancelCutoff,
                                                   @Value("${badmintonhub.customer.check-in-early:PT30M}") final Duration checkInEarly,
-                                                  @Value("${badmintonhub.customer.check-in-late:PT15M}") final Duration checkInLate) {
+                                                  @Value("${badmintonhub.customer.check-in-late:PT15M}") final Duration checkInLate,
+                                                  final DemoVulnerabilities demo) {
         return new TransactionalCustomerBookingUseCase(new CustomerBookingApplicationService(accounts,
                 queries,
                 lichdatRepository,
@@ -161,7 +166,8 @@ class CustomerApplicationConfiguration {
                 cancelCutoff,
                 checkInEarly,
                 checkInLate,
-                clock));
+                clock,
+                demo));
     }
 
     @Bean
@@ -255,6 +261,16 @@ class CustomerApplicationConfiguration {
                                             final LocalDateTime startTime,
                                             final LocalDateTime endTime) {
             return delegate.create(accountId, loaisanId, startTime, endTime);
+        }
+
+        @Override
+        @Transactional
+        public CustomerBookingResult create(final UUID accountId,
+                                            final UUID loaisanId,
+                                            final LocalDateTime startTime,
+                                            final LocalDateTime endTime,
+                                            final UUID requestedKhachhangId) {
+            return delegate.create(accountId, loaisanId, startTime, endTime, requestedKhachhangId);
         }
 
         @Override

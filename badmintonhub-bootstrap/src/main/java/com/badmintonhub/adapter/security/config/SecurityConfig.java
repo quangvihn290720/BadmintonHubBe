@@ -2,6 +2,7 @@ package com.badmintonhub.adapter.security.config;
 
 import com.badmintonhub.adapter.in.web.shared.ApiResponse;
 import com.badmintonhub.adapter.security.ratelimit.RateLimitingFilter;
+import com.badmintonhub.application.shared.DemoVulnerabilities;
 import com.badmintonhub.domain.nhanvien.VaiTro;
 import com.badmintonhub.domain.shared.ErrorCode;
 import jakarta.servlet.DispatcherType;
@@ -52,9 +53,11 @@ class SecurityConfig {
     private static final Set<String> KNOWN_ROLES = Set.of(ROLE_ADMIN, ROLE_QUAN_LY, ROLE_THU_NGAN, ROLE_CUSTOMER);
 
     private final Environment environment;
+    private final DemoVulnerabilities demo;
 
-    SecurityConfig(final Environment environment) {
+    SecurityConfig(final Environment environment, final DemoVulnerabilities demo) {
         this.environment = environment;
+        this.demo = demo;
     }
 
     @Bean
@@ -68,6 +71,11 @@ class SecurityConfig {
                 .httpBasic(AbstractHttpConfigurer::disable)
                 .formLogin(AbstractHttpConfigurer::disable)
                 .headers(headers -> {
+                    if (demo.weakBrowserSecurity()) {
+                        // Stack demo lỗ hổng: không gửi header bảo mật nào.
+                        headers.disable();
+                        return;
+                    }
                     headers.contentTypeOptions(contentType -> {
                     });
                     headers.frameOptions(frame -> frame.deny());
@@ -159,7 +167,12 @@ class SecurityConfig {
     @Bean
     CorsConfigurationSource corsConfigurationSource() {
         final CorsConfiguration configuration = new CorsConfiguration();
-        configuration.setAllowedOrigins(allowedOrigins());
+        if (demo.weakBrowserSecurity()) {
+            // Stack demo lỗ hổng: trang web của bất kỳ ai cũng gọi được API bằng trình duyệt của nạn nhân.
+            configuration.setAllowedOriginPatterns(List.of("*"));
+        } else {
+            configuration.setAllowedOrigins(allowedOrigins());
+        }
         configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
         configuration.setAllowedHeaders(List.of("Authorization",
                 "Content-Type",
@@ -198,9 +211,16 @@ class SecurityConfig {
 
     private Collection<GrantedAuthority> authorities(final Jwt jwt) {
         final String role = jwt.getClaimAsString("role");
-        return role == null || !KNOWN_ROLES.contains(role)
-                ? List.of()
-                : List.of(new SimpleGrantedAuthority("ROLE_" + role));
+        if (role == null || !KNOWN_ROLES.contains(role)) {
+            return List.of();
+        }
+        if (demo.brokenAccessControl() && ROLE_CUSTOMER.equals(role)) {
+            // Stack demo lỗ hổng: API nhân viên chỉ kiểm tra "đã đăng nhập", nên token khách cũng dùng được.
+            return List.of(new SimpleGrantedAuthority("ROLE_" + role),
+                    new SimpleGrantedAuthority("ROLE_" + ROLE_THU_NGAN),
+                    new SimpleGrantedAuthority("ROLE_" + ROLE_QUAN_LY));
+        }
+        return List.of(new SimpleGrantedAuthority("ROLE_" + role));
     }
 
     private boolean isDev() {
