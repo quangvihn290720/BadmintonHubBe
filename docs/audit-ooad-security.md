@@ -221,3 +221,25 @@ Trước đó prod chạy profile nhẹ (`KAFKA_ENABLED=false`, `OUTBOX_RELAY_EN
 - RAM: Kafka dùng khoảng 420 MB, toàn stack còn trống khoảng 6 GB.
 
 **Lỗi phát hiện và đã sửa:** sau khi backend được tạo lại (do thêm Kafka), Nginx vẫn giữ IP cũ của backend nên API trả 502. Đã sửa cấu hình proxy: `resolver 127.0.0.11 valid=10s` và dùng biến cho `proxy_pass`, để Nginx tự phân giải lại DNS nội bộ Docker. Đã thử tạo lại backend mà không động đến Nginx: API tự hồi phục sau khoảng 25 giây.
+
+## 11. Demo tấn công TRƯỚC / SAU khi vá (10–11/12/2026)
+
+Để chứng minh các biện pháp ở mục 2 chặn được tấn công thật (không chỉ trên lý thuyết), nhóm dựng một stack "trước khi vá" chạy **cùng image** với production nhưng bật lại từng lỗ hổng bằng công tắc `BADMINTONHUB_VULN_DEMO_*`, rồi chạy cùng một script tấn công (`deploy/attack_demo.py`) lên cả hai. Chi tiết: [security-attack-demo.md](security-attack-demo.md).
+
+**Kết quả trên VPS (10/12/2026): 8/8 lỗ hổng khai thác được ở bản TRƯỚC và bị chặn ở bản SAU** (`deploy/reports/attack_demo_20261210-235500.md`).
+
+| # | Lỗ hổng | TRƯỚC | SAU |
+|---|---|---|---|
+| 1 | Brute-force đăng nhập (A07) | đoán đúng mật khẩu sau 18 lần | `429` từ lần thứ 4 |
+| 2 | Lạm dụng khóa tài khoản để DoS (A07) | chủ tài khoản bị khóa (`429`) | chủ tài khoản từ IP khác vẫn vào (`200`) |
+| 3 | Access token còn sống sau logout (A07) | token cũ → `200` | token cũ → `401` |
+| 4 | IDOR xem/hủy đơn người khác (A01) | `200`, hủy được đơn | `404` |
+| 5 | Mass assignment đặt sân dưới tên người khác (A01/A08) | đơn gán cho A | đơn vẫn thuộc B |
+| 6 | Token khách gọi API nhân viên (A01) | `200`, lộ SĐT/email | `403` |
+| 7 | Mật khẩu mặc định `admin/admin123` (A07) | `200` | `401` |
+| 8 | Thiếu header chống clickjacking (A05) | nhúng iframe được | bị chặn |
+
+**Điều chỉnh ngày 11/12:** kịch bản #8 trước đây gộp cả "CORS mọi origin". Phần CORS không cho thấy khác biệt: ở bản TRƯỚC, preflight từ origin lạ bị **Cloudflare Access** trả `403` (trang lỗi Cloudflare) trước khi tới backend. Vì vậy #8 chỉ còn chấm clickjacking; kết quả preflight vẫn in ra để tham khảo. Script cũng được đánh số lại liền 1–8 (báo cáo ngày 10/12 dùng số cũ 1, 2, 3, 5–9).
+
+**Hạn chế còn lại (ghi nhận trung thực):** token phía trình duyệt vẫn lưu trong `localStorage` (giảm thiểu bằng CSP chặt, Angular escape, access token 15 phút, thu hồi phía server); `docker-compose.yml` dùng cho máy dev vẫn publish cổng Postgres/Redis/Kafka (production không publish); rate limiter lưu trong bộ nhớ; chưa có MFA cho nhân viên.
+

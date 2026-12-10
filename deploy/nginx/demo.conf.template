@@ -1,6 +1,6 @@
 # Nginx cho stack DEMO LỖ HỔNG (docker-compose.demo.yml): https://demo-badminton.quangvinh.me -> 127.0.0.1:3001
 # FE và API cùng một tên miền (API ở /api/) để Cloudflare Access chỉ cần đăng nhập một lần.
-# Cố ý KHÔNG gửi header bảo mật (CSP, X-Frame-Options, HSTS...) để demo lỗ hổng #9 (clickjacking, thiếu header).
+# Cố ý KHÔNG gửi header bảo mật (CSP, X-Frame-Options, HSTS...) để demo lỗ hổng #8 (clickjacking, thiếu header).
 # envsubst chỉ thay ${FRONTEND_API_BASE_URL}.
 server_tokens off;
 

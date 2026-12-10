@@ -85,7 +85,7 @@ services:
       RESEND_API_KEY: ""
       SPRINGDOC_ENABLED: "false"
       # ---- Lỗ hổng cố ý (xem DemoVulnerabilities) ----
-      # #8 Mật khẩu mặc định: giữ admin / admin123 của dữ liệu mẫu.
+      # #7 Mật khẩu mặc định: giữ admin / admin123 của dữ liệu mẫu.
       STAFF_HARDENING_ENABLED: "false"
       # #1 Brute-force: bỏ rate limit đăng nhập và khóa sai mật khẩu ở đăng nhập khách.
       RATE_LIMIT_LOGIN_PER_MINUTE: "1000"
@@ -94,11 +94,12 @@ services:
       BADMINTONHUB_VULN_DEMO_LOCKOUT_PER_ACCOUNT: "true"
       # #3 Access token còn dùng được sau khi đăng xuất.
       BADMINTONHUB_VULN_DEMO_TOKEN_AFTER_LOGOUT: "true"
-      # #5 IDOR, #6 mass assignment, #7 token khách gọi API nhân viên.
+      # #4 IDOR, #5 mass assignment, #6 token khách gọi API nhân viên.
       BADMINTONHUB_VULN_DEMO_IDOR: "true"
       BADMINTONHUB_VULN_DEMO_MASS_ASSIGNMENT: "true"
       BADMINTONHUB_VULN_DEMO_BROKEN_ACCESS_CONTROL: "true"
-      # #9 CORS mọi origin, không header bảo mật (nginx demo cũng bỏ header).
+      # #8 Không gửi header bảo mật, FE nhúng được vào iframe (clickjacking; nginx demo cũng bỏ header).
+      # Công tắc này cũng mở CORS "*" ở backend, nhưng Cloudflare Access chặn preflight nên demo không đo phần CORS.
       BADMINTONHUB_VULN_DEMO_WEAK_BROWSER_SECURITY: "true"
     networks: [demo]
     mem_limit: 512m

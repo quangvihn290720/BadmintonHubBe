@@ -1,6 +1,6 @@
 ﻿# Architecture
 
-BadmintonHub uses Clean Architecture as a modular monolith. The code is split into Maven modules so dependency direction is explicit, but the application is deployed as one Spring Boot service.
+BadmintonHub (called **BadmintonBooking** in the course reports; the code and repositories keep the old name) uses Clean Architecture as a modular monolith. The code is split into Maven modules so dependency direction is explicit, but the application is deployed as one Spring Boot service.
 
 ## Modules
 
@@ -10,7 +10,9 @@ BadmintonHub uses Clean Architecture as a modular monolith. The code is split in
 - `badmintonhub-adapter-out-persistence`: PostgreSQL, Flyway, JPA entities, repositories, and persistence adapters.
 - `badmintonhub-adapter-out-redis`: Redis implementation for short-lived lichdat slot locks.
 - `badmintonhub-adapter-out-kafka`: Kafka publisher used by the outbox relay.
-- `badmintonhub-adapter-security`: BCrypt password verification and JWT generation/decoding support.
+- `badmintonhub-adapter-security`: BCrypt password verification, JWT generation/decoding, and the in-memory revoked-session store.
+- `badmintonhub-adapter-in-kafka`: Kafka consumer for booking events (owner notifications).
+- `badmintonhub-adapter-out-notification`: Resend email and Telegram adapters.
 - `badmintonhub-bootstrap`: Spring Boot entry point and wiring configuration.
 
 ## Dependency Direction
