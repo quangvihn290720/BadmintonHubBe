@@ -232,8 +232,8 @@ class CustomerApplicationConfiguration {
 
         @Override
         @Transactional
-        public TokenPair login(final String email, final String password) {
-            return delegate.login(email, password);
+        public TokenPair login(final String email, final String password, final String clientIp) {
+            return delegate.login(email, password, clientIp);
         }
     }
 

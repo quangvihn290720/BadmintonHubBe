@@ -38,16 +38,16 @@ public class AuthApplicationService implements LoginUseCase {
     @Override
     public LoginResult login(final LoginCommand command) {
         final String guardKey = "staff:" + command.username();
-        loginAttemptGuard.ensureNotLocked(guardKey);
+        loginAttemptGuard.ensureNotLocked(guardKey, command.clientIp());
 
         final NhanVienCredential nhanvien =
                 repository.findByUsername(command.username()).filter(NhanVienCredential::isActive).orElse(null);
 
         if (nhanvien == null || !passwordVerifier.matches(command.password(), nhanvien.passwordHash())) {
-            loginAttemptGuard.recordFailure(guardKey);
+            loginAttemptGuard.recordFailure(guardKey, command.clientIp());
             throw invalidCredentials();
         }
-        loginAttemptGuard.recordSuccess(guardKey);
+        loginAttemptGuard.recordSuccess(guardKey, command.clientIp());
 
         if (refreshTokenService == null) {
             final AccessToken token = tokenGenerator.generate(nhanvien);

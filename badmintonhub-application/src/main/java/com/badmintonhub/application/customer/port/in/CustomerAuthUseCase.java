@@ -14,5 +14,5 @@ public interface CustomerAuthUseCase {
 
     void resendVerification(String email);
 
-    TokenPair login(String email, String password);
+    TokenPair login(String email, String password, String clientIp);
 }

@@ -1,5 +1,6 @@
 package com.badmintonhub.adapter.security.ratelimit;
 
+import com.badmintonhub.adapter.in.web.shared.ClientIp;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -91,15 +92,7 @@ public class RateLimitingFilter extends OncePerRequestFilter {
     }
 
     static String clientIp(final HttpServletRequest request) {
-        final String cf = request.getHeader("CF-Connecting-IP");
-        if (cf != null && !cf.isBlank() && cf.length() <= 45) {
-            return cf.trim();
-        }
-        final String realIp = request.getHeader("X-Real-IP");
-        if (realIp != null && !realIp.isBlank() && realIp.length() <= 45) {
-            return realIp.trim();
-        }
-        return request.getRemoteAddr();
+        return ClientIp.of(request);
     }
 
     private void reject(final HttpServletResponse response, final Rule rule, final long retryAfterSeconds) throws

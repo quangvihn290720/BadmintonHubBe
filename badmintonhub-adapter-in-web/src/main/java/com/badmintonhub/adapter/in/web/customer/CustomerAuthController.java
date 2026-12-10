@@ -1,5 +1,7 @@
 package com.badmintonhub.adapter.in.web.customer;
 
+import com.badmintonhub.adapter.in.web.shared.ClientIp;
+import jakarta.servlet.http.HttpServletRequest;
 import com.badmintonhub.adapter.in.web.shared.ApiResponse;
 import com.badmintonhub.application.auth.service.TokenPair;
 import com.badmintonhub.application.customer.port.in.CustomerAuthUseCase;
@@ -73,7 +75,8 @@ public class CustomerAuthController {
     }
 
     @PostMapping("/login")
-    public ApiResponse<TokenPair> login(@Valid @RequestBody final CustomerLoginRequest request) {
-        return ApiResponse.success(customerAuthUseCase.login(request.email(), request.password()));
+    public ApiResponse<TokenPair> login(@Valid @RequestBody final CustomerLoginRequest request,
+                                        final HttpServletRequest httpRequest) {
+        return ApiResponse.success(customerAuthUseCase.login(request.email(), request.password(), ClientIp.of(httpRequest)));
     }
 }

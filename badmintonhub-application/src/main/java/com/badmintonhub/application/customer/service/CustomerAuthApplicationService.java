@@ -116,20 +116,20 @@ public class CustomerAuthApplicationService implements CustomerAuthUseCase {
     }
 
     @Override
-    public TokenPair login(final String rawEmail, final String password) {
+    public TokenPair login(final String rawEmail, final String password, final String clientIp) {
         final String guardKey = "customer:" + (rawEmail == null ? "" : rawEmail);
-        loginAttemptGuard.ensureNotLocked(guardKey);
+        loginAttemptGuard.ensureNotLocked(guardKey, clientIp);
 
         final Optional<CustomerAccount> account = parseEmail(rawEmail).flatMap(accounts::findByEmail);
         final String hash = account.map(CustomerAccount::getPasswordHash).orElse(DUMMY_BCRYPT_HASH);
         final boolean passwordOk = password != null && passwordVerifier.matches(password, hash);
 
         if (account.isEmpty() || !passwordOk) {
-            loginAttemptGuard.recordFailure(guardKey);
+            loginAttemptGuard.recordFailure(guardKey, clientIp);
             throw new BusinessException(ErrorCode.UNAUTHORIZED, "Invalid credentials");
         }
         account.get().ensureCanLogin();
-        loginAttemptGuard.recordSuccess(guardKey);
+        loginAttemptGuard.recordSuccess(guardKey, clientIp);
         return refreshTokenService.issue(TokenSubject.customer(account.get().getId(),
                 account.get().getEmail().value()));
     }

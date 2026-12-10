@@ -17,6 +17,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import java.util.UUID;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.http.MediaType.APPLICATION_JSON;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -85,5 +86,20 @@ class AuthControllerTest {
                 .andExpect(jsonPath("$.success").value(false))
                 .andExpect(jsonPath("$.code").value("UNAUTHORIZED"));
     }
-}
 
+    @Test
+    void loginPassesClientIpSoLockoutIsPerAccountAndIp() throws Exception {
+        when(loginUseCase.login(any(LoginCommand.class))).thenReturn(new LoginResult(
+                "jwt", "Bearer", 900, EMPLOYEE_ID, "admin", "ADMIN"));
+
+        mockMvc.perform(post("/api/v1/auth/login")
+                        .contentType(APPLICATION_JSON)
+                        .header("X-Real-IP", "203.0.113.9")
+                        .content("""
+                                {"username": "admin", "password": "admin123"}
+                                """))
+                .andExpect(status().isOk());
+
+        verify(loginUseCase).login(new LoginCommand("admin", "admin123", "203.0.113.9"));
+    }
+}

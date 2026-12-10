@@ -68,7 +68,7 @@ Ký hiệu trạng thái:
 | Xác thực email | Không có | **Đã fix**: token ngẫu nhiên, hết hạn sau 24h, dùng 1 lần (UPDATE … RETURNING nguyên tử), chỉ lưu hash. Email gửi qua Resend, có nhật ký gửi. Chưa xác thực thì login trả `403 EMAIL_NOT_VERIFIED`. |
 | Chống dò tài khoản | Không | Login khách so BCrypt với hash giả khi email không tồn tại (thời gian phản hồi đồng đều). `resend-verification` luôn trả 202. |
 | Mật khẩu mặc định | Migration V9 seed `admin/manager/cashier` với mật khẩu **`admin123`** (lỗi nghiêm trọng, A07) | **Đã fix**: `StaffCredentialHardening` xoay mật khẩu từ biến môi trường `STAFF_*_PASSWORD` (≥ 12 ký tự). Tài khoản nào vẫn dùng mật khẩu mặc định thì bị vô hiệu hóa. |
-| Khóa tài khoản tạm | Không | **Đã fix**: `LoginAttemptGuard` khóa 15 phút sau 5 lần sai trong 15 phút. |
+| Khóa tài khoản tạm | Không | **Đã fix**: `LoginAttemptGuard` khóa 15 phút sau 5 lần sai trong 15 phút, tính theo cặp **(tài khoản, IP)**. Trước đây khóa theo tài khoản nên ai cũng khóa được admin bằng 5 lần sai (DoS); giờ chỉ IP dò mật khẩu bị khóa, chủ tài khoản ở IP khác vẫn đăng nhập được. Dò từ nhiều IP vẫn bị chặn bởi rate limit theo IP và BCrypt cost 12. |
 
 ### 2.2 Authorization (RBAC và IDOR/BOLA)
 

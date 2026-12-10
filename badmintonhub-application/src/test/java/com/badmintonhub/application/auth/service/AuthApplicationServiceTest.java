@@ -34,7 +34,7 @@ class AuthApplicationServiceTest {
         when(passwordVerifier.matches("admin123", "hash")).thenReturn(true);
         when(tokenGenerator.generate(nhanvien)).thenReturn(new AccessToken("jwt", Duration.ofHours(1)));
 
-        final LoginResult result = service.login(new LoginCommand("admin", "admin123"));
+        final LoginResult result = service.login(new LoginCommand("admin", "admin123", "198.51.100.7"));
 
         assertEquals("jwt", result.accessToken());
         assertEquals("Bearer", result.tokenType());
@@ -50,7 +50,7 @@ class AuthApplicationServiceTest {
         when(passwordVerifier.matches("wrong", "hash")).thenReturn(false);
 
         final BusinessException exception = assertThrows(BusinessException.class,
-                () -> service.login(new LoginCommand("admin", "wrong")));
+                () -> service.login(new LoginCommand("admin", "wrong", "198.51.100.7")));
 
         assertEquals(ErrorCode.UNAUTHORIZED, exception.getErrorCode());
     }
@@ -62,9 +62,28 @@ class AuthApplicationServiceTest {
         when(repository.findByUsername("admin")).thenReturn(Optional.of(inactive));
 
         final BusinessException exception = assertThrows(BusinessException.class,
-                () -> service.login(new LoginCommand("admin", "admin123")));
+                () -> service.login(new LoginCommand("admin", "admin123", "198.51.100.7")));
 
         assertEquals(ErrorCode.UNAUTHORIZED, exception.getErrorCode());
+    }
+
+    @Test
+    void attackerFailingFromAnotherIpCannotLockAdminOut() {
+        final AuthApplicationService guarded = new AuthApplicationService(repository, passwordVerifier, tokenGenerator,
+                null, new LoginAttemptGuard(5, Duration.ofMinutes(15), Duration.ofMinutes(15), java.time.Clock.systemUTC()));
+        final NhanVienCredential admin = activeNhanVien();
+        when(repository.findByUsername("admin")).thenReturn(Optional.of(admin));
+        when(passwordVerifier.matches("admin123", "hash")).thenReturn(true);
+        when(tokenGenerator.generate(admin)).thenReturn(new AccessToken("jwt", Duration.ofMinutes(15)));
+        for (int i = 0; i < 5; i++) {
+            assertThrows(BusinessException.class, () -> guarded.login(new LoginCommand("admin", "guess", "203.0.113.66")));
+        }
+
+        final BusinessException attackerLocked = assertThrows(BusinessException.class,
+                () -> guarded.login(new LoginCommand("admin", "admin123", "203.0.113.66")));
+        assertEquals(ErrorCode.TOO_MANY_REQUESTS, attackerLocked.getErrorCode());
+
+        assertEquals("jwt", guarded.login(new LoginCommand("admin", "admin123", "198.51.100.7")).accessToken());
     }
 
     private static NhanVienCredential activeNhanVien() {
