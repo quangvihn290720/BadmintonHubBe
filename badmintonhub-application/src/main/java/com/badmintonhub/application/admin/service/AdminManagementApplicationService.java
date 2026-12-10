@@ -36,6 +36,8 @@ public class AdminManagementApplicationService implements AdminManagementUseCase
             Arrays.stream(LoaiGiamGia.values()).map(Enum::name).collect(Collectors.toSet());
     private static final Set<String> EMPLOYEE_ROLES =
             Arrays.stream(VaiTro.values()).map(Enum::name).collect(Collectors.toSet());
+    private static final String ADMIN = VaiTro.ADMIN.name();
+    private static final String ACTIVE = TrangThaiDichVu.ACTIVE.name();
 
     private final AdminManagementRepository repository;
     private final PasswordHashPort passwordHashPort;
@@ -258,7 +260,12 @@ public class AdminManagementApplicationService implements AdminManagementUseCase
     @Override
     public AdminNhanVienResult updateTrangThaiNhanVien(final UUID actorId, final UUID nhanvienId, final String status) {
         requireIn("status", status, ACTIVE_STATUSES);
-        final AdminNhanVienResult result = repository.updateTrangThaiNhanVien(nhanvienId, normalize(status))
+        final String newStatus = normalize(status);
+        if (nhanvienId.equals(actorId)) {
+            throw validation("You cannot change the status of your own account");
+        }
+        guardLastActiveAdmin(nhanvienId, !ACTIVE.equals(newStatus));
+        final AdminNhanVienResult result = repository.updateTrangThaiNhanVien(nhanvienId, newStatus)
                 .orElseThrow(() -> notFound("NhanVien not found"));
         audit(actorId, "ADMIN_EMPLOYEE_STATUS_UPDATED", "EMPLOYEE", result.id(), result.toString());
         return result;
@@ -267,7 +274,12 @@ public class AdminManagementApplicationService implements AdminManagementUseCase
     @Override
     public AdminNhanVienResult updateNhanVienVaiTro(final UUID actorId, final UUID nhanvienId, final String role) {
         requireIn("role", role, EMPLOYEE_ROLES);
-        final AdminNhanVienResult result = repository.updateNhanVienVaiTro(nhanvienId, normalize(role))
+        final String newRole = normalize(role);
+        if (nhanvienId.equals(actorId)) {
+            throw validation("You cannot change the role of your own account");
+        }
+        guardLastActiveAdmin(nhanvienId, !ADMIN.equals(newRole));
+        final AdminNhanVienResult result = repository.updateNhanVienVaiTro(nhanvienId, newRole)
                 .orElseThrow(() -> notFound("NhanVien not found"));
         audit(actorId, "ADMIN_EMPLOYEE_ROLE_UPDATED", "EMPLOYEE", result.id(), result.toString());
         return result;
@@ -276,6 +288,30 @@ public class AdminManagementApplicationService implements AdminManagementUseCase
     @Override
     public List<AdminNhanVienResult> listNhanViens() {
         return repository.listNhanViens();
+    }
+
+    /**
+     * Refuses a change that would leave the system with no active ADMIN, since nobody
+     * could then manage staff accounts again. The active admin rows are locked before
+     * counting, so two admins demoting each other at once cannot both succeed.
+     */
+    private void guardLastActiveAdmin(final UUID nhanvienId, final boolean changeRemovesAdminAccess) {
+        if (!changeRemovesAdminAccess) {
+            return;
+        }
+        final AdminNhanVienResult target = repository.findNhanVien(nhanvienId)
+                .orElseThrow(() -> notFound("NhanVien not found"));
+        if (!isActiveAdmin(target)) {
+            return;
+        }
+        final List<UUID> activeAdminIds = repository.lockActiveAdminIds();
+        if (activeAdminIds.contains(nhanvienId) && activeAdminIds.size() <= 1) {
+            throw validation("At least one active ADMIN account is required");
+        }
+    }
+
+    private boolean isActiveAdmin(final AdminNhanVienResult nhanVien) {
+        return ADMIN.equals(nhanVien.role()) && ACTIVE.equals(nhanVien.status());
     }
 
     private void validateLoaiSan(final String code, final BigDecimal basePricePerHour, final String status) {

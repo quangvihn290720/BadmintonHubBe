@@ -82,6 +82,14 @@ public interface AdminManagementRepository {
                                        String role,
                                        String status);
 
+    Optional<AdminNhanVienResult> findNhanVien(UUID id);
+
+    /**
+     * Returns the ids of the active ADMIN accounts and locks those rows until the
+     * transaction ends, so two concurrent demotions cannot both count the other admin.
+     */
+    List<UUID> lockActiveAdminIds();
+
     Optional<AdminNhanVienResult> updateTrangThaiNhanVien(UUID id, String status);
 
     Optional<AdminNhanVienResult> updateNhanVienVaiTro(UUID id, String role);

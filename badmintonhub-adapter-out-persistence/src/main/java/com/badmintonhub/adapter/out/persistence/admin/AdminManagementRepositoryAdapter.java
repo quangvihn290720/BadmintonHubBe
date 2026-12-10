@@ -313,6 +313,18 @@ class AdminManagementRepositoryAdapter implements AdminManagementRepository {
     }
 
     @Override
+    public List<UUID> lockActiveAdminIds() {
+        return jdbcTemplate.query("""
+                        select id from nhanviens
+                        where role = 'ADMIN' and status = 'ACTIVE'
+                        order by id
+                        for update
+                        """,
+                Map.of(),
+                (rs, rowNum) -> rs.getObject("id", UUID.class));
+    }
+
+    @Override
     public Optional<AdminNhanVienResult> updateTrangThaiNhanVien(final UUID id, final String status) {
         jdbcTemplate.update("""
                 update nhanviens set status = :status, updated_at = current_timestamp where id = :id
@@ -382,7 +394,8 @@ class AdminManagementRepositoryAdapter implements AdminManagementRepository {
                         rs.getString("status")));
     }
 
-    private Optional<AdminNhanVienResult> findNhanVien(final UUID id) {
+    @Override
+    public Optional<AdminNhanVienResult> findNhanVien(final UUID id) {
         return listOne("""
                         select id, full_name, username, role, status from nhanviens where id = :id
                         """,

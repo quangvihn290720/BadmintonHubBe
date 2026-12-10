@@ -10,6 +10,7 @@ import com.badmintonhub.domain.shared.BusinessException;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -102,6 +103,100 @@ class AdminManagementApplicationServiceTest {
                 service.createDichVu(UUID.randomUUID(), "Water", "NUOC", BigDecimal.TEN, 5, "ACTIVE");
 
         assertEquals(5, result.stockQuantity());
+    }
+
+    @Test
+    void adminCannotDeactivateOwnAccount() {
+        final UUID adminId = UUID.randomUUID();
+
+        final BusinessException exception = assertThrows(BusinessException.class,
+                () -> service.updateTrangThaiNhanVien(adminId, adminId, "INACTIVE"));
+
+        assertEquals("You cannot change the status of your own account", exception.getMessage());
+        verify(repository, never()).updateTrangThaiNhanVien(any(), any());
+    }
+
+    @Test
+    void adminCannotChangeOwnRole() {
+        final UUID adminId = UUID.randomUUID();
+
+        final BusinessException exception = assertThrows(BusinessException.class,
+                () -> service.updateNhanVienVaiTro(adminId, adminId, "THU_NGAN"));
+
+        assertEquals("You cannot change the role of your own account", exception.getMessage());
+        verify(repository, never()).updateNhanVienVaiTro(any(), any());
+    }
+
+    @Test
+    void lastActiveAdminCannotBeDeactivated() {
+        final UUID lastAdminId = UUID.randomUUID();
+        when(repository.findNhanVien(lastAdminId)).thenReturn(Optional.of(activeAdmin(lastAdminId)));
+        when(repository.lockActiveAdminIds()).thenReturn(List.of(lastAdminId));
+
+        final BusinessException exception = assertThrows(BusinessException.class,
+                () -> service.updateTrangThaiNhanVien(UUID.randomUUID(), lastAdminId, "inactive"));
+
+        assertEquals("At least one active ADMIN account is required", exception.getMessage());
+        verify(repository, never()).updateTrangThaiNhanVien(any(), any());
+    }
+
+    @Test
+    void lastActiveAdminCannotBeDemoted() {
+        final UUID lastAdminId = UUID.randomUUID();
+        when(repository.findNhanVien(lastAdminId)).thenReturn(Optional.of(activeAdmin(lastAdminId)));
+        when(repository.lockActiveAdminIds()).thenReturn(List.of(lastAdminId));
+
+        final BusinessException exception = assertThrows(BusinessException.class,
+                () -> service.updateNhanVienVaiTro(UUID.randomUUID(), lastAdminId, "QUAN_LY"));
+
+        assertEquals("At least one active ADMIN account is required", exception.getMessage());
+        verify(repository, never()).updateNhanVienVaiTro(any(), any());
+    }
+
+    @Test
+    void adminCanBeDeactivatedWhileAnotherActiveAdminRemains() {
+        final UUID actorId = UUID.randomUUID();
+        final UUID targetId = UUID.randomUUID();
+        when(repository.findNhanVien(targetId)).thenReturn(Optional.of(activeAdmin(targetId)));
+        when(repository.lockActiveAdminIds()).thenReturn(List.of(actorId, targetId));
+        when(repository.updateTrangThaiNhanVien(targetId, "INACTIVE")).thenReturn(Optional.of(
+                new AdminNhanVienResult(targetId, "Second Admin", "admin2", "ADMIN", "INACTIVE")));
+
+        final AdminNhanVienResult result = service.updateTrangThaiNhanVien(actorId, targetId, "INACTIVE");
+
+        assertEquals("INACTIVE", result.status());
+    }
+
+    @Test
+    void changingNonAdminDoesNotLockAdminRows() {
+        final UUID cashierId = UUID.randomUUID();
+        when(repository.findNhanVien(cashierId)).thenReturn(Optional.of(
+                new AdminNhanVienResult(cashierId, "Cashier", "cashier", "THU_NGAN", "ACTIVE")));
+        when(repository.updateTrangThaiNhanVien(cashierId, "INACTIVE")).thenReturn(Optional.of(
+                new AdminNhanVienResult(cashierId, "Cashier", "cashier", "THU_NGAN", "INACTIVE")));
+
+        service.updateTrangThaiNhanVien(UUID.randomUUID(), cashierId, "INACTIVE");
+
+        verify(repository, never()).lockActiveAdminIds();
+    }
+
+    @Test
+    void promotingToAdminOrActivatingSkipsTheGuard() {
+        final UUID targetId = UUID.randomUUID();
+        when(repository.updateNhanVienVaiTro(targetId, "ADMIN")).thenReturn(Optional.of(
+                new AdminNhanVienResult(targetId, "Manager", "manager", "ADMIN", "ACTIVE")));
+        when(repository.updateTrangThaiNhanVien(targetId, "ACTIVE")).thenReturn(Optional.of(
+                new AdminNhanVienResult(targetId, "Manager", "manager", "ADMIN", "ACTIVE")));
+
+        service.updateNhanVienVaiTro(UUID.randomUUID(), targetId, "ADMIN");
+        service.updateTrangThaiNhanVien(UUID.randomUUID(), targetId, "ACTIVE");
+
+        verify(repository, never()).findNhanVien(any());
+        verify(repository, never()).lockActiveAdminIds();
+    }
+
+    private static AdminNhanVienResult activeAdmin(final UUID id) {
+        return new AdminNhanVienResult(id, "Admin", "admin-" + id, "ADMIN", "ACTIVE");
     }
 
     @Test
