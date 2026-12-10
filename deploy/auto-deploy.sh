@@ -41,6 +41,12 @@ main() {
     log "build + khởi động lại (BE $(git -C "$be" rev-parse --short HEAD), FE $(git -C "$fe" rev-parse --short HEAD))"
     # Compose chỉ tạo lại container có image hoặc cấu hình thay đổi; Postgres, Redis, Kafka giữ nguyên.
     docker compose -f "$compose" up -d --build
+    # Stack demo lỗ hổng (nếu đang bật) dùng chung image: tạo lại để chạy đúng code vừa build.
+    local demo="$be/deploy/docker-compose.demo.yml"
+    if [ -f "$demo" ] && [ -n "$(docker compose -f "$demo" ps -q demo-backend 2>/dev/null)" ]; then
+        log "khởi động lại stack demo lỗ hổng với image mới"
+        docker compose -f "$demo" up -d
+    fi
     docker image prune -f >/dev/null
 
     local status=000
