@@ -243,3 +243,35 @@ Trước đó prod chạy profile nhẹ (`KAFKA_ENABLED=false`, `OUTBOX_RELAY_EN
 
 **Hạn chế còn lại (ghi nhận trung thực):** token phía trình duyệt vẫn lưu trong `localStorage` (giảm thiểu bằng CSP chặt, Angular escape, access token 15 phút, thu hồi phía server); `docker-compose.yml` dùng cho máy dev vẫn publish cổng Postgres/Redis/Kafka (production không publish); rate limiter lưu trong bộ nhớ; chưa có MFA cho nhân viên.
 
+
+## 11. Bắt buộc cọc khi đặt sân (11/12/2026)
+
+**Vấn đề trước khi sửa:**
+- Đặt tại quầy có cọc, nhưng mức tối thiểu 30% chỉ được kiểm ở frontend. Gọi thẳng API vẫn tạo được đơn với tiền cọc 0đ (lỗi điển hình "kiểm tra nghiệp vụ chỉ ở client").
+- Khách đặt online được tạo đơn với cọc 0đ nhưng trạng thái lại ghi `DA_COC`. Ai cũng giữ sân miễn phí được rồi bỏ không đến.
+
+**Thiết kế (OOAD):**
+
+| Thành phần | Vai trò |
+|---|---|
+| `TrangThaiLichDat.CHO_COC` + `ChoCocState` | Trạng thái mới trong State pattern: đơn online giữ chỗ, chờ chuyển khoản cọc. Chỉ được `confirmDeposit()` (→ `DA_COC`) hoặc `cancel()` (→ `DA_HUY`). Check-in, đổi lịch, áp khuyến mãi đều bị từ chối. Vòng đời: `CHO_COC → DA_COC → DANG_CHOI → HOAN_THANH`, hoặc `→ DA_HUY`. |
+| `DepositPolicy` (domain) | Quy tắc cọc tối thiểu = 30% tiền sân dự tính (cấu hình `BOOKING_DEPOSIT_PERCENT`). Tiền sân dự tính dùng chính `LichDatPricingCalculator` (Strategy pattern) như lúc trả sân. |
+| `LichDatApplicationService` | Quầy: `ensureSatisfiedBy` chặn cọc thấp hơn mức tối thiểu (400). Online: tạo `LichDat.createAwaitingDeposit(...)`, không nhận số tiền từ client. |
+| `QuoteDepositUseCase` + `GET /lichdats/deposit-quote`, `GET /customer/deposit-quote` | Báo giá cọc từ backend, để FE hiển thị đúng con số backend sẽ kiểm. |
+| `CustomerBookingApplicationService` | Đặt online tạo đơn `CHO_COC` và một payment intent (QR) đúng bằng số tiền cọc tối thiểu. `GET /customer/bookings/{id}/deposit` trả số tiền, mã QR, hạn chót. `POST .../deposit/simulate` (chỉ bật ở môi trường demo) giả lập webhook của ngân hàng. |
+| `OnlineDepositExpiryService` + `OnlineDepositExpiryScheduler` | Mỗi phút hủy đơn `CHO_COC` quá 10 phút (`CUSTOMER_DEPOSIT_TIMEOUT`) để nhả khung giờ. Intent còn treo chuyển sang `EXPIRED`. Mỗi đơn chạy trong transaction riêng. |
+| Migration `V13` | Thêm `CHO_COC` vào CHECK trạng thái. Ràng buộc `EXCLUDE gist` chống trùng lịch giờ tính cả `CHO_COC`, nên đơn đang chờ cọc vẫn giữ chỗ. Thêm index `(status, created_at)` cho job hết hạn. Thêm trạng thái `EXPIRED` cho intent. |
+
+**Bảo mật:**
+- Số tiền cọc do server tính; client không gửi được số tiền cho đơn online.
+- Endpoint xem và xác nhận cọc kiểm quyền sở hữu: khách khác nhận 404 (chống IDOR).
+- Nút mô phỏng thanh toán tắt được bằng `PAYMENT_MOCK_SIMULATION_ENABLED=false`. Khi nối cổng thanh toán thật, chỉ webhook có chữ ký mới xác nhận được cọc.
+- Đơn chưa cọc hủy được bất kỳ lúc nào (chưa thu tiền). Đơn đã cọc vẫn chỉ hủy online được nếu còn ít nhất 2 tiếng trước giờ chơi.
+
+**FE:**
+- Khách: thanh tóm tắt hiển thị "Tiền sân dự tính" và "Cọc trước 30%". Nút "Giữ chỗ và cọc" mở bước cọc: số tiền, nội dung chuyển khoản, hạn chót đếm ngược. Màn "Lịch của tôi" có trạng thái "Chờ cọc" với nút "Cọc ngay" và "Hủy lịch".
+- Quầy: màn xác nhận lấy mức cọc tối thiểu từ backend. Lịch sân hiển thị đơn chờ cọc bằng ô kẻ sọc viền nét đứt.
+
+**Kiểm thử:**
+- Unit test: `LichDatStateTest` (CHO_COC), `DepositPolicyTest`, `LichDatApplicationServiceTest` (chặn cọc thiếu, đơn online, báo giá), `CustomerOnlineDepositTest` (tạo QR, mô phỏng, hết hạn, IDOR, hủy đơn chưa cọc).
+- E2E `verify_prod.py` có thêm các mục `Deposit`. `verify_staff_flow.py` có thêm kiểm tra quầy cọc dưới mức tối thiểu phải bị 400.

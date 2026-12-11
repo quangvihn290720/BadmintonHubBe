@@ -1,5 +1,12 @@
 package com.badmintonhub.application.customer.service;
 
+import java.util.Optional;
+
+import com.badmintonhub.domain.lichdat.TrangThaiLichDat;
+import com.badmintonhub.application.payment.result.PaymentIntentResult;
+import com.badmintonhub.application.payment.port.out.PaymentGatewayPort;
+import com.badmintonhub.application.payment.PaymentIntentStatus;
+import com.badmintonhub.application.customer.result.CustomerDepositResult;
 import com.badmintonhub.application.customer.event.CustomerBookingNotification;
 import com.badmintonhub.application.customer.port.in.CustomerBookingUseCase;
 import com.badmintonhub.application.customer.port.out.CustomerAccountRepository;
@@ -60,6 +67,9 @@ public class CustomerBookingApplicationService implements CustomerBookingUseCase
     private final Duration checkInLate;
     private final Clock clock;
     private final DemoVulnerabilities demo;
+    private final PaymentGatewayPort payments;
+    private final Duration depositTimeout;
+    private final boolean paymentSimulationEnabled;
 
     public CustomerBookingApplicationService(final CustomerAccountRepository accounts,
                                              final CustomerBookingQueryPort bookingQueries,
@@ -91,6 +101,32 @@ public class CustomerBookingApplicationService implements CustomerBookingUseCase
                                              final Duration checkInLate,
                                              final Clock clock,
                                              final DemoVulnerabilities demo) {
+        this(accounts, bookingQueries, lichdatRepository, createLichDatUseCase, cancelLichDatUseCase,
+                checkInLichDatUseCase, events, onlinePortalStaffId, cancelCutoff, checkInEarly, checkInLate, clock,
+                demo, null, Duration.ofMinutes(10), false);
+    }
+
+    /**
+     * @param payments                 cổng thanh toán tạo mã QR cọc; {@code null} thì đơn online vẫn ở CHO_COC
+     * @param depositTimeout           thời hạn chuyển khoản cọc kể từ lúc giữ chỗ
+     * @param paymentSimulationEnabled cho phép khách bấm "mô phỏng đã chuyển khoản" (chỉ dùng cho demo)
+     */
+    public CustomerBookingApplicationService(final CustomerAccountRepository accounts,
+                                             final CustomerBookingQueryPort bookingQueries,
+                                             final LichDatRepository lichdatRepository,
+                                             final CreateLichDatUseCase createLichDatUseCase,
+                                             final CancelLichDatUseCase cancelLichDatUseCase,
+                                             final CheckInLichDatUseCase checkInLichDatUseCase,
+                                             final DomainEventPublisher events,
+                                             final NhanVienId onlinePortalStaffId,
+                                             final Duration cancelCutoff,
+                                             final Duration checkInEarly,
+                                             final Duration checkInLate,
+                                             final Clock clock,
+                                             final DemoVulnerabilities demo,
+                                             final PaymentGatewayPort payments,
+                                             final Duration depositTimeout,
+                                             final boolean paymentSimulationEnabled) {
         this.demo = Objects.requireNonNull(demo);
         this.accounts = Objects.requireNonNull(accounts);
         this.bookingQueries = Objects.requireNonNull(bookingQueries);
@@ -104,6 +140,9 @@ public class CustomerBookingApplicationService implements CustomerBookingUseCase
         this.checkInEarly = Objects.requireNonNull(checkInEarly);
         this.checkInLate = Objects.requireNonNull(checkInLate);
         this.clock = Objects.requireNonNull(clock);
+        this.payments = payments;
+        this.depositTimeout = Objects.requireNonNull(depositTimeout);
+        this.paymentSimulationEnabled = paymentSimulationEnabled;
     }
 
     @Override
@@ -142,23 +181,34 @@ public class CustomerBookingApplicationService implements CustomerBookingUseCase
                     "Booking duration must be between 30 minutes and 4 hours");
         }
 
-        final CreateLichDatResult created =
-                createLichDatUseCase.createLichDat(new CreateLichDatCommand(owner,
+        // Đơn online giữ chỗ ở CHO_COC; số tiền cọc do backend tính theo DepositPolicy, client không gửi số tiền.
+        final CreateLichDatResult created = createLichDatUseCase.createLichDat(
+                CreateLichDatCommand.onlineAwaitingDeposit(owner,
                         onlinePortalStaffId,
                         new LoaiSanId(loaisanId),
-                        timeRange,
-                        Money.zero(),
-                        PhuongThuc.TIEN_MAT,
-                        null));
-        final CustomerBookingResult result = bookingQueries.findOwned(owner, created.lichdatId().value())
-                .orElseThrow(this::notFound);
-        notify(CustomerBookingNotification.Type.CREATED, account, result);
+                        timeRange));
+        if (payments != null && created.status() == TrangThaiLichDat.CHO_COC) {
+            if (created.requiredDeposit().amount().signum() > 0) {
+                payments.createIntent(created.lichdatId().value(), created.requiredDeposit());
+            } else {
+                final LichDat lichdat = lichdatRepository.findById(created.lichdatId()).orElseThrow(this::notFound);
+                lichdat.confirmDeposit(Money.zero());
+                lichdatRepository.save(lichdat);
+            }
+        }
+        final CustomerBookingResult result = decorate(bookingQueries.findOwned(owner, created.lichdatId().value())
+                .orElseThrow(this::notFound));
+        if (!TrangThaiLichDat.CHO_COC.name().equals(result.status())) {
+            notify(CustomerBookingNotification.Type.CREATED, account, result);
+        }
         return result;
     }
 
     @Override
     public List<CustomerBookingResult> listMine(final UUID accountId) {
-        return bookingQueries.listByKhachHang(requireUsableAccount(accountId).getKhachHangId());
+        return bookingQueries.listByKhachHang(requireUsableAccount(accountId).getKhachHangId()).stream()
+                .map(this::decorate)
+                .toList();
     }
 
     @Override
@@ -170,7 +220,9 @@ public class CustomerBookingApplicationService implements CustomerBookingUseCase
     public CustomerBookingResult cancelMine(final UUID accountId, final UUID lichdatId, final String reason) {
         final CustomerAccount account = requireUsableAccount(accountId);
         final LichDat lichdat = loadOwned(account, lichdatId);
-        if (LocalDateTime.now(clock).isAfter(lichdat.getTimeRange().startTime().minus(cancelCutoff))) {
+        // Đơn chưa cọc thì hủy lúc nào cũng được (chưa thu tiền); đơn đã cọc phải hủy trước giờ chơi một khoảng.
+        if (!lichdat.isAwaitingDeposit()
+                && LocalDateTime.now(clock).isAfter(lichdat.getTimeRange().startTime().minus(cancelCutoff))) {
             throw new BusinessException(ErrorCode.VALIDATION_ERROR,
                     "Online cancellation is only allowed at least " + cancelCutoff.toMinutes()
                             + " minutes before start time");
@@ -214,6 +266,56 @@ public class CustomerBookingApplicationService implements CustomerBookingUseCase
         return bookingQueries.occupiedSlots(date);
     }
 
+    @Override
+    public CustomerDepositResult depositOf(final UUID accountId, final UUID lichdatId) {
+        final CustomerAccount account = requireUsableAccount(accountId);
+        final LichDat lichdat = loadOwned(account, lichdatId);
+        final CustomerBookingResult booking = getOwned(account, lichdatId);
+        final Optional<PaymentIntentResult> intent =
+                payments == null ? Optional.empty() : payments.findLatestByLichDat(lichdatId);
+        final boolean awaiting = lichdat.isAwaitingDeposit();
+        final boolean payable = awaiting && intent.map(i -> i.status() == PaymentIntentStatus.PENDING).orElse(false);
+        return new CustomerDepositResult(lichdatId,
+                booking.lichdatCode(),
+                booking.status(),
+                intent.map(PaymentIntentResult::amount).orElse(lichdat.getDepositAmount().amount()),
+                intent.map(i -> i.status().name()).orElse(awaiting ? "UNAVAILABLE" : "NONE"),
+                payable ? intent.get().qrPayload() : null,
+                booking.depositDueAt(),
+                payable && paymentSimulationEnabled);
+    }
+
+    @Override
+    public CustomerBookingResult simulateDepositPayment(final UUID accountId, final UUID lichdatId) {
+        if (!paymentSimulationEnabled || payments == null) {
+            throw new BusinessException(ErrorCode.FORBIDDEN, "Payment simulation is disabled");
+        }
+        final CustomerAccount account = requireUsableAccount(accountId);
+        final LichDat lichdat = loadOwned(account, lichdatId);
+        if (!lichdat.isAwaitingDeposit()) {
+            throw new BusinessException(ErrorCode.VALIDATION_ERROR, "This booking is not awaiting a deposit");
+        }
+        final CustomerBookingResult current = getOwned(account, lichdatId);
+        if (current.depositDueAt() != null && LocalDateTime.now(clock).isAfter(current.depositDueAt())) {
+            throw new BusinessException(ErrorCode.VALIDATION_ERROR, "The deposit deadline has passed");
+        }
+        final PaymentIntentResult intent = payments.findLatestByLichDat(lichdatId)
+                .filter(i -> i.status() == PaymentIntentStatus.PENDING)
+                .orElseThrow(() -> new BusinessException(ErrorCode.VALIDATION_ERROR, "No pending deposit payment"));
+        // Đúng việc webhook của ngân hàng sẽ làm: xác nhận intent bằng secret của chính nó.
+        payments.confirmIntent(intent.id(), intent.webhookSecret());
+        final CustomerBookingResult result = getOwned(account, lichdatId);
+        notify(CustomerBookingNotification.Type.CREATED, account, result);
+        return result;
+    }
+
+    private CustomerBookingResult decorate(final CustomerBookingResult booking) {
+        if (TrangThaiLichDat.CHO_COC.name().equals(booking.status()) && booking.createdAt() != null) {
+            return booking.withDepositDueAt(booking.createdAt().plus(depositTimeout));
+        }
+        return booking;
+    }
+
     private CustomerAccount requireUsableAccount(final UUID accountId) {
         return accounts.findById(accountId).filter(CustomerAccount::isUsable)
                 .orElseThrow(() -> new BusinessException(ErrorCode.UNAUTHORIZED, "Customer account is not active"));
@@ -226,7 +328,7 @@ public class CustomerBookingApplicationService implements CustomerBookingUseCase
     }
 
     private CustomerBookingResult getOwned(final CustomerAccount account, final UUID lichdatId) {
-        return bookingQueries.findOwned(ownerFor(account, lichdatId), lichdatId).orElseThrow(this::notFound);
+        return decorate(bookingQueries.findOwned(ownerFor(account, lichdatId), lichdatId).orElseThrow(this::notFound));
     }
 
     /**

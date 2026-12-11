@@ -17,6 +17,7 @@ import com.badmintonhub.domain.shared.Money;
 import org.springframework.stereotype.Repository;
 
 import java.time.LocalDateTime;
+import java.util.Optional;
 import java.util.UUID;
 
 @Repository
@@ -106,6 +107,20 @@ class MockQrPaymentGatewayAdapter implements PaymentGatewayPort {
         }
 
         return toResult(entity);
+    }
+
+    @Override
+    public Optional<PaymentIntentResult> findLatestByLichDat(final UUID lichdatId) {
+        return paymentIntentJpaRepository.findFirstByLichdatIdOrderByCreatedAtDesc(lichdatId).map(this::toResult);
+    }
+
+    @Override
+    public void expirePendingByLichDat(final UUID lichdatId) {
+        for (final PaymentIntentJpaEntity entity : paymentIntentJpaRepository.findByLichdatIdAndStatus(lichdatId,
+                PaymentIntentStatus.PENDING)) {
+            entity.setStatus(PaymentIntentStatus.EXPIRED);
+            paymentIntentJpaRepository.save(entity);
+        }
     }
 
     private PaymentIntentResult toResult(final PaymentIntentJpaEntity entity) {

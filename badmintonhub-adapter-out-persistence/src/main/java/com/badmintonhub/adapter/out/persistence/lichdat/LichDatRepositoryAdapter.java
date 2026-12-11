@@ -10,7 +10,9 @@ import com.badmintonhub.domain.shared.TimeRange;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Repository;
 
+import java.time.LocalDateTime;
 import java.util.EnumSet;
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 
@@ -18,7 +20,7 @@ import java.util.Set;
 class LichDatRepositoryAdapter implements LichDatRepository {
 
     private static final Set<TrangThaiLichDat> ACTIVE_STATUSES = EnumSet.of(
-            TrangThaiLichDat.DA_COC,
+            TrangThaiLichDat.CHO_COC,
             TrangThaiLichDat.DA_COC,
             TrangThaiLichDat.DANG_CHOI
     );
@@ -65,6 +67,15 @@ class LichDatRepositoryAdapter implements LichDatRepository {
             }
             throw exception;
         }
+    }
+
+    @Override
+    public List<LichDat> findAwaitingDepositCreatedBefore(final LocalDateTime cutoff) {
+        return lichdatJpaRepository
+                .findTop100ByStatusAndCreatedAtBeforeOrderByCreatedAtAsc(TrangThaiLichDat.CHO_COC, cutoff)
+                .stream()
+                .map(mapper::toDomain)
+                .toList();
     }
 
     private boolean isOverlapConstraintViolation(final DataIntegrityViolationException exception) {

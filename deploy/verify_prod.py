@@ -337,9 +337,31 @@ def main() -> int:
     booking_id = booking.get("lichdatId")
     print(f"         -> đơn thắng thuộc khách {owner_key}: {booking.get('lichdatCode')} ({booking_id})")
 
+    # ------------------------------------------------------------------ 3b. Cọc online
+    print("\n[3b] Cọc online: giữ chỗ CHO_COC, số tiền do backend tính, mô phỏng ngân hàng xác nhận")
+    owner_tok, other_tok = users[owner_key]["token"], users[other_key]["token"]
+    rep.check("Deposit", "Đặt online -> CHO_COC (giữ chỗ, chờ chuyển khoản cọc)", booking.get("status") == "CHO_COC" and bool(booking.get("depositDueAt")),
+              "status=CHO_COC + depositDueAt", f"{booking.get('status')} hạn={booking.get('depositDueAt')}")
+    st, body, _ = api.call("GET", f"/api/v1/customer/deposit-quote?loaisanId={race_result[0]['id']}&startTime={iso(race_result[1])}&endTime={iso(race_result[2])}", token=owner_tok)
+    quote = data(body) or {}
+    st, body, _ = api.call("GET", f"/api/v1/customer/bookings/{booking_id}/deposit", token=owner_tok)
+    dep = data(body) or {}
+    rep.check("Deposit", "Số tiền cọc do backend tính (30% tiền sân), có mã QR", st == 200 and dep.get("paymentStatus") == "PENDING" and dep.get("qrPayload")
+              and abs(float(dep.get("amount") or 0) - float(quote.get("minimumDeposit") or -1)) < 0.01,
+              "200 PENDING, amount = minimumDeposit", f"{st} amount={dep.get('amount')} min={quote.get('minimumDeposit')} sân={quote.get('estimatedAmount')}")
+    st, _, _ = api.call("GET", f"/api/v1/customer/bookings/{booking_id}/deposit", token=other_tok)
+    rep.check("IDOR", f"Khách {other_key} xem mã QR cọc của {owner_key} -> bị chặn", st in (403, 404), "403/404", f"{st}")
+    st, _, _ = api.call("POST", f"/api/v1/customer/bookings/{booking_id}/deposit/simulate", token=other_tok)
+    rep.check("IDOR", f"Khách {other_key} xác nhận cọc thay {owner_key} -> bị chặn", st in (403, 404), "403/404", f"{st}")
+    st, body, _ = api.call("POST", f"/api/v1/customer/bookings/{booking_id}/deposit/simulate", token=owner_tok)
+    rep.check("Deposit", "Ngân hàng (mô phỏng) xác nhận cọc -> CHO_COC => DA_COC", st == 200 and (data(body) or {}).get("status") == "DA_COC"
+              and float((data(body) or {}).get("depositAmount") or 0) > 0, "200 status=DA_COC, depositAmount>0",
+              f"{st} {(data(body) or {}).get('status')} cọc={(data(body) or {}).get('depositAmount')}")
+    st, _, _ = api.call("POST", f"/api/v1/customer/bookings/{booking_id}/deposit/simulate", token=owner_tok)
+    rep.check("Deposit", "Xác nhận cọc lần 2 bị từ chối", st == 400, "400", f"{st}")
+
     # ------------------------------------------------------------------ 4. IDOR / RBAC
     print("\n[4] Authorization: RBAC & chống IDOR/BOLA")
-    owner_tok, other_tok = users[owner_key]["token"], users[other_key]["token"]
     st, _, _ = api.call("GET", f"/api/v1/customer/bookings/{booking_id}", token=owner_tok)
     rep.check("IDOR", "Chủ đơn xem được đơn của mình", st == 200, "200", f"{st}")
     st, body, _ = api.call("GET", f"/api/v1/customer/bookings/{booking_id}", token=other_tok)
@@ -381,6 +403,10 @@ def main() -> int:
     rep.check("Booking", "Khách A đặt sân bắt đầu sau 10 phút", soon is not None, "201", "ok" if soon else "không còn sân trống")
     if soon:
         st, body, _ = api.call("POST", f"/api/v1/customer/bookings/{soon['lichdatId']}/check-in", token=token_a)
+        rep.check("Deposit", "Chưa cọc thì không check-in được (ChoCocState)", st == 400, "400", f"{st} {body.get('message') if isinstance(body, dict) else ''}")
+        st, body, _ = api.call("POST", f"/api/v1/customer/bookings/{soon['lichdatId']}/deposit/simulate", token=token_a)
+        rep.check("Deposit", "Cọc xong đơn sắp chơi -> DA_COC", st == 200 and (data(body) or {}).get("status") == "DA_COC", "200 DA_COC", f"{st} {(data(body) or {}).get('status')}")
+        st, body, _ = api.call("POST", f"/api/v1/customer/bookings/{soon['lichdatId']}/check-in", token=token_a)
         rep.check("State", "Tự check-in trong khung giờ -> DA_COC => DANG_CHOI", st == 200 and (data(body) or {}).get("status") == "DANG_CHOI",
                   "200 status=DANG_CHOI", f"{st} {(data(body) or {}).get('status')}")
         st, body, _ = api.call("POST", f"/api/v1/customer/bookings/{soon['lichdatId']}/cancel", {"reason": "x"}, token=token_a)
@@ -394,6 +420,11 @@ def main() -> int:
     st, body, _ = api.call("POST", "/api/v1/customer/bookings",
                            {"loaisanId": race_result[0]["id"], "startTime": iso(race_result[1]), "endTime": iso(race_result[2])}, token=other_tok)
     rep.check("Booking", "Sau khi hủy, khung giờ được giải phóng cho người khác", st == 201, "201", f"{st}")
+    if st == 201:
+        rebooked = data(body) or {}
+        st, body, _ = api.call("POST", f"/api/v1/customer/bookings/{rebooked.get('lichdatId')}/cancel", {"reason": "doi y"}, token=other_tok)
+        rep.check("Deposit", "Đơn chưa cọc hủy được ngay (chưa thu tiền) -> DA_HUY", st == 200 and (data(body) or {}).get("status") == "DA_HUY",
+                  "200 DA_HUY", f"{st} {(data(body) or {}).get('status')}")
 
     time.sleep(2)
     st, body, _ = api.call("GET", "/api/v1/admin/email-logs?limit=100", token=admin_token)

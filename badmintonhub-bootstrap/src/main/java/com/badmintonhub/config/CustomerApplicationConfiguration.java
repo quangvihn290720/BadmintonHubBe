@@ -1,5 +1,9 @@
 package com.badmintonhub.config;
 
+import com.badmintonhub.application.payment.port.out.PaymentGatewayPort;
+import com.badmintonhub.application.customer.service.OnlineDepositExpiryService;
+import com.badmintonhub.application.customer.result.CustomerDepositResult;
+import com.badmintonhub.application.customer.port.in.ExpireOverdueDepositsUseCase;
 import com.badmintonhub.adapter.out.notification.ResendTransactionalEmailAdapter;
 import com.badmintonhub.application.admin.port.out.PasswordHashPort;
 import com.badmintonhub.application.auth.port.in.LoginUseCase;
@@ -87,7 +91,11 @@ class CustomerApplicationConfiguration {
                                         @Value("${badmintonhub.security.login.max-failures:5}") final int maxFailures,
                                         @Value("${badmintonhub.security.login.lock-duration:PT15M}") final Duration lockDuration,
                                         final DemoVulnerabilities demo) {
-        return new LoginAttemptGuard(maxFailures, Duration.ofMinutes(15), lockDuration, clock, demo.lockoutPerAccount());
+        return new LoginAttemptGuard(maxFailures,
+                Duration.ofMinutes(15),
+                lockDuration,
+                clock,
+                demo.lockoutPerAccount());
     }
 
     @Bean
@@ -154,7 +162,10 @@ class CustomerApplicationConfiguration {
                                                   @Value("${badmintonhub.customer.cancel-cutoff:PT2H}") final Duration cancelCutoff,
                                                   @Value("${badmintonhub.customer.check-in-early:PT30M}") final Duration checkInEarly,
                                                   @Value("${badmintonhub.customer.check-in-late:PT15M}") final Duration checkInLate,
-                                                  final DemoVulnerabilities demo) {
+                                                  final DemoVulnerabilities demo,
+                                                  final PaymentGatewayPort paymentGatewayPort,
+                                                  @Value("${badmintonhub.customer.deposit-timeout:PT10M}") final Duration depositTimeout,
+                                                  @Value("${badmintonhub.payment.mock-simulation-enabled:true}") final boolean paymentSimulationEnabled) {
         return new TransactionalCustomerBookingUseCase(new CustomerBookingApplicationService(accounts,
                 queries,
                 lichdatRepository,
@@ -167,7 +178,24 @@ class CustomerApplicationConfiguration {
                 checkInEarly,
                 checkInLate,
                 clock,
-                demo));
+                demo,
+                paymentGatewayPort,
+                depositTimeout,
+                paymentSimulationEnabled));
+    }
+
+    @Bean
+    ExpireOverdueDepositsUseCase expireOverdueDepositsUseCase(final LichDatRepository lichdatRepository,
+                                                              final CancelLichDatUseCase cancelLichDatUseCase,
+                                                              final PaymentGatewayPort paymentGatewayPort,
+                                                              final Clock clock,
+                                                              @Value("${badmintonhub.customer.deposit-timeout:PT10M}") final Duration depositTimeout) {
+        return new TransactionalExpireOverdueDepositsUseCase(new OnlineDepositExpiryService(lichdatRepository,
+                cancelLichDatUseCase,
+                paymentGatewayPort,
+                new NhanVienId(ONLINE_PORTAL_STAFF_ID),
+                depositTimeout,
+                clock));
     }
 
     @Bean
@@ -301,6 +329,38 @@ class CustomerApplicationConfiguration {
         @Transactional(readOnly = true)
         public List<OccupiedSlotResult> availability(final UUID accountId, final LocalDate date) {
             return delegate.availability(accountId, date);
+        }
+
+        @Override
+        @Transactional(readOnly = true)
+        public CustomerDepositResult depositOf(final UUID accountId, final UUID lichdatId) {
+            return delegate.depositOf(accountId, lichdatId);
+        }
+
+        @Override
+        @Transactional
+        public CustomerBookingResult simulateDepositPayment(final UUID accountId, final UUID lichdatId) {
+            return delegate.simulateDepositPayment(accountId, lichdatId);
+        }
+    }
+
+    public static class TransactionalExpireOverdueDepositsUseCase implements ExpireOverdueDepositsUseCase {
+        private final ExpireOverdueDepositsUseCase delegate;
+
+        public TransactionalExpireOverdueDepositsUseCase(final ExpireOverdueDepositsUseCase delegate) {
+            this.delegate = delegate;
+        }
+
+        @Override
+        @Transactional(readOnly = true)
+        public List<UUID> findOverdue() {
+            return delegate.findOverdue();
+        }
+
+        @Override
+        @Transactional
+        public boolean expire(final UUID lichdatId) {
+            return delegate.expire(lichdatId);
         }
     }
 

@@ -67,4 +67,38 @@ class LichDatStateTest {
         assertFalse(lichdat.isOwnedBy(new KhachHangId(UUID.randomUUID())));
         assertFalse(lichdat.isOwnedBy(null));
     }
+
+    @Test
+    void onlineBookingAwaitsDepositBeforeItCanBeUsed() {
+        final LocalDateTime start = LocalDateTime.now().plusDays(1);
+        final LichDat lichdat = LichDat.createAwaitingDeposit("LD-ONLINE", owner, new NhanVienId(UUID.randomUUID()),
+                new LoaiSanId(UUID.randomUUID()), new TimeRange(start, start.plusHours(1)));
+
+        assertEquals(TrangThaiLichDat.CHO_COC, lichdat.getStatus());
+        assertTrue(lichdat.isAwaitingDeposit());
+        assertTrue(lichdat.state().isActive(), "a pending deposit still holds the slot");
+        assertThrows(BusinessException.class, lichdat::checkIn);
+        assertThrows(BusinessException.class,
+                () -> lichdat.withSchedule(lichdat.getLoaiSanId(), lichdat.getTimeRange()));
+        assertThrows(BusinessException.class, () -> lichdat.applyKhuyenMai(
+                new com.badmintonhub.domain.khuyenmai.KhuyenMaiId(UUID.randomUUID()), Money.zero()));
+
+        lichdat.confirmDeposit(Money.of(java.math.BigDecimal.valueOf(30000)));
+        assertEquals(TrangThaiLichDat.DA_COC, lichdat.getStatus());
+        assertFalse(lichdat.isAwaitingDeposit());
+        lichdat.checkIn();
+        assertEquals(TrangThaiLichDat.DANG_CHOI, lichdat.getStatus());
+    }
+
+    @Test
+    void pendingDepositCanBeCancelled() {
+        final LocalDateTime start = LocalDateTime.now().plusDays(1);
+        final LichDat lichdat = LichDat.createAwaitingDeposit("LD-ONLINE", owner, new NhanVienId(UUID.randomUUID()),
+                new LoaiSanId(UUID.randomUUID()), new TimeRange(start, start.plusHours(1)));
+
+        lichdat.cancel("expired");
+
+        assertEquals(TrangThaiLichDat.DA_HUY, lichdat.getStatus());
+        assertThrows(BusinessException.class, () -> lichdat.confirmDeposit(Money.zero()));
+    }
 }

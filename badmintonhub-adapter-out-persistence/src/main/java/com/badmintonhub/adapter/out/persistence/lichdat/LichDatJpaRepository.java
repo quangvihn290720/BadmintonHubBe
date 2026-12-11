@@ -7,6 +7,7 @@ import org.springframework.data.repository.query.Param;
 
 import java.time.LocalDateTime;
 import java.util.Collection;
+import java.util.List;
 import java.util.UUID;
 
 interface LichDatJpaRepository extends JpaRepository<LichDatJpaEntity, UUID> {
@@ -42,6 +43,7 @@ interface LichDatJpaRepository extends JpaRepository<LichDatJpaEntity, UUID> {
             @Param("excludeLichDatId") UUID excludeLichDatId,
             @Param("activeStatuses") Collection<TrangThaiLichDat> activeStatuses
     );
+
+    List<LichDatJpaEntity> findTop100ByStatusAndCreatedAtBeforeOrderByCreatedAtAsc(TrangThaiLichDat status,
+                                                                                   LocalDateTime cutoff);
 }
-
-

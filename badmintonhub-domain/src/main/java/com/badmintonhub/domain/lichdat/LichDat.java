@@ -61,6 +61,21 @@ public class LichDat {
         return new LichDat(LichDatId.newId(), lichdatCode, khachhangId, nhanvienId, loaisanId, timeRange);
     }
 
+    /**
+     * Đơn đặt online: giữ chỗ ở trạng thái {@link TrangThaiLichDat#CHO_COC} cho tới khi tiền cọc được xác nhận.
+     */
+    public static LichDat createAwaitingDeposit(final String lichdatCode, final KhachHangId khachhangId,
+                                                final NhanVienId nhanvienId, final LoaiSanId loaisanId,
+                                                final TimeRange timeRange) {
+        final LichDat lichdat = create(lichdatCode, khachhangId, nhanvienId, loaisanId, timeRange);
+        lichdat.status = TrangThaiLichDat.CHO_COC;
+        return lichdat;
+    }
+
+    public boolean isAwaitingDeposit() {
+        return status == TrangThaiLichDat.CHO_COC;
+    }
+
     public static LichDat restore(final LichDatId id,
                                   final String lichdatCode,
                                   final KhachHangId khachhangId,

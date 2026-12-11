@@ -3,6 +3,7 @@ package com.badmintonhub.adapter.in.web.customer;
 import com.badmintonhub.adapter.in.web.shared.ApiResponse;
 import com.badmintonhub.application.customer.port.in.CustomerBookingUseCase;
 import com.badmintonhub.application.customer.result.CustomerBookingResult;
+import com.badmintonhub.application.customer.result.CustomerDepositResult;
 import com.badmintonhub.application.customer.result.OccupiedSlotResult;
 import com.badmintonhub.application.query.port.in.ListLoaiSansUseCase;
 import com.badmintonhub.domain.shared.BusinessException;
@@ -102,6 +103,23 @@ public class CustomerBookingController {
     @PostMapping("/bookings/{lichdatId}/check-in")
     public ApiResponse<CustomerBookingResult> checkIn(@PathVariable final UUID lichdatId, final Principal principal) {
         return ApiResponse.success(customerBookingUseCase.checkInMine(accountId(principal), lichdatId));
+    }
+
+    /**
+     * Số tiền cọc, mã QR và hạn chót chuyển khoản của đơn đang chờ cọc.
+     */
+    @GetMapping("/bookings/{lichdatId}/deposit")
+    public ApiResponse<CustomerDepositResult> deposit(@PathVariable final UUID lichdatId, final Principal principal) {
+        return ApiResponse.success(customerBookingUseCase.depositOf(accountId(principal), lichdatId));
+    }
+
+    /**
+     * Chỉ bật ở môi trường demo: giả lập ngân hàng báo đã nhận tiền cọc.
+     */
+    @PostMapping("/bookings/{lichdatId}/deposit/simulate")
+    public ApiResponse<CustomerBookingResult> simulateDeposit(@PathVariable final UUID lichdatId,
+                                                              final Principal principal) {
+        return ApiResponse.success(customerBookingUseCase.simulateDepositPayment(accountId(principal), lichdatId));
     }
 
     private UUID accountId(final Principal principal) {

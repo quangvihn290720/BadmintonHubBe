@@ -45,6 +45,9 @@ class LichDatApplicationServiceTest {
     private static final TimeRange TIME_RANGE =
             new TimeRange(LocalDateTime.of(2026, 6, 5, 18, 0), LocalDateTime.of(2026, 6, 5, 20, 0));
 
+    private static final Money ESTIMATED_FEE = Money.of(BigDecimal.valueOf(200000));
+    private static final Money MINIMUM_DEPOSIT = Money.of(BigDecimal.valueOf(60000));
+
     private LichDatRepository lichdatRepository;
     private LoaiSanAvailabilityPort loaisanAvailabilityPort;
     private LichDatCodeGenerator lichdatCodeGenerator;
@@ -70,6 +73,8 @@ class LichDatApplicationServiceTest {
 
         when(pricingCalculator.resolveKhungGioForCreate(any())).thenReturn(new KhungGioPricingPort.KhungGioSnapshot(null,
                 BigDecimal.ONE));
+        // 2 giờ x 100.000đ -> cọc tối thiểu 30% = 60.000đ
+        when(pricingCalculator.calculateLoaiSanAmount(any(), any())).thenReturn(ESTIMATED_FEE);
 
         service = new LichDatApplicationService(lichdatRepository,
                 loaisanAvailabilityPort,
@@ -83,26 +88,51 @@ class LichDatApplicationServiceTest {
     }
 
     @Test
-    void createLichDatShouldCreatePendingLichDatWhenNoDepositProvided() {
+    void counterBookingWithoutTheMinimumDepositIsRejected() {
+        when(loaisanAvailabilityPort.isLoaiSanAvailable(COURT_ID)).thenReturn(true);
+        when(lichdatSlotLockPort.acquire(COURT_ID, TIME_RANGE)).thenReturn(true);
+        when(lichdatRepository.existsOverlappingLichDat(COURT_ID, TIME_RANGE)).thenReturn(false);
+        when(lichdatCodeGenerator.generate()).thenReturn(BOOKING_CODE);
+
+        for (final Money deposit : java.util.List.of(Money.zero(), Money.of(BigDecimal.valueOf(59999)))) {
+            final CreateLichDatCommand command =
+                    new CreateLichDatCommand(null, EMPLOYEE_ID, COURT_ID, TIME_RANGE, deposit);
+
+            final BusinessException exception =
+                    assertThrows(BusinessException.class, () -> service.createLichDat(command));
+
+            assertEquals(ErrorCode.VALIDATION_ERROR, exception.getErrorCode());
+        }
+        verify(lichdatRepository, never()).save(any());
+        verify(thanhtoanRepository, never()).save(any());
+        verify(lichdatSlotLockPort, org.mockito.Mockito.times(2)).release(COURT_ID, TIME_RANGE);
+    }
+
+    @Test
+    void onlineBookingIsHeldAwaitingDepositWithoutCollectingMoney() {
         when(loaisanAvailabilityPort.isLoaiSanAvailable(COURT_ID)).thenReturn(true);
         when(lichdatSlotLockPort.acquire(COURT_ID, TIME_RANGE)).thenReturn(true);
         when(lichdatRepository.existsOverlappingLichDat(COURT_ID, TIME_RANGE)).thenReturn(false);
         when(lichdatCodeGenerator.generate()).thenReturn(BOOKING_CODE);
         when(lichdatRepository.save(any(LichDat.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        final CreateLichDatCommand command =
-                new CreateLichDatCommand(null, EMPLOYEE_ID, COURT_ID, TIME_RANGE, Money.zero());
+        final CreateLichDatResult result = service.createLichDat(
+                CreateLichDatCommand.onlineAwaitingDeposit(null, EMPLOYEE_ID, COURT_ID, TIME_RANGE));
 
-        final CreateLichDatResult result = service.createLichDat(command);
-
-        assertNotNull(result.lichdatId());
-        assertEquals(BOOKING_CODE, result.lichdatCode());
-        assertEquals(TrangThaiLichDat.DA_COC, result.status());
-
-        verify(lichdatRepository).save(any(LichDat.class));
+        assertEquals(TrangThaiLichDat.CHO_COC, result.status());
+        assertEquals(ESTIMATED_FEE, result.estimatedAmount());
+        assertEquals(MINIMUM_DEPOSIT, result.requiredDeposit());
         verify(thanhtoanRepository, never()).save(any());
-        verify(lichdatEventPublisher).publishLichDatCreated(any(LichDat.class));
         verify(lichdatSlotLockPort).release(COURT_ID, TIME_RANGE);
+    }
+
+    @Test
+    void quoteMatchesTheMinimumTheBackendEnforces() {
+        final var quote = service.quoteDeposit(COURT_ID, TIME_RANGE);
+
+        assertEquals(0, ESTIMATED_FEE.amount().compareTo(quote.estimatedAmount()));
+        assertEquals(30, quote.depositPercent());
+        assertEquals(0, MINIMUM_DEPOSIT.amount().compareTo(quote.minimumDeposit()));
     }
 
     @Test
@@ -115,7 +145,7 @@ class LichDatApplicationServiceTest {
         when(thanhtoanRepository.save(any(ThanhToan.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         final CreateLichDatCommand command =
-                new CreateLichDatCommand(null, EMPLOYEE_ID, COURT_ID, TIME_RANGE, Money.of(BigDecimal.valueOf(50000)));
+                new CreateLichDatCommand(null, EMPLOYEE_ID, COURT_ID, TIME_RANGE, MINIMUM_DEPOSIT);
 
         final CreateLichDatResult result = service.createLichDat(command);
 
@@ -205,7 +235,7 @@ class LichDatApplicationServiceTest {
         when(lichdatRepository.save(any(LichDat.class))).thenThrow(new RuntimeException("Database error"));
 
         final CreateLichDatCommand command =
-                new CreateLichDatCommand(null, EMPLOYEE_ID, COURT_ID, TIME_RANGE, Money.zero());
+                new CreateLichDatCommand(null, EMPLOYEE_ID, COURT_ID, TIME_RANGE, MINIMUM_DEPOSIT);
 
         assertThrows(RuntimeException.class, () -> service.createLichDat(command));
 

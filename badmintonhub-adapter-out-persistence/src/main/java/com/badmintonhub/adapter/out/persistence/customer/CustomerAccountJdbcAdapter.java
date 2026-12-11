@@ -46,7 +46,7 @@ class CustomerAccountJdbcAdapter implements CustomerAccountRepository, EmailVeri
 
     private static final String BOOKING_SELECT = """
             select b.id, b.lichdat_code, b.loaisan_id, s.code as loaisan_code, b.start_time, b.end_time, b.status,
-                   b.deposit_amount, b.final_amount, b.cancelled_reason
+                   b.deposit_amount, b.final_amount, b.cancelled_reason, b.created_at
             from lichdats b
             join loaisans s on s.id = b.loaisan_id
             """;
@@ -61,7 +61,9 @@ class CustomerAccountJdbcAdapter implements CustomerAccountRepository, EmailVeri
             rs.getString("status"),
             rs.getBigDecimal("deposit_amount"),
             rs.getBigDecimal("final_amount"),
-            rs.getString("cancelled_reason"));
+            rs.getString("cancelled_reason"),
+            rs.getTimestamp("created_at").toLocalDateTime(),
+            null);
 
     private final NamedParameterJdbcTemplate jdbc;
 
@@ -179,7 +181,7 @@ class CustomerAccountJdbcAdapter implements CustomerAccountRepository, EmailVeri
     public List<OccupiedSlotResult> occupiedSlots(final LocalDate date) {
         return jdbc.query("""
                         select loaisan_id, start_time, end_time from lichdats
-                        where status in ('DA_COC', 'DANG_CHOI')
+                        where status in ('CHO_COC', 'DA_COC', 'DANG_CHOI')
                           and start_time < :dayEnd and end_time > :dayStart
                         order by start_time
                         """, new MapSqlParameterSource()

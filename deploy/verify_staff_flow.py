@@ -165,15 +165,32 @@ def main():
             court = random.choice(active_courts)
             day = today + timedelta(days=random.randint(2, 20))
             start = datetime.combine(day, datetime.min.time()) + timedelta(hours=random.randint(6, 20), minutes=random.choice([0, 30]))
+            # Cọc tối thiểu do backend tính (30% tiền sân dự tính); không đủ thì backend trả 400.
+            q_st, q_body, _ = api.call("GET", f"/api/v1/lichdats/deposit-quote?loaisanId={court['id']}&startTime={iso(start)}&endTime={iso(start + timedelta(hours=1))}", token=tok)
+            minimum = float((data(q_body) or {}).get("minimumDeposit") or 0) if q_st == 200 else 0
             body = {"khachhangId": customer["id"], "loaisanId": court["id"], "startTime": iso(start), "endTime": iso(start + timedelta(hours=1)),
-                    "depositAmount": deposit, "depositPhuongThuc": "TIEN_MAT"}
+                    "depositAmount": max(deposit, minimum), "depositPhuongThuc": "TIEN_MAT"}
             st, resp, _ = api.call("POST", "/api/v1/lichdats", body, token=tok, idem=True)
             if st == 200:
                 return data(resp), court, start
         return None, None, None
 
+    # Cọc thấp hơn mức tối thiểu phải bị backend chặn (không tin số FE tự tính)
+    court0 = random.choice(active_courts)
+    start0 = datetime.combine(today + timedelta(days=random.randint(2, 20)), datetime.min.time()) + timedelta(hours=random.randint(6, 20))
+    q_st, q_body, _ = api.call("GET", f"/api/v1/lichdats/deposit-quote?loaisanId={court0['id']}&startTime={iso(start0)}&endTime={iso(start0 + timedelta(hours=1))}", token=cashier)
+    quote = data(q_body) or {}
+    check("Deposit", "Báo giá cọc tối thiểu = 30% tiền sân dự tính", q_st == 200 and quote.get("depositPercent") == 30
+          and abs(float(quote.get("minimumDeposit") or 0) - round(float(quote.get("estimatedAmount") or 0) * 0.3)) <= 1,
+          "200, minimumDeposit = 30% estimatedAmount", f"{q_st} {quote}")
+    for low in (0, max(0, float(quote.get("minimumDeposit") or 0) - 1)):
+        st, resp, _ = api.call("POST", "/api/v1/lichdats", {"khachhangId": customer["id"], "loaisanId": court0["id"], "startTime": iso(start0),
+                               "endTime": iso(start0 + timedelta(hours=1)), "depositAmount": low, "depositPhuongThuc": "TIEN_MAT"}, token=cashier, idem=True)
+        check("Deposit", f"Quầy tạo đơn cọc {int(low):,}đ (dưới mức tối thiểu) -> 400", st == 400, "400 VALIDATION_ERROR",
+              f"{st} {(resp or {}).get('message') if isinstance(resp, dict) else ''}")
+
     booking, court, start = create_booking(cashier, 50000)
-    check("Booking", "THU_NGAN tạo đơn có đặt cọc 50.000đ", booking is not None and booking.get("status") == "DA_COC", "200 DA_COC",
+    check("Booking", "THU_NGAN tạo đơn có đặt cọc (>= mức tối thiểu)", booking is not None and booking.get("status") == "DA_COC", "200 DA_COC",
           f"{booking.get('lichdatCode')} {booking.get('status')}" if booking else "fail")
     if booking:
         bid = booking["lichdatId"]

@@ -176,6 +176,7 @@ public final class LichDatEventNotificationFormatter {
 
     private static String statusLabel(final String status) {
         return switch (status) {
+            case "CHO_COC" -> "Chờ cọc";
             case "DA_COC" -> "Đã cọc";
             case "DANG_CHOI" -> "Đang chơi";
             case "HOAN_THANH" -> "Hoàn thành";

@@ -52,6 +52,14 @@ badmintonhub:
     cancel-cutoff: ${CUSTOMER_CANCEL_CUTOFF:PT2H}
     check-in-early: ${CUSTOMER_CHECKIN_EARLY:PT30M}
     check-in-late: ${CUSTOMER_CHECKIN_LATE:PT15M}
+    # Đơn online giữ chỗ ở CHO_COC, quá hạn này mà chưa chuyển khoản cọc thì tự hủy
+    deposit-timeout: ${CUSTOMER_DEPOSIT_TIMEOUT:PT10M}
+  booking:
+    # Tiền cọc tối thiểu (% tiền sân dự tính), áp dụng cho cả quầy và online, kiểm ở backend
+    deposit-percent: ${BOOKING_DEPOSIT_PERCENT:30}
+  payment:
+    # Cổng thanh toán đang là QR giả lập: cho phép khách bấm "mô phỏng đã chuyển khoản" thay webhook ngân hàng
+    mock-simulation-enabled: ${PAYMENT_MOCK_SIMULATION_ENABLED:true}
   rate-limit:
     login-per-minute: ${RATE_LIMIT_LOGIN_PER_MINUTE:5}
     register-per-15-min: ${RATE_LIMIT_REGISTER_PER_15_MIN:10}

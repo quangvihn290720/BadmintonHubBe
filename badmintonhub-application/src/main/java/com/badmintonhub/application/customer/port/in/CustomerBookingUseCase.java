@@ -1,6 +1,7 @@
 package com.badmintonhub.application.customer.port.in;
 
 import com.badmintonhub.application.customer.result.CustomerBookingResult;
+import com.badmintonhub.application.customer.result.CustomerDepositResult;
 import com.badmintonhub.application.customer.result.OccupiedSlotResult;
 
 import java.time.LocalDate;
@@ -33,4 +34,14 @@ public interface CustomerBookingUseCase {
     CustomerBookingResult checkInMine(UUID accountId, UUID lichdatId);
 
     List<OccupiedSlotResult> availability(UUID accountId, LocalDate date);
+
+    /**
+     * Số tiền cọc, mã QR và hạn chót của một đơn của chính người gọi.
+     */
+    CustomerDepositResult depositOf(UUID accountId, UUID lichdatId);
+
+    /**
+     * Chỉ dành cho môi trường demo: giả lập ngân hàng báo đã nhận tiền cọc (thay cho webhook thật).
+     */
+    CustomerBookingResult simulateDepositPayment(UUID accountId, UUID lichdatId);
 }

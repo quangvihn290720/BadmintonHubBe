@@ -1,5 +1,11 @@
 package com.badmintonhub.config;
 
+import org.springframework.beans.factory.annotation.Value;
+import com.badmintonhub.domain.shared.TimeRange;
+import com.badmintonhub.domain.loaisan.LoaiSanId;
+import com.badmintonhub.domain.lichdat.DepositPolicy;
+import com.badmintonhub.application.lichdat.result.DepositQuoteResult;
+import com.badmintonhub.application.lichdat.port.in.QuoteDepositUseCase;
 import com.badmintonhub.application.admin.port.in.AdminManagementUseCase;
 import com.badmintonhub.application.admin.port.out.AdminManagementRepository;
 import com.badmintonhub.application.admin.port.out.PasswordHashPort;
@@ -91,7 +97,8 @@ class LichDatApplicationConfiguration {
                                                         final ThanhToanRepository thanhtoanRepository,
                                                         final NotificationPort notificationPort,
                                                         final KhachHangStatusPort khachhangStatusPort,
-                                                        final LichDatPricingCalculator lichDatPricingCalculator) {
+                                                        final LichDatPricingCalculator lichDatPricingCalculator,
+                                                        @Value("${badmintonhub.booking.deposit-percent:30}") final int depositPercent) {
         return new LichDatApplicationService(lichdatRepository,
                 loaisanAvailabilityPort,
                 lichdatCodeGenerator,
@@ -100,7 +107,13 @@ class LichDatApplicationConfiguration {
                 thanhtoanRepository,
                 notificationPort,
                 khachhangStatusPort,
-                lichDatPricingCalculator);
+                lichDatPricingCalculator,
+                new DepositPolicy(depositPercent));
+    }
+
+    @Bean
+    QuoteDepositUseCase quoteDepositUseCase(final LichDatApplicationService lichdatApplicationService) {
+        return new TransactionalQuoteDepositUseCase(lichdatApplicationService);
     }
 
     @Bean
@@ -279,6 +292,21 @@ class LichDatApplicationConfiguration {
     @Bean
     LichDatCodeGenerator lichdatCodeGenerator() {
         return new SimpleLichDatCodeGenerator();
+    }
+
+    public static class TransactionalQuoteDepositUseCase implements QuoteDepositUseCase {
+
+        private final QuoteDepositUseCase delegate;
+
+        public TransactionalQuoteDepositUseCase(final QuoteDepositUseCase delegate) {
+            this.delegate = delegate;
+        }
+
+        @Override
+        @Transactional(readOnly = true)
+        public DepositQuoteResult quoteDeposit(final LoaiSanId loaisanId, final TimeRange timeRange) {
+            return delegate.quoteDeposit(loaisanId, timeRange);
+        }
     }
 
     public static class TransactionalCreateLichDatUseCase implements CreateLichDatUseCase {

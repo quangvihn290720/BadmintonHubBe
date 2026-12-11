@@ -137,7 +137,7 @@ class FrontendQueryRepositoryAdapter implements FrontendQueryRepository {
                         left join khachhangs cust on cust.id = b.khachhang_id
                         where b.start_time < :endOfDay
                           and b.end_time >= :startOfDay
-                          and b.status in ('DA_COC', 'DANG_CHOI', 'HOAN_THANH')
+                          and b.status in ('CHO_COC', 'DA_COC', 'DANG_CHOI', 'HOAN_THANH')
                         order by c.code, b.start_time
                         """, Map.of("startOfDay", date.atStartOfDay(), "endOfDay", date.plusDays(1).atStartOfDay()),
                 this::mapScheduleRow);
