@@ -275,3 +275,4 @@ Trước đó prod chạy profile nhẹ (`KAFKA_ENABLED=false`, `OUTBOX_RELAY_EN
 **Kiểm thử:**
 - Unit test: `LichDatStateTest` (CHO_COC), `DepositPolicyTest`, `LichDatApplicationServiceTest` (chặn cọc thiếu, đơn online, báo giá), `CustomerOnlineDepositTest` (tạo QR, mô phỏng, hết hạn, IDOR, hủy đơn chưa cọc).
 - E2E `verify_prod.py` có thêm các mục `Deposit`. `verify_staff_flow.py` có thêm kiểm tra quầy cọc dưới mức tối thiểu phải bị 400.
+- **Kết quả trên production (sau khi deploy `908c535`, migration V13 đã apply):** E2E bảo mật **92/92 PASS** (`verify_report_20261211-151646.md`), luồng quầy **48/48 PASS** (`verify_staff_20261211-151844.md`). Job tự hủy được kiểm trên stack local: lùi `created_at` của một đơn `CHO_COC` về 15 phút trước; sau khoảng 36 giây đơn chuyển sang `DA_HUY` ("Quá hạn chuyển khoản cọc") và intent chuyển sang `EXPIRED`.
