@@ -11,6 +11,6 @@ public record ScheduleLichDatResult(UUID lichdatId, String lichdatCode, UUID loa
                                     String khachhangPhone,
                                     LocalDateTime actualEndTime, BigDecimal loaisanAmount, BigDecimal overtimeAmount,
                                     BigDecimal serviceAmount, BigDecimal discountAmount, BigDecimal finalAmount,
-                                    List<ChiTietDichVuSummaryResult> dichVus) {
+                                    List<ChiTietDichVuSummaryResult> dichVus, LocalDateTime createdAt) {
 }
 

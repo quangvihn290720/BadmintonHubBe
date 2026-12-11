@@ -131,7 +131,7 @@ class FrontendQueryRepositoryAdapter implements FrontendQueryRepository {
                                b.start_time, b.end_time, b.status, b.deposit_amount, b.khachhang_id,
                                cust.full_name as khachhang_name, cust.phone_number as khachhang_phone,
                                b.actual_end_time, b.loaisan_amount, b.overtime_amount, b.service_amount,
-                               b.discount_amount, b.final_amount
+                               b.discount_amount, b.final_amount, b.created_at
                         from lichdats b
                         join loaisans c on c.id = b.loaisan_id
                         left join khachhangs cust on cust.id = b.khachhang_id
@@ -152,7 +152,8 @@ class FrontendQueryRepositoryAdapter implements FrontendQueryRepository {
                         row.khachhangId(), row.khachhangName(), row.khachhangPhone(),
                         row.actualEndTime(), row.loaisanAmount(), row.overtimeAmount(),
                         row.serviceAmount(), row.discountAmount(), row.finalAmount(),
-                        dichVuMap.getOrDefault(row.id(), List.of())
+                        dichVuMap.getOrDefault(row.id(), List.of()),
+                        row.createdAt()
                 ))
                 .toList();
     }
@@ -164,7 +165,7 @@ class FrontendQueryRepositoryAdapter implements FrontendQueryRepository {
                        b.start_time, b.end_time, b.status, b.deposit_amount, b.khachhang_id,
                        cust.full_name as khachhang_name, cust.phone_number as khachhang_phone,
                        b.actual_end_time, b.loaisan_amount, b.overtime_amount, b.service_amount,
-                       b.discount_amount, b.final_amount
+                       b.discount_amount, b.final_amount, b.created_at
                 from lichdats b
                 join loaisans c on c.id = b.loaisan_id
                 left join khachhangs cust on cust.id = b.khachhang_id
@@ -183,7 +184,8 @@ class FrontendQueryRepositoryAdapter implements FrontendQueryRepository {
                         row.khachhangId(), row.khachhangName(), row.khachhangPhone(),
                         row.actualEndTime(), row.loaisanAmount(), row.overtimeAmount(),
                         row.serviceAmount(), row.discountAmount(), row.finalAmount(),
-                        dichVuMap.getOrDefault(row.id(), List.of())
+                        dichVuMap.getOrDefault(row.id(), List.of()),
+                        row.createdAt()
                 ))
                 .toList();
     }
@@ -208,7 +210,8 @@ class FrontendQueryRepositoryAdapter implements FrontendQueryRepository {
                 rs.getBigDecimal("overtime_amount"),
                 rs.getBigDecimal("service_amount"),
                 rs.getBigDecimal("discount_amount"),
-                rs.getBigDecimal("final_amount")
+                rs.getBigDecimal("final_amount"),
+                rs.getTimestamp("created_at") == null ? null : rs.getTimestamp("created_at").toLocalDateTime()
         );
     }
 
@@ -260,6 +263,7 @@ class FrontendQueryRepositoryAdapter implements FrontendQueryRepository {
                                String khachhangName, String khachhangPhone,
                                java.time.LocalDateTime actualEndTime, java.math.BigDecimal loaisanAmount,
                                java.math.BigDecimal overtimeAmount, java.math.BigDecimal serviceAmount,
-                               java.math.BigDecimal discountAmount, java.math.BigDecimal finalAmount) {
+                               java.math.BigDecimal discountAmount, java.math.BigDecimal finalAmount,
+                               java.time.LocalDateTime createdAt) {
     }
 }
