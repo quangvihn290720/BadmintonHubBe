@@ -52,3 +52,7 @@ build/
 deploy/.env
 deploy/.env.*
 !deploy/.env.prod.example
+
+# Python
+__pycache__/
+*.pyc

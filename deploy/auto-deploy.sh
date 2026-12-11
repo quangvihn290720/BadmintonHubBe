@@ -28,7 +28,8 @@ main() {
         git -C "$repo" fetch -q origin main
         if [ "$(git -C "$repo" rev-parse HEAD)" != "$(git -C "$repo" rev-parse origin/main)" ]; then
             log "$(basename "$repo"): $(git -C "$repo" rev-parse --short HEAD) -> $(git -C "$repo" rev-parse --short origin/main)"
-            # --ff-only: nếu có ai sửa tay file trên VPS thì dừng lại và ghi log, không ghi đè.
+            clear_untracked_conflicts "$repo" "$root/untracked-conflicts"
+            # --ff-only: nếu có ai sửa tay file đã được git theo dõi trên VPS thì dừng lại và ghi log, không ghi đè.
             git -C "$repo" merge -q --ff-only origin/main
             changed=1
         fi
@@ -64,6 +65,32 @@ main() {
     if [ "${VERIFY_AFTER_DEPLOY:-0}" = 1 ]; then
         (cd "$be" && python3 deploy/verify_prod.py --env-file deploy/.env | tail -3) || log "verify_prod.py có mục FAIL"
     fi
+}
+
+# File sinh ra trên VPS (ví dụ báo cáo của verify_prod.py / attack_demo.py trong deploy/reports) chưa được git theo dõi,
+# nhưng sau đó lại được commit lên GitHub với cùng đường dẫn -> git merge từ chối ghi đè và auto deploy kẹt mãi.
+# Trước khi merge: file nào giống hệt bản trong commit mới thì xóa (không mất gì);
+# file nào khác thì chuyển sang thư mục riêng để giữ lại, không bao giờ xóa dữ liệu khác nhau.
+clear_untracked_conflicts() {
+    local repo="$1" backup_root="$2"
+    local path incoming
+    while IFS= read -r -d '' path; do
+        [ -e "$repo/$path" ] || continue
+        # Chỉ xử lý file chưa được theo dõi; file đã theo dõi mà bị sửa tay thì để --ff-only báo lỗi như cũ.
+        git -C "$repo" ls-files --error-unmatch -- "$path" >/dev/null 2>&1 && continue
+        incoming="$(mktemp)"
+        git -C "$repo" show "origin/main:$path" > "$incoming"
+        if cmp -s "$incoming" "$repo/$path"; then
+            rm -f -- "$repo/$path"
+            log "$(basename "$repo"): xóa $path (giống hệt bản trong commit mới)"
+        else
+            local backup="$backup_root/$(basename "$repo")/$(date +%Y%m%d-%H%M%S)"
+            mkdir -p "$backup/$(dirname "$path")"
+            mv -- "$repo/$path" "$backup/$path"
+            log "$(basename "$repo"): $path khác bản trong commit mới, đã chuyển sang $backup/$path"
+        fi
+        rm -f -- "$incoming"
+    done < <(git -C "$repo" diff -z --name-only --diff-filter=A HEAD origin/main)
 }
 
 log() {
