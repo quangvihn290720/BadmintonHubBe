@@ -45,6 +45,9 @@ server {
     }
 
     location / {
+        # index.html luôn được kiểm tra lại sau mỗi lần deploy (JS/CSS có hash trong tên nên vẫn cache lâu).
+        # Dùng expires thay vì add_header để không làm mất các header bảo mật khai báo ở cấp server.
+        expires epoch;
         try_files $uri $uri/ /index.html;
     }
 }
