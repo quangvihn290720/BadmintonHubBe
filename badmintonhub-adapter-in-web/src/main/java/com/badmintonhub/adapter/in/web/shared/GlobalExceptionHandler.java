@@ -10,8 +10,11 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.ServletRequestBindingException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
@@ -47,8 +50,23 @@ public class GlobalExceptionHandler {
         log.warn("Invalid request body: {}", exception.getMostSpecificCause().getMessage());
         return ResponseEntity.badRequest().body(ApiResponse.failure(
                 ErrorCode.VALIDATION_ERROR.name(),
-                "Request body must be valid JSON, e.g. {\"username\":\"admin\",\"password\":\"admin123\"}"
+                "Request body must be valid JSON"
         ));
+    }
+
+    @ExceptionHandler({MethodArgumentTypeMismatchException.class, ServletRequestBindingException.class})
+    ResponseEntity<ApiResponse<Void>> handleBadParameter(final Exception exception) {
+        log.warn("Invalid request parameter: {}", exception.getMessage());
+        return ResponseEntity.badRequest().body(ApiResponse.failure(
+                ErrorCode.VALIDATION_ERROR.name(),
+                "Missing or invalid request parameter"
+        ));
+    }
+
+    @ExceptionHandler(NoResourceFoundException.class)
+    ResponseEntity<ApiResponse<Void>> handleNoResourceFoundException(final NoResourceFoundException exception) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .body(ApiResponse.failure(ErrorCode.RESOURCE_NOT_FOUND.name(), "Endpoint not found"));
     }
 
     @ExceptionHandler(HttpRequestMethodNotSupportedException.class)

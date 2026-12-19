@@ -79,7 +79,7 @@ class LichDatKhuyenMaiCancellationApplicationServiceTest {
 
     @Test
     void applyFixedKhuyenMaiStoresDiscountAndConsumesKhuyenMaiAtomically() {
-        when(lichdatRepository.findById(BOOKING_ID)).thenReturn(Optional.of(playingLichDat()));
+        when(lichdatRepository.findByIdForUpdate(BOOKING_ID)).thenReturn(Optional.of(playingLichDat()));
         when(khuyenmaiRepository.findByCode("SAVE50")).thenReturn(Optional.of(activeKhuyenMai(LoaiGiamGia.FIXED_AMOUNT,
                 BigDecimal.valueOf(50000))));
         when(khuyenmaiRepository.consumeIfAvailable(PROMOTION_ID)).thenReturn(true);
@@ -97,7 +97,7 @@ class LichDatKhuyenMaiCancellationApplicationServiceTest {
 
     @Test
     void applyPercentageKhuyenMaiCalculatesDiscountFromPayableAmount() {
-        when(lichdatRepository.findById(BOOKING_ID)).thenReturn(Optional.of(playingLichDat()));
+        when(lichdatRepository.findByIdForUpdate(BOOKING_ID)).thenReturn(Optional.of(playingLichDat()));
         when(khuyenmaiRepository.findByCode("TEN")).thenReturn(Optional.of(activeKhuyenMai(LoaiGiamGia.PERCENT,
                 BigDecimal.TEN)));
         when(khuyenmaiRepository.consumeIfAvailable(PROMOTION_ID)).thenReturn(true);
@@ -111,7 +111,7 @@ class LichDatKhuyenMaiCancellationApplicationServiceTest {
 
     @Test
     void applyKhuyenMaiToDepositedLichDatUsesScheduledLoaiSanAmount() {
-        when(lichdatRepository.findById(BOOKING_ID)).thenReturn(Optional.of(depositedLichDat()));
+        when(lichdatRepository.findByIdForUpdate(BOOKING_ID)).thenReturn(Optional.of(depositedLichDat()));
         when(khuyenmaiRepository.findByCode("TEN")).thenReturn(Optional.of(activeKhuyenMai(LoaiGiamGia.PERCENT,
                 BigDecimal.TEN)));
         when(khuyenmaiRepository.consumeIfAvailable(PROMOTION_ID)).thenReturn(true);
@@ -126,7 +126,7 @@ class LichDatKhuyenMaiCancellationApplicationServiceTest {
 
     @Test
     void applyKhuyenMaiRejectsUnavailableKhuyenMaiWhenAtomicConsumeFails() {
-        when(lichdatRepository.findById(BOOKING_ID)).thenReturn(Optional.of(playingLichDat()));
+        when(lichdatRepository.findByIdForUpdate(BOOKING_ID)).thenReturn(Optional.of(playingLichDat()));
         when(khuyenmaiRepository.findByCode("SAVE50")).thenReturn(Optional.of(activeKhuyenMai(LoaiGiamGia.FIXED_AMOUNT,
                 BigDecimal.valueOf(50000))));
         when(khuyenmaiRepository.consumeIfAvailable(PROMOTION_ID)).thenReturn(false);
@@ -140,7 +140,7 @@ class LichDatKhuyenMaiCancellationApplicationServiceTest {
 
     @Test
     void applyKhuyenMaiRejectsCompletedLichDat() {
-        when(lichdatRepository.findById(BOOKING_ID)).thenReturn(Optional.of(completedLichDat()));
+        when(lichdatRepository.findByIdForUpdate(BOOKING_ID)).thenReturn(Optional.of(completedLichDat()));
         when(khuyenmaiRepository.findByCode("SAVE50")).thenReturn(Optional.of(activeKhuyenMai(LoaiGiamGia.FIXED_AMOUNT,
                 BigDecimal.valueOf(50000))));
 
@@ -152,7 +152,7 @@ class LichDatKhuyenMaiCancellationApplicationServiceTest {
 
     @Test
     void cancelDepositedLichDatWithRefundCreatesRefundThanhToan() {
-        when(lichdatRepository.findById(BOOKING_ID)).thenReturn(Optional.of(depositedLichDat()));
+        when(lichdatRepository.findByIdForUpdate(BOOKING_ID)).thenReturn(Optional.of(depositedLichDat()));
         when(lichdatRepository.save(any(LichDat.class))).thenAnswer(invocation -> invocation.getArgument(0));
         when(thanhtoanRepository.save(any(ThanhToan.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
@@ -171,7 +171,7 @@ class LichDatKhuyenMaiCancellationApplicationServiceTest {
 
     @Test
     void cancelCompletedLichDatIsRejected() {
-        when(lichdatRepository.findById(BOOKING_ID)).thenReturn(Optional.of(completedLichDat()));
+        when(lichdatRepository.findByIdForUpdate(BOOKING_ID)).thenReturn(Optional.of(completedLichDat()));
 
         final BusinessException exception = assertThrows(BusinessException.class,
                 () -> service.cancelLichDat(new CancelLichDatCommand(BOOKING_ID,
@@ -186,7 +186,7 @@ class LichDatKhuyenMaiCancellationApplicationServiceTest {
 
     @Test
     void cancelPlayingLichDatIsRejectedForNow() {
-        when(lichdatRepository.findById(BOOKING_ID)).thenReturn(Optional.of(playingLichDat()));
+        when(lichdatRepository.findByIdForUpdate(BOOKING_ID)).thenReturn(Optional.of(playingLichDat()));
 
         final BusinessException exception = assertThrows(BusinessException.class,
                 () -> service.cancelLichDat(new CancelLichDatCommand(BOOKING_ID,
@@ -202,6 +202,37 @@ class LichDatKhuyenMaiCancellationApplicationServiceTest {
     private KhuyenMai activeKhuyenMai(final LoaiGiamGia type, final BigDecimal value) {
         return new KhuyenMai(PROMOTION_ID, "SAVE50", type, Money.of(value), 3,
                 LocalDateTime.now().plusDays(1), TrangThaiKhuyenMai.ACTIVE);
+    }
+
+    @Test
+    void cancelRejectsRefundGreaterThanDeposit() {
+        when(lichdatRepository.findByIdForUpdate(BOOKING_ID)).thenReturn(Optional.of(depositedLichDat()));
+        when(lichdatRepository.save(any(LichDat.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        when(thanhtoanRepository.save(any(ThanhToan.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        final BusinessException exception = assertThrows(BusinessException.class,
+                () -> service.cancelLichDat(new CancelLichDatCommand(BOOKING_ID, EMPLOYEE_ID, "Khach huy",
+                        Money.of(BigDecimal.valueOf(99_000_000)), PhuongThuc.TIEN_MAT, null)));
+
+        assertEquals(ErrorCode.VALIDATION_ERROR, exception.getErrorCode());
+        verify(lichdatRepository, never()).save(any(LichDat.class));
+        verify(thanhtoanRepository, never()).save(any(ThanhToan.class));
+    }
+
+    @Test
+    void secondKhuyenMaiIsRejectedWithoutConsumingIt() {
+        final LichDat lichdat = playingLichDat();
+        lichdat.applyKhuyenMai(PROMOTION_ID, Money.of(BigDecimal.TEN));
+        when(lichdatRepository.findByIdForUpdate(BOOKING_ID)).thenReturn(Optional.of(lichdat));
+        when(khuyenmaiRepository.findByCode("SAVE50")).thenReturn(Optional.of(activeKhuyenMai(LoaiGiamGia.FIXED_AMOUNT,
+                BigDecimal.valueOf(50000))));
+        when(khuyenmaiRepository.consumeIfAvailable(PROMOTION_ID)).thenReturn(true);
+        when(lichdatRepository.save(any(LichDat.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        assertThrows(BusinessException.class,
+                () -> service.applyKhuyenMai(new ApplyKhuyenMaiCommand(BOOKING_ID, EMPLOYEE_ID, "SAVE50")));
+
+        verify(khuyenmaiRepository, never()).consumeIfAvailable(any());
     }
 
     private LichDat depositedLichDat() {

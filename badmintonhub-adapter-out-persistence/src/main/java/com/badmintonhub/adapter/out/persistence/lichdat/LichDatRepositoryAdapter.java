@@ -7,6 +7,9 @@ import com.badmintonhub.domain.loaisan.LoaiSanId;
 import com.badmintonhub.domain.shared.BusinessException;
 import com.badmintonhub.domain.shared.ErrorCode;
 import com.badmintonhub.domain.shared.TimeRange;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.LockModeType;
+import org.springframework.dao.CannotAcquireLockException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Repository;
 
@@ -27,10 +30,12 @@ class LichDatRepositoryAdapter implements LichDatRepository {
     private static final String OVERLAP_CONSTRAINT_NAME = "no_overlapping_lichdat_per_loaisan";
 
     private final LichDatJpaRepository lichdatJpaRepository;
+    private final EntityManager entityManager;
     private final LichDatPersistenceMapper mapper;
 
-    LichDatRepositoryAdapter(final LichDatJpaRepository lichdatJpaRepository) {
+    LichDatRepositoryAdapter(final LichDatJpaRepository lichdatJpaRepository, final EntityManager entityManager) {
         this.lichdatJpaRepository = lichdatJpaRepository;
+        this.entityManager = entityManager;
         this.mapper = new LichDatPersistenceMapper();
     }
 
@@ -56,10 +61,25 @@ class LichDatRepositoryAdapter implements LichDatRepository {
     }
 
     @Override
+    public Optional<LichDat> findByIdForUpdate(final com.badmintonhub.domain.lichdat.LichDatId lichdatId) {
+        final LichDatJpaEntity entity = entityManager.find(LichDatJpaEntity.class, lichdatId.value());
+        if (entity == null) {
+            return Optional.empty();
+        }
+        // refresh (không chỉ lock): nếu đơn đã được đọc trước đó trong transaction thì bản trong bộ nhớ có thể đã cũ.
+        entityManager.refresh(entity, LockModeType.PESSIMISTIC_WRITE);
+        return Optional.of(mapper.toDomain(entity));
+    }
+
+    @Override
     public LichDat save(final LichDat lichdat) {
         try {
             lichdatJpaRepository.saveAndFlush(mapper.toEntity(lichdat));
             return lichdat;
+        } catch (CannotAcquireLockException exception) {
+            // Hai đơn cùng chen vào một khung giờ: PostgreSQL phát hiện deadlock khi kiểm ràng buộc EXCLUDE.
+            throw new BusinessException(ErrorCode.BOOKING_TIME_CONFLICT,
+                    "This loaisan is being booked by another request");
         } catch (DataIntegrityViolationException exception) {
             if (isOverlapConstraintViolation(exception)) {
                 throw new BusinessException(ErrorCode.BOOKING_TIME_CONFLICT,

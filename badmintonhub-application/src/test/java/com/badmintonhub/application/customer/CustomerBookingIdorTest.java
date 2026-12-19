@@ -77,6 +77,7 @@ class CustomerBookingIdorTest {
                         new LoaiSanId(UUID.randomUUID()), new TimeRange(start, start.plusHours(1)));
         final UUID id = victimBooking.getId().value();
         when(lichdats.findById(new LichDatId(id))).thenReturn(Optional.of(victimBooking));
+        when(lichdats.findByIdForUpdate(new LichDatId(id))).thenReturn(Optional.of(victimBooking));
         when(queries.findOwned(any(), any())).thenReturn(Optional.empty());
 
         assertEquals(ErrorCode.RESOURCE_NOT_FOUND,
@@ -114,6 +115,7 @@ class CustomerBookingIdorTest {
                 new LoaiSanId(UUID.randomUUID()), new TimeRange(start, start.plusHours(1)));
         final UUID id = victimBooking.getId().value();
         when(lichdats.findById(new LichDatId(id))).thenReturn(Optional.of(victimBooking));
+        when(lichdats.findByIdForUpdate(new LichDatId(id))).thenReturn(Optional.of(victimBooking));
         final CustomerBookingResult victimView = mock(CustomerBookingResult.class);
         when(queries.findOwned(victim, id)).thenReturn(Optional.of(victimView));
 

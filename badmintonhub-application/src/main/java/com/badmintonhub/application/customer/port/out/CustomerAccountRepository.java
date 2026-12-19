@@ -15,6 +15,11 @@ public interface CustomerAccountRepository {
 
     Optional<CustomerAccount> findById(UUID accountId);
 
+    /**
+     * Khóa dòng tài khoản tới hết transaction, để các lần đặt sân cùng lúc của một khách được đếm lần lượt.
+     */
+    void lockForBooking(UUID accountId);
+
     boolean emailOrPhoneTaken(EmailAddress email, String phoneNumber);
 
     /**

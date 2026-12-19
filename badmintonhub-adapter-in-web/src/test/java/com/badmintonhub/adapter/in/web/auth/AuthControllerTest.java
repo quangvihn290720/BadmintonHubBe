@@ -102,4 +102,11 @@ class AuthControllerTest {
 
         verify(loginUseCase).login(new LoginCommand("admin", "admin123", "203.0.113.9"));
     }
+
+    @Test
+    void malformedJsonDoesNotLeakCredentials() throws Exception {
+        mockMvc.perform(post("/api/v1/auth/login").contentType(APPLICATION_JSON).content("{bad"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("Request body must be valid JSON"));
+    }
 }

@@ -12,7 +12,8 @@ import java.time.LocalDateTime;
 import java.util.Objects;
 
 /**
- * Phụ thu lố giờ: <=15' miễn phí, <=40' tính 30', còn lại tính 60' theo hệ số khung giờ lúc kết thúc.
+ * Phụ thu lố giờ, tính cho từng giờ lố: phần lẻ <=15' bỏ qua, 16-40' tính 30', trên 40' tính tròn 60'. Ví dụ lố 75' tính
+ * 60', lố 100' tính 90'. Giá theo hệ số khung giờ lúc trả sân.
  */
 public class OvertimeRoundingPricingStrategy implements PricingStrategy {
 
@@ -44,12 +45,11 @@ public class OvertimeRoundingPricingStrategy implements PricingStrategy {
     }
 
     static long roundOvertimeMinutes(final long rawMinutes) {
-        if (rawMinutes <= 15) {
-            return 0;
+        final long fullHours = rawMinutes / 60 * 60;
+        final long remainder = rawMinutes % 60;
+        if (remainder <= 15) {
+            return fullHours;
         }
-        if (rawMinutes <= 40) {
-            return 30;
-        }
-        return 60;
+        return fullHours + (remainder <= 40 ? 30 : 60);
     }
 }

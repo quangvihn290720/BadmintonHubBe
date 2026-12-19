@@ -86,12 +86,13 @@ class MockQrPaymentGatewayAdapter implements PaymentGatewayPort {
             throw new BusinessException(ErrorCode.VALIDATION_ERROR, "Payment intent cannot be confirmed");
         }
 
+        // Khóa đơn trước khi đổi trạng thái intent: hủy/hết hạn và xác nhận cọc cùng lúc phải lần lượt.
+        final LichDat lichdat = lichdatRepository.findByIdForUpdate(new LichDatId(entity.getLichdatId()))
+                .orElseThrow(() -> new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "LichDat not found"));
+
         entity.setStatus(PaymentIntentStatus.CONFIRMED);
         entity.setConfirmedAt(LocalDateTime.now());
         paymentIntentJpaRepository.save(entity);
-
-        final LichDat lichdat = lichdatRepository.findById(new LichDatId(entity.getLichdatId()))
-                .orElseThrow(() -> new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "LichDat not found"));
 
         if (!thanhtoanRepository.existsSuccessfulByLichDatIdAndType(lichdat.getId(), LoaiGiaoDich.DAT_COC)) {
             final ThanhToan thanhtoan = thanhtoanRepository.save(ThanhToan.success(

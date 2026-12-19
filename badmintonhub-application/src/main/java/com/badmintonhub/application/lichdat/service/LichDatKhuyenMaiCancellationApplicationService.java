@@ -59,9 +59,11 @@ public class LichDatKhuyenMaiCancellationApplicationService implements ApplyKhuy
     @Override
     public ApplyKhuyenMaiResult applyKhuyenMai(final ApplyKhuyenMaiCommand command) {
         final LichDat lichdat = findLichDat(command.lichdatId());
-        if (lichdat.getStatus() != TrangThaiLichDat.DA_COC && lichdat.getStatus() != TrangThaiLichDat.DA_COC
-                && lichdat.getStatus() != TrangThaiLichDat.DANG_CHOI) {
+        if (lichdat.getStatus() != TrangThaiLichDat.DA_COC && lichdat.getStatus() != TrangThaiLichDat.DANG_CHOI) {
             throw new BusinessException(ErrorCode.VALIDATION_ERROR, "KhuyenMai can only be applied to active lichdat");
+        }
+        if (lichdat.getKhuyenMaiId() != null) {
+            throw new BusinessException(ErrorCode.VALIDATION_ERROR, "A khuyenmai has already been applied");
         }
         final KhuyenMai khuyenmai = khuyenmaiRepository.findByCode(command.khuyenmaiCode())
                 .orElseThrow(() -> new BusinessException(ErrorCode.PROMOTION_NOT_SAN_SONG, "KhuyenMai not available"));
@@ -92,11 +94,14 @@ public class LichDatKhuyenMaiCancellationApplicationService implements ApplyKhuy
     @Override
     public CancelLichDatResult cancelLichDat(final CancelLichDatCommand command) {
         final LichDat lichdat = findLichDat(command.lichdatId());
+        final Money refundAmount = command.refundAmount() == null ? Money.zero() : command.refundAmount();
+        if (refundAmount.amount().compareTo(lichdat.getDepositAmount().amount()) > 0) {
+            throw new BusinessException(ErrorCode.VALIDATION_ERROR, "Refund must not exceed the deposit");
+        }
         lichdat.cancel(command.reason());
         final LichDat savedLichDat = lichdatRepository.save(lichdat);
 
         ThanhToan refundThanhToan = null;
-        final Money refundAmount = command.refundAmount() == null ? Money.zero() : command.refundAmount();
         if (refundAmount.amount().signum() > 0) {
             final NhanVienId nhanvienId = command.nhanvienId();
             refundThanhToan = thanhtoanRepository.save(ThanhToan.success(savedLichDat.getId(),
@@ -110,7 +115,7 @@ public class LichDatKhuyenMaiCancellationApplicationService implements ApplyKhuy
                     "HOAN_TIEN_PAYMENT_CREATED",
                     "ThanhToan",
                     refundThanhToan.getId().value(),
-                    "{\"type\":\"HOAN_TIEN\"}");
+                    "{\"type\":\"HOAN_TIEN\",\"amount\":%s}".formatted(refundAmount.amount().toPlainString()));
         }
 
         lichdatEventPublisher.publishLichDatCancelled(savedLichDat);
@@ -128,7 +133,7 @@ public class LichDatKhuyenMaiCancellationApplicationService implements ApplyKhuy
     }
 
     private LichDat findLichDat(final com.badmintonhub.domain.lichdat.LichDatId lichdatId) {
-        return lichdatRepository.findById(lichdatId)
+        return lichdatRepository.findByIdForUpdate(lichdatId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "LichDat not found"));
     }
 

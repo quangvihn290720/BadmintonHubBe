@@ -146,12 +146,7 @@ class DevSeedDataRunner implements ApplicationRunner {
         jdbcTemplate.update("""
                 insert into nhanviens (id, full_name, username, password_hash, role, status)
                 values (?, ?, ?, ?, ?, 'ACTIVE')
-                on conflict (id) do update
-                set full_name = excluded.full_name,
-                    username = excluded.username,
-                    password_hash = excluded.password_hash,
-                    role = excluded.role,
-                    status = excluded.status
+                on conflict do nothing
                 """, UUID.fromString(id), fullName, username, PASSWORD_HASH, role);
     }
 

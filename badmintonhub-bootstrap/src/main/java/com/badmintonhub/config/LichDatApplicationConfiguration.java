@@ -71,10 +71,12 @@ class LichDatApplicationConfiguration {
     @Bean
     RescheduleLichDatApplicationService rescheduleLichDatApplicationService(final LichDatRepository lichdatRepository,
                                                                             final LoaiSanAvailabilityPort loaisanAvailabilityPort,
-                                                                            final LichDatEventPublisher lichdatEventPublisher) {
+                                                                            final LichDatEventPublisher lichdatEventPublisher,
+                                                                            final LichDatPricingCalculator lichDatPricingCalculator) {
         return new RescheduleLichDatApplicationService(lichdatRepository,
                 loaisanAvailabilityPort,
-                lichdatEventPublisher);
+                lichdatEventPublisher,
+                lichDatPricingCalculator);
     }
 
     @Bean

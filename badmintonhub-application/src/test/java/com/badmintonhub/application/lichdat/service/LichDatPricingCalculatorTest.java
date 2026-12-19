@@ -11,6 +11,8 @@ import com.badmintonhub.domain.shared.Money;
 import com.badmintonhub.domain.shared.TimeRange;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -52,6 +54,14 @@ class LichDatPricingCalculatorTest {
         final LichDat lichdat = playingLichDat();
         final Money amount = calculator.calculateOvertimeAmount(lichdat, LocalDateTime.of(2026, 6, 5, 20, 30));
         assertEquals(BigDecimal.valueOf(50000).setScale(2), amount.amount());
+    }
+
+    @ParameterizedTest
+    @CsvSource({"15, 0", "16, 30", "40, 30", "41, 60", "75, 60", "76, 90", "100, 90", "101, 120", "180, 180"})
+    void overtimeIsBilledForEveryHourNotOnlyTheFirst(final int overtimeMinutes, final int billedMinutes) {
+        final Money amount = calculator.calculateOvertimeAmount(playingLichDat(),
+                TIME_RANGE.endTime().plusMinutes(overtimeMinutes));
+        assertEquals(new BigDecimal(100000 * billedMinutes / 60).setScale(2), amount.amount());
     }
 
     private LichDat playingLichDat() {

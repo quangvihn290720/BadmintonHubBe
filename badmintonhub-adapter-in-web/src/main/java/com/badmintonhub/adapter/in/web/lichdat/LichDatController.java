@@ -203,7 +203,11 @@ public class LichDatController {
         if (value == null || value.isBlank()) {
             return PhuongThuc.TIEN_MAT;
         }
-        return PhuongThuc.valueOf(value.trim().toUpperCase());
+        try {
+            return PhuongThuc.valueOf(value.trim().toUpperCase());
+        } catch (IllegalArgumentException exception) {
+            throw new BusinessException(ErrorCode.VALIDATION_ERROR, "Payment method is invalid");
+        }
     }
 }
 

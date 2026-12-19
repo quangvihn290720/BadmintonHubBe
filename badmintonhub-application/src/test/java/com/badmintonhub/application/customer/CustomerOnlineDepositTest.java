@@ -86,6 +86,7 @@ class CustomerOnlineDepositTest {
                 new LoaiSanId(UUID.randomUUID()), new TimeRange(start, start.plusHours(1)));
         bookingId = booking.getId().value();
         when(lichdats.findById(new LichDatId(bookingId))).thenReturn(Optional.of(booking));
+        when(lichdats.findByIdForUpdate(new LichDatId(bookingId))).thenReturn(Optional.of(booking));
     }
 
     @Test
@@ -158,6 +159,7 @@ class CustomerOnlineDepositTest {
                 new TimeRange(soon, soon.plusHours(1)));
         final UUID soonId = soonBooking.getId().value();
         when(lichdats.findById(new LichDatId(soonId))).thenReturn(Optional.of(soonBooking));
+        when(lichdats.findByIdForUpdate(new LichDatId(soonId))).thenReturn(Optional.of(soonBooking));
         when(queries.findOwned(owner.getKhachHangId(), soonId)).thenReturn(Optional.of(row("DA_HUY", 0)));
 
         service(true).cancelMine(owner.getId(), soonId, "doi y");
@@ -179,6 +181,21 @@ class CustomerOnlineDepositTest {
 
         booking.confirmDeposit(REQUIRED_DEPOSIT);
         assertFalse(expiry.expire(bookingId), "a booking paid in the meantime is left alone");
+    }
+
+    @Test
+    void customerCannotHoldMoreThanThreeUnpaidSlots() {
+        when(queries.listByKhachHang(owner.getKhachHangId()))
+                .thenReturn(List.of(row("CHO_COC", 0), row("CHO_COC", 1), row("CHO_COC", 2), row("DA_COC", 3)));
+        when(createLichDat.createLichDat(any())).thenReturn(new CreateLichDatResult(booking.getId(), "LD-ONLINE",
+                TrangThaiLichDat.CHO_COC, Money.of(BigDecimal.valueOf(90000)), REQUIRED_DEPOSIT));
+        when(queries.findOwned(owner.getKhachHangId(), bookingId)).thenReturn(Optional.of(row("CHO_COC", 0)));
+        final LocalDateTime start = LocalDateTime.now(clock).plusDays(1);
+
+        assertEquals(ErrorCode.VALIDATION_ERROR, assertThrows(BusinessException.class,
+                () -> service(true).create(owner.getId(), UUID.randomUUID(), start, start.plusHours(1)))
+                .getErrorCode());
+        verify(createLichDat, never()).createLichDat(any());
     }
 
     private CustomerBookingApplicationService service(final boolean simulationEnabled) {

@@ -57,7 +57,7 @@ public class OnlineDepositExpiryService implements ExpireOverdueDepositsUseCase 
 
     @Override
     public boolean expire(final UUID lichdatId) {
-        final LichDat lichdat = lichdatRepository.findById(new LichDatId(lichdatId)).orElse(null);
+        final LichDat lichdat = lichdatRepository.findByIdForUpdate(new LichDatId(lichdatId)).orElse(null);
         if (lichdat == null || !lichdat.isAwaitingDeposit()) {
             return false;
         }

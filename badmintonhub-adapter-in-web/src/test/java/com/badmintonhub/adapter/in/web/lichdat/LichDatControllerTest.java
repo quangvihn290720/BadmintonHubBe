@@ -121,6 +121,31 @@ class LichDatControllerTest {
                 .andExpect(jsonPath("$.success").value(false))
                 .andExpect(jsonPath("$.code").value("UNAUTHORIZED"));
     }
+
+    @Test
+    void malformedIdIsABadRequest() throws Exception {
+        mockMvc.perform(post("/api/v1/lichdats/{lichdatId}/check-in", "abc")
+                        .principal(() -> "11111111-1111-1111-1111-111111111111"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"));
+    }
+
+    @Test
+    void unknownPaymentMethodIsABadRequest() throws Exception {
+        mockMvc.perform(post("/api/v1/lichdats/{lichdatId}/cancel", BOOKING_ID)
+                        .principal(() -> "11111111-1111-1111-1111-111111111111")
+                        .contentType(APPLICATION_JSON)
+                        .content("""
+                                {"reason": "x", "refundPhuongThuc": "BITCOIN"}
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"));
+    }
+
+    @Test
+    void unknownPathIsNotFound() throws Exception {
+        mockMvc.perform(post("/api/v1/nope"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("RESOURCE_NOT_FOUND"));
+    }
 }
-
-

@@ -17,6 +17,12 @@ public interface LichDatRepository {
 
     Optional<LichDat> findById(LichDatId lichdatId);
 
+    /**
+     * Đọc đơn để sửa: giữ khóa dòng tới hết transaction và luôn trả dữ liệu mới nhất, nên hai thao tác cùng lúc trên
+     * một đơn phải lần lượt thay vì ghi đè nhau. Chỉ gọi trong transaction ghi.
+     */
+    Optional<LichDat> findByIdForUpdate(LichDatId lichdatId);
+
     LichDat save(LichDat lichdat);
 
     /**

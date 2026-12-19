@@ -84,6 +84,11 @@ class CustomerAccountJdbcAdapter implements CustomerAccountRepository, EmailVeri
     }
 
     @Override
+    public void lockForBooking(final UUID accountId) {
+        jdbc.queryForList("select id from customer_accounts where id = :id for update", Map.of("id", accountId));
+    }
+
+    @Override
     public boolean emailOrPhoneTaken(final EmailAddress email, final String phoneNumber) {
         final Boolean taken = jdbc.queryForObject("""
                 select exists(select 1 from customer_accounts where lower(email) = :email)

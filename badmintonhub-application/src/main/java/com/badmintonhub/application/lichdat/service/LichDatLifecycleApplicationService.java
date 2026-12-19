@@ -119,6 +119,9 @@ public class LichDatLifecycleApplicationService implements CheckInLichDatUseCase
         if (lichdat.getStatus() != TrangThaiLichDat.DANG_CHOI) {
             throw new BusinessException(ErrorCode.VALIDATION_ERROR, "Only playing lichdat can be completed");
         }
+        if (!command.actualEndTime().isAfter(lichdat.getTimeRange().startTime())) {
+            throw new BusinessException(ErrorCode.VALIDATION_ERROR, "Check-out time must be after start time");
+        }
         final Money loaisanAmount = pricingCalculator.calculateLoaiSanAmount(lichdat, command.actualEndTime());
         final Money overtimeAmount = pricingCalculator.calculateOvertimeAmount(lichdat, command.actualEndTime());
         final Money discountAmount = lichdat.getDiscountAmount();
@@ -164,10 +167,11 @@ public class LichDatLifecycleApplicationService implements CheckInLichDatUseCase
         if (lichdat.getKhachHangId() == null) {
             return;
         }
-        final Money totalPaid = lichdat.getDepositAmount()
-                .add(lichdat.getLoaiSanAmount())
+        // Tiền cọc là một phần của tiền sân nên không cộng thêm.
+        final Money totalPaid = lichdat.getLoaiSanAmount()
                 .add(lichdat.getOvertimeAmount())
-                .add(lichdat.getServiceAmount());
+                .add(lichdat.getServiceAmount())
+                .subtract(lichdat.getDiscountAmount());
         khachhangVipRepository.accumulateAfterCheckout(lichdat.getKhachHangId(), totalPaid);
     }
 
@@ -192,7 +196,7 @@ public class LichDatLifecycleApplicationService implements CheckInLichDatUseCase
     }
 
     private LichDat findLichDat(final com.badmintonhub.domain.lichdat.LichDatId lichdatId) {
-        return lichdatRepository.findById(lichdatId)
+        return lichdatRepository.findByIdForUpdate(lichdatId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "LichDat not found"));
     }
 

@@ -3,8 +3,7 @@ package com.badmintonhub.config;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.boot.ApplicationArguments;
-import org.springframework.boot.ApplicationRunner;
+import org.springframework.beans.factory.SmartInitializingSingleton;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBooleanProperty;
 import org.springframework.core.env.Environment;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
@@ -19,9 +18,8 @@ import java.util.Map;
  * mật khẩu mặc định sẽ bị vô hiệu hóa (INACTIVE).
  */
 @Component
-@org.springframework.core.annotation.Order(org.springframework.core.Ordered.LOWEST_PRECEDENCE)
 @ConditionalOnBooleanProperty(prefix = "badmintonhub.security.staff-hardening", name = "enabled", havingValue = true)
-class StaffCredentialHardening implements ApplicationRunner {
+class StaffCredentialHardening implements SmartInitializingSingleton {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(StaffCredentialHardening.class);
     private static final String DEFAULT_PASSWORD = "admin123";
@@ -43,8 +41,11 @@ class StaffCredentialHardening implements ApplicationRunner {
         this.environment = environment;
     }
 
+    /**
+     * Chạy sau Flyway nhưng trước khi web server mở cổng, nên không có lúc nào mật khẩu mặc định đăng nhập được.
+     */
     @Override
-    public void run(final ApplicationArguments args) {
+    public void afterSingletonsInstantiated() {
         ACCOUNTS.forEach((username, envName) -> {
             final String newPassword = environment.getProperty(envName, "");
             final String currentHash =

@@ -7,6 +7,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.http.MediaType;
 import org.springframework.web.filter.OncePerRequestFilter;
+import org.springframework.web.util.UrlPathHelper;
 
 import java.io.IOException;
 import java.time.Clock;
@@ -22,10 +23,10 @@ import java.util.List;
 public class RateLimitingFilter extends OncePerRequestFilter {
 
     record Rule(String name, String method, String path, int limit, Duration period) {
-        boolean matches(final HttpServletRequest request) {
-            return (method == null || method.equalsIgnoreCase(request.getMethod()))
-                    && (path.endsWith("/**") ? request.getRequestURI().startsWith(path.substring(0, path.length() - 3))
-                    : request.getRequestURI().equals(path));
+        boolean matches(final String requestMethod, final String requestPath) {
+            return (method == null || method.equalsIgnoreCase(requestMethod))
+                    && (path.endsWith("/**") ? requestPath.startsWith(path.substring(0, path.length() - 3))
+                    : requestPath.equals(path));
         }
     }
 
@@ -59,7 +60,7 @@ public class RateLimitingFilter extends OncePerRequestFilter {
 
     @Override
     protected boolean shouldNotFilter(final HttpServletRequest request) {
-        return "OPTIONS".equalsIgnoreCase(request.getMethod()) || !request.getRequestURI().startsWith("/api/");
+        return "OPTIONS".equalsIgnoreCase(request.getMethod()) || !decodedPath(request).startsWith("/api/");
     }
 
     @Override
@@ -68,8 +69,9 @@ public class RateLimitingFilter extends OncePerRequestFilter {
                                     final FilterChain chain)
             throws ServletException, IOException {
         final String client = clientIp(request);
+        final String path = decodedPath(request);
         for (final Rule rule : rules) {
-            if (!rule.matches(request)) {
+            if (!rule.matches(request.getMethod(), path)) {
                 continue;
             }
             final long retryAfter = limiter.tryAcquire(rule.name() + "|" + client, rule.limit(), rule.period());
@@ -89,6 +91,14 @@ public class RateLimitingFilter extends OncePerRequestFilter {
             break;
         }
         chain.doFilter(request, response);
+    }
+
+    /**
+     * Đường dẫn đã giải mã, giống cách Spring MVC chọn controller. So với getRequestURI() thô thì "/auth/%6cogin" vẫn vào
+     * được trang đăng nhập mà không bị đếm.
+     */
+    private static String decodedPath(final HttpServletRequest request) {
+        return UrlPathHelper.defaultInstance.getPathWithinApplication(request);
     }
 
     static String clientIp(final HttpServletRequest request) {

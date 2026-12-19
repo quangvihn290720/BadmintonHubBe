@@ -53,6 +53,7 @@ public class CustomerBookingApplicationService implements CustomerBookingUseCase
     private static final Duration MIN_DURATION = Duration.ofMinutes(30);
     private static final Duration MAX_DURATION = Duration.ofHours(4);
     private static final Duration MAX_ADVANCE = Duration.ofDays(30);
+    private static final int MAX_UNPAID_BOOKINGS = 3;
 
     private final CustomerAccountRepository accounts;
     private final CustomerBookingQueryPort bookingQueries;
@@ -181,6 +182,8 @@ public class CustomerBookingApplicationService implements CustomerBookingUseCase
                     "Booking duration must be between 30 minutes and 4 hours");
         }
 
+        ensureUnpaidQuota(accountId, owner);
+
         // Đơn online giữ chỗ ở CHO_COC; số tiền cọc do backend tính theo DepositPolicy, client không gửi số tiền.
         final CreateLichDatResult created = createLichDatUseCase.createLichDat(
                 CreateLichDatCommand.onlineAwaitingDeposit(owner,
@@ -219,7 +222,7 @@ public class CustomerBookingApplicationService implements CustomerBookingUseCase
     @Override
     public CustomerBookingResult cancelMine(final UUID accountId, final UUID lichdatId, final String reason) {
         final CustomerAccount account = requireUsableAccount(accountId);
-        final LichDat lichdat = loadOwned(account, lichdatId);
+        final LichDat lichdat = loadOwnedForUpdate(account, lichdatId);
         // Đơn chưa cọc thì hủy lúc nào cũng được (chưa thu tiền); đơn đã cọc phải hủy trước giờ chơi một khoảng.
         if (!lichdat.isAwaitingDeposit()
                 && LocalDateTime.now(clock).isAfter(lichdat.getTimeRange().startTime().minus(cancelCutoff))) {
@@ -242,7 +245,7 @@ public class CustomerBookingApplicationService implements CustomerBookingUseCase
     @Override
     public CustomerBookingResult checkInMine(final UUID accountId, final UUID lichdatId) {
         final CustomerAccount account = requireUsableAccount(accountId);
-        final LichDat lichdat = loadOwned(account, lichdatId);
+        final LichDat lichdat = loadOwnedForUpdate(account, lichdatId);
         final LocalDateTime now = LocalDateTime.now(clock);
         final LocalDateTime start = lichdat.getTimeRange().startTime();
         if (now.isBefore(start.minus(checkInEarly)) || now.isAfter(start.plus(checkInLate))) {
@@ -291,7 +294,7 @@ public class CustomerBookingApplicationService implements CustomerBookingUseCase
             throw new BusinessException(ErrorCode.FORBIDDEN, "Payment simulation is disabled");
         }
         final CustomerAccount account = requireUsableAccount(accountId);
-        final LichDat lichdat = loadOwned(account, lichdatId);
+        final LichDat lichdat = loadOwnedForUpdate(account, lichdatId);
         if (!lichdat.isAwaitingDeposit()) {
             throw new BusinessException(ErrorCode.VALIDATION_ERROR, "This booking is not awaiting a deposit");
         }
@@ -321,8 +324,33 @@ public class CustomerBookingApplicationService implements CustomerBookingUseCase
                 .orElseThrow(() -> new BusinessException(ErrorCode.UNAUTHORIZED, "Customer account is not active"));
     }
 
+    /**
+     * Đơn chưa cọc vẫn giữ khung giờ, nên giới hạn số đơn để một khách không chiếm hết sân.
+     */
+    private void ensureUnpaidQuota(final UUID accountId, final KhachHangId owner) {
+        accounts.lockForBooking(accountId);
+        final long unpaid = bookingQueries.listByKhachHang(owner).stream()
+                .filter(booking -> TrangThaiLichDat.CHO_COC.name().equals(booking.status()))
+                .count();
+        if (unpaid >= MAX_UNPAID_BOOKINGS) {
+            throw new BusinessException(ErrorCode.VALIDATION_ERROR,
+                    "At most " + MAX_UNPAID_BOOKINGS + " unpaid bookings are allowed at a time");
+        }
+    }
+
     private LichDat loadOwned(final CustomerAccount account, final UUID lichdatId) {
-        return lichdatRepository.findById(new LichDatId(lichdatId))
+        return requireOwned(account, lichdatRepository.findById(new LichDatId(lichdatId)));
+    }
+
+    /**
+     * Dùng cho thao tác sửa đơn: khóa dòng trước khi kiểm trạng thái.
+     */
+    private LichDat loadOwnedForUpdate(final CustomerAccount account, final UUID lichdatId) {
+        return requireOwned(account, lichdatRepository.findByIdForUpdate(new LichDatId(lichdatId)));
+    }
+
+    private LichDat requireOwned(final CustomerAccount account, final Optional<LichDat> found) {
+        return found
                 .filter(lichdat -> demo.idor() || lichdat.isOwnedBy(account.getKhachHangId()))
                 .orElseThrow(this::notFound);
     }

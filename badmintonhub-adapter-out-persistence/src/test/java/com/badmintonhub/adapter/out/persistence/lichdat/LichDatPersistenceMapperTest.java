@@ -8,7 +8,9 @@ import com.badmintonhub.domain.shared.BusinessException;
 import com.badmintonhub.domain.shared.ErrorCode;
 import com.badmintonhub.domain.shared.Money;
 import com.badmintonhub.domain.shared.TimeRange;
+import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.Test;
+import org.springframework.dao.CannotAcquireLockException;
 import org.springframework.dao.DataIntegrityViolationException;
 
 import java.math.BigDecimal;
@@ -67,11 +69,29 @@ class LichDatPersistenceMapperTest {
 
         final BusinessException exception = assertThrows(
                 BusinessException.class,
-                () -> new LichDatRepositoryAdapter(lichdatJpaRepository).save(lichdat)
+                () -> new LichDatRepositoryAdapter(lichdatJpaRepository, mock(EntityManager.class)).save(lichdat)
+        );
+
+        assertEquals(ErrorCode.BOOKING_TIME_CONFLICT, exception.getErrorCode());
+    }
+
+    @Test
+    void saveShouldTranslateDeadlockBetweenCompetingSchedules() {
+        final LichDat lichdat = LichDat.create(
+                BOOKING_CODE,
+                null,
+                new NhanVienId(EMPLOYEE_ID),
+                new LoaiSanId(COURT_ID),
+                new TimeRange(START_TIME, END_TIME)
+        );
+        final LichDatJpaRepository lichdatJpaRepository = mock(LichDatJpaRepository.class);
+        when(lichdatJpaRepository.saveAndFlush(any())).thenThrow(new CannotAcquireLockException("deadlock detected"));
+
+        final BusinessException exception = assertThrows(
+                BusinessException.class,
+                () -> new LichDatRepositoryAdapter(lichdatJpaRepository, mock(EntityManager.class)).save(lichdat)
         );
 
         assertEquals(ErrorCode.BOOKING_TIME_CONFLICT, exception.getErrorCode());
     }
 }
-
-

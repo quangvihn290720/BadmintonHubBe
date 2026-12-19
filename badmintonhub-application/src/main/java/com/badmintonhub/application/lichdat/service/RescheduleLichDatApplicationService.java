@@ -1,5 +1,6 @@
 package com.badmintonhub.application.lichdat.service;
 
+import com.badmintonhub.application.khunggio.port.out.KhungGioPricingPort;
 import com.badmintonhub.application.lichdat.command.RescheduleLichDatCommand;
 import com.badmintonhub.application.lichdat.port.in.RescheduleLichDatUseCase;
 import com.badmintonhub.application.lichdat.port.out.LichDatEventPublisher;
@@ -17,13 +18,16 @@ public class RescheduleLichDatApplicationService implements RescheduleLichDatUse
     private final LichDatRepository lichdatRepository;
     private final LoaiSanAvailabilityPort loaisanAvailabilityPort;
     private final LichDatEventPublisher lichdatEventPublisher;
+    private final LichDatPricingCalculator pricingCalculator;
 
     public RescheduleLichDatApplicationService(final LichDatRepository lichdatRepository,
                                                final LoaiSanAvailabilityPort loaisanAvailabilityPort,
-                                               final LichDatEventPublisher lichdatEventPublisher) {
+                                               final LichDatEventPublisher lichdatEventPublisher,
+                                               final LichDatPricingCalculator pricingCalculator) {
         this.lichdatRepository = Objects.requireNonNull(lichdatRepository);
         this.loaisanAvailabilityPort = Objects.requireNonNull(loaisanAvailabilityPort);
         this.lichdatEventPublisher = Objects.requireNonNull(lichdatEventPublisher);
+        this.pricingCalculator = Objects.requireNonNull(pricingCalculator);
     }
 
     @Override
@@ -34,7 +38,7 @@ public class RescheduleLichDatApplicationService implements RescheduleLichDatUse
             throw new BusinessException(ErrorCode.COURT_UNSAN_SONG, "LoaiSan is unavailable");
         }
 
-        final LichDat lichdat = lichdatRepository.findById(command.lichdatId())
+        final LichDat lichdat = lichdatRepository.findByIdForUpdate(command.lichdatId())
                 .orElseThrow(() -> new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "LichDat not found"));
 
         if (lichdatRepository.existsOverlappingLichDatExcluding(command.loaisanId(),
@@ -45,6 +49,10 @@ public class RescheduleLichDatApplicationService implements RescheduleLichDatUse
         }
 
         final LichDat rescheduled = lichdat.withSchedule(command.loaisanId(), command.timeRange());
+        // Giờ mới có thể thuộc khung giá khác (ví dụ chuyển sang giờ cao điểm).
+        final KhungGioPricingPort.KhungGioSnapshot khungGio =
+                pricingCalculator.resolveKhungGioForCreate(command.timeRange().startTime());
+        rescheduled.assignKhungGio(khungGio.khungGioId(), khungGio.heSoGia());
         final LichDat savedLichDat = lichdatRepository.save(rescheduled);
         lichdatEventPublisher.publishLichDatRescheduled(savedLichDat);
 
