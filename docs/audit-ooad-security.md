@@ -40,7 +40,7 @@ Ký hiệu trạng thái:
 | Pattern | Vị trí | Trạng thái |
 |---|---|---|
 | **State**: vòng đời Booking | `domain/lichdat/state/LichDatState`, `DaCocState`, `DangChoiState`, `HoanThanhState`, `DaHuyState`. `LichDat` ủy quyền cho `state()` thay vì `if/else` theo enum. | **Đã fix** (trước đây chỉ có enum + if/else) |
-| **Strategy**: tính giá | `application/lichdat/pricing/PricingStrategy`, `KhungGioSlotPricingStrategy` (giá cơ bản × giờ × hệ số khung giờ), `OvertimeRoundingPricingStrategy` (phụ thu lố giờ 0/30/60 phút). `LichDatPricingCalculator` là Context. | **Đã fix** (trước đây tính giá trong 1 class) |
+| **Strategy**: tính giá | `application/lichdat/pricing/PricingStrategy`, `KhungGioSlotPricingStrategy` (giá cơ bản × giờ × hệ số khung giờ), `OvertimeRoundingPricingStrategy` (phụ thu lố giờ theo từng giờ, xem mục 13). `LichDatPricingCalculator` là Context. | **Đã fix** (trước đây tính giá trong 1 class) |
 | **Observer / Event**: gửi email Resend | `DomainEventPublisher` (Subject port) → `SpringDomainEventPublisher` → `CustomerEmailNotificationListener` (`@TransactionalEventListener(AFTER_COMMIT)` + `@Async`) → `ResendTransactionalEmailAdapter`. Có sẵn từ trước: Transactional Outbox + Kafka cho thông báo chủ sân. | **Đã fix** (email cho khách) + Đạt (outbox) |
 | Decorator | `Transactional*UseCase` | Đạt |
 | Repository / Adapter | Các `*RepositoryAdapter`, `*JdbcAdapter` | Đạt |
@@ -75,7 +75,7 @@ Ký hiệu trạng thái:
 | Tiêu chí | Trước audit | Sau audit |
 |---|---|---|
 | RBAC | ADMIN / QUAN_LY / THU_NGAN theo URL. `anyRequest().authenticated()` nên **mọi token hợp lệ đều vào được các endpoint không liệt kê** | **Đã fix**: thêm vai trò `CUSTOMER`, chỉ vào được `/api/v1/customer/**`. Chuyển sang **deny-by-default**: `anyRequest()` chỉ cho nhân viên. Endpoint quản lý tài khoản khách và nhật ký email chỉ dành cho `ADMIN`. Role lạ trong JWT bị bỏ qua. |
-| IDOR/BOLA | Chưa có kênh khách | **Đã fix**: request body của khách **không có** `khachhangId` (chống mass assignment). Chủ sở hữu suy ra từ JWT. Mọi truy vấn đều có điều kiện `khachhang_id = :owner`. Thao tác trên đơn của người khác trả **404** (không lộ sự tồn tại). Có unit test `CustomerBookingIdorTest` và test E2E. |
+| IDOR/BOLA | Chưa có kênh khách | **Đã fix**: server **bỏ qua** `khachhangId` do khách gửi (chống mass assignment), chủ sở hữu suy ra từ JWT. Trường này còn trong DTO để stack demo bật lại được lỗ hổng. Mọi truy vấn đều có điều kiện `khachhang_id = :owner`. Thao tác trên đơn của người khác trả **404** (không lộ sự tồn tại). Có unit test `CustomerBookingIdorTest` và test E2E. |
 | Khoá / hạ quyền ADMIN | API đổi trạng thái và vai trò nhân viên không kiểm tra gì: admin có thể tự khoá mình, hoặc khoá/hạ quyền ADMIN cuối cùng, và khi đó không ai quản lý được nhân viên nữa | **Đã fix (10/12/2026)**: không được đổi trạng thái hay vai trò của **chính tài khoản đang đăng nhập**. Thay đổi làm mất ADMIN đang `ACTIVE` cuối cùng bị từ chối (400 `At least one active ADMIN account is required`). Các dòng ADMIN đang active bị khoá bằng `SELECT … FOR UPDATE` trước khi đếm, nên hai admin hạ quyền nhau cùng lúc thì chỉ một bên thành công (E2E chạy 10 lần đều còn đúng 1 ADMIN). Có unit test trong `AdminManagementApplicationServiceTest`. |
 | Webhook thanh toán | So sánh secret bằng `equals` (timing attack), response trả lại secret | **Đã fix**: `MessageDigest.isEqual`, không trả secret trong response webhook |
 
@@ -244,7 +244,7 @@ Trước đó prod chạy profile nhẹ (`KAFKA_ENABLED=false`, `OUTBOX_RELAY_EN
 **Hạn chế còn lại (ghi nhận trung thực):** token phía trình duyệt vẫn lưu trong `localStorage` (giảm thiểu bằng CSP chặt, Angular escape, access token 15 phút, thu hồi phía server); `docker-compose.yml` dùng cho máy dev vẫn publish cổng Postgres/Redis/Kafka (production không publish); rate limiter lưu trong bộ nhớ; chưa có MFA cho nhân viên.
 
 
-## 11. Bắt buộc cọc khi đặt sân (11/12/2026)
+## 12. Bắt buộc cọc khi đặt sân (11/12/2026)
 
 **Vấn đề trước khi sửa:**
 - Đặt tại quầy có cọc, nhưng mức tối thiểu 30% chỉ được kiểm ở frontend. Gọi thẳng API vẫn tạo được đơn với tiền cọc 0đ (lỗi điển hình "kiểm tra nghiệp vụ chỉ ở client").
@@ -276,3 +276,27 @@ Trước đó prod chạy profile nhẹ (`KAFKA_ENABLED=false`, `OUTBOX_RELAY_EN
 - Unit test: `LichDatStateTest` (CHO_COC), `DepositPolicyTest`, `LichDatApplicationServiceTest` (chặn cọc thiếu, đơn online, báo giá), `CustomerOnlineDepositTest` (tạo QR, mô phỏng, hết hạn, IDOR, hủy đơn chưa cọc).
 - E2E `verify_prod.py` có thêm các mục `Deposit`. `verify_staff_flow.py` có thêm kiểm tra quầy cọc dưới mức tối thiểu phải bị 400.
 - **Kết quả trên production (sau khi deploy `908c535`, migration V13 đã apply):** E2E bảo mật **92/92 PASS** (`verify_report_20261211-151646.md`), luồng quầy **48/48 PASS** (`verify_staff_20261211-151844.md`). Job tự hủy được kiểm trên stack local: lùi `created_at` của một đơn `CHO_COC` về 15 phút trước; sau khoảng 36 giây đơn chuyển sang `DA_HUY` ("Quá hạn chuyển khoản cọc") và intent chuyển sang `EXPIRED`.
+
+## 13. Rà soát trước khi nộp (19/12/2026)
+
+Chạy thử nhiều request cùng lúc và gọi thẳng API trên bản local, nhóm tìm ra các lỗi sau và đã sửa:
+
+| Lỗi | Trước | Sau |
+|---|---|---|
+| Hoàn tiền không giới hạn | Đơn cọc 60.000đ hoàn được 99.000.000đ | 400, tiền hoàn tối đa bằng tiền cọc; audit log ghi số tiền |
+| Mất tiền dịch vụ | 10 request thêm dịch vụ cùng lúc, đơn chỉ ghi 10.000đ trên 100.000đ | Đủ 100.000đ nhờ khóa dòng |
+| Check-in và hủy cùng lúc | Đơn đang chơi mà vẫn có giao dịch hoàn tiền | Chỉ một thao tác thành công |
+| Trả sân bằng giờ bắt đầu | Tiền sân 0đ | 400 |
+| Lố trên 1 giờ | Chỉ tính 60 phút | Tính theo từng giờ: lẻ ≤ 15 phút bỏ qua, 16–40 phút tính 30, trên 40 phút tính tròn giờ |
+| Điểm VIP | Cộng trùng tiền cọc | Tiền sân + phụ thu + dịch vụ − giảm giá |
+| Đổi lịch sang giờ cao điểm | Giữ hệ số giá cũ | Lấy hệ số của giờ mới |
+| Mã khuyến mãi | Áp nhiều lần, trừ nhiều lượt | Mỗi đơn một mã |
+| Rate limit đăng nhập | Gọi `/auth/%6cogin` thì không bị đếm | So đường dẫn đã giải mã |
+| Báo lỗi JSON hỏng | In ví dụ `admin` / `admin123` | Thông báo chung |
+| Mật khẩu mặc định lúc khởi động | `admin` / `admin123` vào được khoảng nửa giây sau mỗi lần khởi động | Đổi mật khẩu trước khi mở cổng; dữ liệu mẫu không ghi đè nhân viên đã có |
+| Giữ chỗ không cọc | Một khách giữ được 26 khung giờ | Tối đa 3 đơn chờ cọc |
+| Tham số, đường dẫn sai | 500 | 400 hoặc 404 |
+
+**Quy tắc hủy:** khách đã cọc rồi hủy online thì mất cọc; màn hình báo trước khi khách xác nhận. Nhân viên hủy tại quầy vẫn hoàn được, tối đa bằng tiền cọc.
+
+**Còn lại:** khóa tài khoản nhân viên thì access token cũ vẫn dùng được tới khi hết hạn (tối đa 15 phút); quầy vẫn tạo được đơn ở quá khứ hoặc ngoài giờ mở cửa; khóa idempotency chưa gắn với người dùng.

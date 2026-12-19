@@ -14,7 +14,7 @@ The HTTP file uses seeded IDs for a predictable demo. Its `admin123` passwords o
 
 1. Login as admin. Expected: JWT with role `ADMIN`.
 2. Login as cashier. Expected: JWT with role `THU_NGAN`.
-3. List loaisans. Expected: seeded loaisans `A01`, `A02`, `A03`.
+3. List loaisans. Expected: seeded loaisans `COURT-01` to `COURT-10` (two under maintenance).
 4. List service items. Expected: seeded water, sports drink, racket rental.
 5. List available khuyenmais. Expected: `DEV10` appears, expired/inactive demo codes do not.
 6. Create lichdat with `Idempotency-Key`. Expected: lichdat id and status.

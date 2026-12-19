@@ -7,7 +7,7 @@ The product is called **BadmintonBooking** in the course reports; the code and r
 ## Authentication
 
 - **Staff** log in with `POST /api/v1/auth/login` (username + password). **Customers** register, verify their email, and log in with `POST /api/v1/customer/auth/login` (email + password).
-- Passwords are hashed with **BCrypt cost 12** and never returned by any API. Password policy: 8–72 bytes, letters and digits. Staff passwords on production come from `STAFF_*_PASSWORD` (at least 12 characters); `StaffCredentialHardening` disables any account still using a seeded default password.
+- Passwords are hashed with **BCrypt cost 12** and never returned by any API. Password policy: 8–72 bytes, letters and digits. Staff passwords on production come from `STAFF_*_PASSWORD` (at least 12 characters); `StaffCredentialHardening` disables any account still using a seeded default password. It runs before the web server opens its port, so the default password never works, not even during startup.
 - Customer login compares against a dummy BCrypt hash when the email does not exist, so response time does not reveal which emails are registered. `resend-verification` always returns 202.
 - Email verification tokens are random, single-use, expire after 24 hours, and only their hash is stored.
 
@@ -20,8 +20,10 @@ The product is called **BadmintonBooking** in the course reports; the code and r
 
 ## Brute force and abuse
 
-- `RateLimitingFilter` keyed by the real client IP (`CF-Connecting-IP`): login 5/minute, register 10/15 minutes, resend verification email 3/15 minutes, verify 20/15 minutes, whole API 300/minute. Returns `429` with `Retry-After`. Nginx `limit_req` is a coarser outer layer.
+- `RateLimitingFilter` keyed by the real client IP (`CF-Connecting-IP`): login 5/minute, register 10/15 minutes, resend verification email 3/15 minutes, verify 20/15 minutes, whole API 300/minute. Returns `429` with `Retry-After`. Nginx `limit_req` is a coarser outer layer. Rules match the decoded path, so `/auth/%6cogin` counts as `/auth/login`.
 - `LoginAttemptGuard` locks logins for 15 minutes after 5 failures in 15 minutes, keyed by **(account, IP)**. Locking by account alone would let anyone lock out the owner (DoS); with the pair, only the guessing IP is locked.
+- A customer can hold at most 3 unpaid bookings, so one account cannot block every court.
+- A refund cannot exceed the deposit, and its amount is written to the audit log.
 
 ## Roles and endpoint authorization
 
@@ -34,9 +36,9 @@ The product is called **BadmintonBooking** in the course reports; the code and r
 
 - Public endpoints: health, staff/customer login, customer register/verify/resend, refresh. Swagger only in the `dev` profile; actuator exposes `health` only.
 - **Deny by default:** `anyRequest()` is restricted to staff roles, so a customer token gets `403` on any endpoint not explicitly opened to customers. Unknown roles in a JWT are ignored.
-- **Object-level checks (IDOR/BOLA):** the customer is taken from the JWT, never from the request. Customer request bodies have no `khachhangId` (no mass assignment). Every customer query filters by `khachhang_id = :owner`, and someone else's booking returns `404`.
+- **Object-level checks (IDOR/BOLA):** the customer is taken from the JWT, never from the request. The booking request still has a `khachhangId` field, but production ignores it; only the vulnerable demo stack reads it. Queries filter by `khachhang_id = :owner`, changes check `isOwnedBy` after loading the row, and someone else's booking returns `404`.
 - An admin cannot change their own status or role, and the last active `ADMIN` cannot be disabled or demoted (rows locked with `SELECT … FOR UPDATE`).
-- Security failures use the same `ApiResponse` envelope as application errors; error responses never include stack traces.
+- Security failures use the same `ApiResponse` envelope as application errors; error responses never include stack traces or sample credentials.
 
 ## Browser-facing protections
 
@@ -53,4 +55,5 @@ The product is called **BadmintonBooking** in the course reports; the code and r
 - Tokens are stored in `localStorage`. An XSS bug would expose them. Mitigations: strict CSP, Angular auto-escaping (no `innerHTML`/`bypassSecurityTrust`), 15-minute access tokens, server-side revocation. Moving the refresh token to an `HttpOnly; Secure; SameSite=Strict` cookie is the next step.
 - The local development `docker-compose.yml` publishes Postgres, Redis and Kafka ports on all interfaces for convenience. Production (`deploy/docker-compose.prod.yml`) does not publish them.
 - The rate limiter is in memory (single instance). Scaling out needs a shared store such as Redis.
+- Disabling a staff account blocks its refresh token at once, but an access token already issued keeps working until it expires (15 minutes at most).
 - No MFA for staff accounts yet.

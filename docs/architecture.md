@@ -8,12 +8,12 @@ BadmintonHub (called **BadmintonBooking** in the course reports; the code and re
 - `badmintonhub-application`: use cases, commands, results, and ports. It coordinates business workflows through interfaces and does not depend on adapter implementation details.
 - `badmintonhub-adapter-in-web`: REST controllers, request DTOs, response DTOs, and API exception mapping.
 - `badmintonhub-adapter-out-persistence`: PostgreSQL, Flyway, JPA entities, repositories, and persistence adapters.
-- `badmintonhub-adapter-out-redis`: Redis implementation for short-lived lichdat slot locks.
+- `badmintonhub-adapter-out-redis`: Redis implementations for lichdat slot locks, revoked sessions, query cache, and notification deduplication.
 - `badmintonhub-adapter-out-kafka`: Kafka publisher used by the outbox relay.
-- `badmintonhub-adapter-security`: BCrypt password verification, JWT generation/decoding, and the in-memory revoked-session store.
+- `badmintonhub-adapter-security`: BCrypt password verification, JWT generation/decoding, and the in-memory revoked-session store used when Redis is off.
 - `badmintonhub-adapter-in-kafka`: Kafka consumer for booking events (owner notifications).
 - `badmintonhub-adapter-out-notification`: Resend email and Telegram adapters.
-- `badmintonhub-bootstrap`: Spring Boot entry point and wiring configuration.
+- `badmintonhub-bootstrap`: Spring Boot entry point, wiring configuration, transaction decorators, `SecurityConfig`, rate limiting and idempotency filters.
 
 ## Dependency Direction
 

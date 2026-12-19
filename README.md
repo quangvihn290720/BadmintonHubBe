@@ -108,11 +108,13 @@ The `dev` profile seeds:
 - `manager` / `admin123` with role `QUAN_LY`
 - `cashier` / `admin123` with role `THU_NGAN`
 
+Existing staff accounts are left as they are on later starts, so a changed password is kept.
+
 It also seeds loaisans, service items, and khuyenmais, including active khuyenmai code `DEV10`.
 
 Seed resources used by the HTTP demo:
 
-- LoaiSans: `COURT-01` through `COURT-10`, including one `BAO_TRI_LUOI` and one `INACTIVE` demo loaisan
+- LoaiSans: `COURT-01` through `COURT-10`, with `COURT-09` and `COURT-10` under maintenance (`BAO_TRI_LUOI`)
 - Service items: water, sports drink, racket rental, shuttlecock tube, string repair
 - KhuyenMais: `DEV10` active, `EXPIRED10` expired, `INACTIVE10` inactive
 

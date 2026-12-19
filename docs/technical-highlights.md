@@ -18,6 +18,10 @@ PostgreSQL stores the durable business state. Redis improves concurrency handlin
 
 The database has an exclusion constraint that prevents active lichdats for the same loaisan from overlapping in time. This protects the system even when two requests arrive at nearly the same moment.
 
+## Row Locks For Status And Money
+
+Every change to an existing lichdat locks its row first, so a check-in and a cancellation sent at the same time cannot both succeed. See [race-condition-handling.md](race-condition-handling.md).
+
 ## Redis Temporary Slot Lock
 
 Before persisting a lichdat, the app uses Redis to place a short-lived lock on the loaisan/time slot. This reduces duplicate concurrent attempts and gives faster feedback, while PostgreSQL remains the final guard.
@@ -40,7 +44,7 @@ LichDat events are first written to an outbox table in the same transaction as t
 
 ## JWT And VaiTro Authorization
 
-Login returns a JWT. Endpoints are protected by roles: admin, manager, and cashier. Swagger supports Bearer JWT authorization for manual demo calls.
+Login returns a JWT. Endpoints are protected by roles: admin, manager, cashier, and customer. Swagger supports Bearer JWT authorization for manual demo calls.
 
 ## Audit Logs
 
