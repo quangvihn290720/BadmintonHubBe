@@ -121,7 +121,7 @@ restore_demo_accounts() {
         waited=$((waited + 5))
     done
     python3 "$be/deploy/restore_test_accounts.py" --api http://127.0.0.1:3001 2>&1 \
-        | grep -E 'đã đăng ký|bật lại|xác thực email|LỖI|Từ chối|Không' \
+        | grep -E 'đã đăng ký|đã tạo|bật lại|xác thực email|LỖI|Từ chối|Không' \
         | while IFS= read -r line; do log "demo: $line"; done || true
 }
 

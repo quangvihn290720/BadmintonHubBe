@@ -10,7 +10,7 @@ là dữ liệu mới. Seed chỉ tạo lại admin/manager/cashier (mật khẩ
 đăng nhập; các tài khoản khách đăng ký thêm thì mất. Script này tạo lại chúng. Chạy lại bao nhiêu lần cũng không trùng.
 
 Việc script làm (đăng nhập ADMIN của demo):
-  1. Nhân viên demo (manager, cashier) bị INACTIVE thì bật lại.
+  1. Nhân viên có sẵn từ seed (manager, cashier) bị INACTIVE thì bật lại; nhân viên test (STAFF) thì tạo nếu chưa có.
   2. Khách test: đăng ký nếu chưa có, rồi ADMIN xác thực email thủ công (demo không gửi email) để đăng nhập được ngay.
 
 An toàn: script từ chối chạy nếu địa chỉ API không phải localhost hoặc tên miền bắt đầu bằng "demo-", và không đọc bất kỳ
@@ -18,7 +18,7 @@ mật khẩu production nào. Mật khẩu demo là dữ liệu giả, chỉ dù
 
 Biến tùy chọn (--env-file hoặc biến môi trường):
     DEMO_ADMIN_PASSWORD       mặc định admin123 (mật khẩu seed của demo)
-    DEMO_CUSTOMER_PASSWORD    mật khẩu chung cho khách test, mặc định Demo12345
+    DEMO_CUSTOMER_PASSWORD    mật khẩu chung cho mọi khách test và nhân viên test, mặc định Demo12345
     CF_ACCESS_CLIENT_ID, CF_ACCESS_CLIENT_SECRET  chỉ cần khi gọi qua https://demo-badminton... (Cloudflare Access)
 
 Chỉ dùng thư viện chuẩn của Python. Mã thoát: 0 = xong, 1 = còn mục lỗi, 2 = không vào được demo.
@@ -36,11 +36,26 @@ from urllib.parse import urlparse
 
 DEMO_STAFF = ["manager", "cashier"]
 
+# Nhân viên test thêm: (tên đăng nhập, họ tên, vai trò)
+STAFF = [
+    ("quanly1", "Quan Ly Demo", "QUAN_LY"),
+    ("thungan1", "Thu Ngan Mot", "THU_NGAN"),
+    ("thungan2", "Thu Ngan Hai", "THU_NGAN"),
+]
+
 # Demo không có Resend và không gửi email thật, nên dùng tên miền giả.
+# Giữ tối đa 10 khách: API đăng ký giới hạn 10 lần / 15 phút / IP. Nhiều hơn thì phần dư phải chờ lần chạy sau.
 CUSTOMERS = [
     ("khach.test1@demo.local", "Khach Test Mot", "0900000001"),
     ("khach.test2@demo.local", "Khach Test Hai", "0900000002"),
     ("khach.test3@demo.local", "Khach Test Ba", "0900000003"),
+    ("khach1@example.com", "Nguyen Van An", "0901000001"),
+    ("khach2@example.com", "Tran Thi Binh", "0901000002"),
+    ("khach3@example.com", "Le Hoang Cuong", "0901000003"),
+    ("khach4@example.com", "Pham Thi Dung", "0901000004"),
+    ("khach5@example.com", "Vo Minh Duc", "0901000005"),
+    ("khach6@example.com", "Dang Thi Giang", "0901000006"),
+    ("khach7@example.com", "Bui Quoc Huy", "0901000007"),
 ]
 
 
@@ -96,7 +111,7 @@ def message(body):
     return (body.get("message") if isinstance(body, dict) else str(body)) or ""
 
 
-def restore_staff(api, token):
+def restore_staff(api, token, password):
     print("\n[1] Nhân viên demo")
     status, body = api.call("GET", "/api/v1/admin/nhanviens", token=token)
     if status != 200:
@@ -104,7 +119,18 @@ def restore_staff(api, token):
         return 1
     existing = {row["username"]: row for row in payload(body) or []}
     failures = 0
-    for username in DEMO_STAFF:
+    for username, full_name, role in STAFF:
+        if username in existing:
+            continue
+        status, body = api.call("POST", "/api/v1/admin/nhanviens", token=token, body={
+            "fullName": full_name, "username": username, "password": password, "role": role, "status": "ACTIVE"})
+        ok = status in (200, 201)
+        print(f"  {username} ({role}): {'đã tạo' if ok else f'tạo LỖI {status} {message(body)}'}")
+        if ok:
+            existing[username] = {"status": "ACTIVE"}
+        else:
+            failures += 1
+    for username in DEMO_STAFF + [row[0] for row in STAFF if row[0] in existing]:
         row = existing.get(username)
         if row is None:
             print(f"  {username}: không có trong DB demo (seed tắt?). Khởi động lại stack demo để seed tạo lại")
@@ -180,7 +206,8 @@ def main():
         print("Stack demo đã bật chưa? (docker compose -f deploy/docker-compose.demo.yml ps)")
         return 2
 
-    failures = restore_staff(api, token) + restore_customers(api, token, get("DEMO_CUSTOMER_PASSWORD", "Demo12345"))
+    password = get("DEMO_CUSTOMER_PASSWORD", "Demo12345")
+    failures = restore_staff(api, token, password) + restore_customers(api, token, password)
     print("\nXong." if not failures else f"\nXong, còn {failures} mục lỗi (xem ở trên).")
     return 1 if failures else 0
 
