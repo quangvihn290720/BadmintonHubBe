@@ -1,23 +1,27 @@
 #!/usr/bin/env python3
 """
-BadmintonHub - khôi phục tài khoản test trên môi trường thật (chạy lại bao nhiêu lần cũng được, không tạo trùng).
+BadmintonHub - khôi phục tài khoản test trên stack DEMO (demo-badminton.quangvinh.me). Không bao giờ chạm production.
 
-    python3 deploy/restore_test_accounts.py --env-file deploy/.env
+    python3 deploy/restore_test_accounts.py                          # trên VPS, gọi thẳng 127.0.0.1:3001 (không qua Cloudflare)
+    python3 deploy/restore_test_accounts.py --api https://demo-badminton.quangvinh.me --env-file deploy/.env
 
-Việc script làm (qua API, đăng nhập bằng ADMIN):
-  1. Nhân viên manager, cashier: chưa có thì tạo, đang INACTIVE thì bật lại ACTIVE.
-     Mật khẩu lấy từ STAFF_MANAGER_PASSWORD / STAFF_CASHIER_PASSWORD (>= 12 ký tự), cùng biến backend đang dùng.
-     Tài khoản đã tồn tại và ACTIVE thì giữ nguyên mật khẩu (không có API đổi mật khẩu).
-  2. Khách test: đăng ký (nếu chưa có) rồi ADMIN xác thực email thủ công để đăng nhập được ngay.
-     Mật khẩu lấy từ TEST_CUSTOMER_PASSWORD (>= 8 ký tự, có chữ và số).
+Vì sao cần: Postgres của stack demo chạy trên tmpfs nên mỗi lần stack demo được tạo lại (auto deploy, khởi động lại VPS)
+là dữ liệu mới. Seed chỉ tạo lại admin/manager/cashier (mật khẩu công khai admin123) và 3 khách mẫu không có tài khoản
+đăng nhập; các tài khoản khách đăng ký thêm thì mất. Script này tạo lại chúng. Chạy lại bao nhiêu lần cũng không trùng.
 
-Biến trong --env-file (hoặc biến môi trường):
-    STAFF_ADMIN_PASSWORD      bắt buộc: mật khẩu ADMIN để đăng nhập
-    STAFF_MANAGER_PASSWORD    mật khẩu manager (bỏ trống thì bỏ qua manager)
-    STAFF_CASHIER_PASSWORD    mật khẩu cashier (bỏ trống thì bỏ qua cashier)
-    TEST_CUSTOMER_PASSWORD    mật khẩu chung cho các khách test (bỏ trống thì bỏ qua khách)
+Việc script làm (đăng nhập ADMIN của demo):
+  1. Nhân viên demo (manager, cashier) bị INACTIVE thì bật lại.
+  2. Khách test: đăng ký nếu chưa có, rồi ADMIN xác thực email thủ công (demo không gửi email) để đăng nhập được ngay.
 
-Chỉ dùng thư viện chuẩn của Python. Không in mật khẩu ra màn hình.
+An toàn: script từ chối chạy nếu địa chỉ API không phải localhost hoặc tên miền bắt đầu bằng "demo-", và không đọc bất kỳ
+mật khẩu production nào. Mật khẩu demo là dữ liệu giả, chỉ dùng cho stack demo.
+
+Biến tùy chọn (--env-file hoặc biến môi trường):
+    DEMO_ADMIN_PASSWORD       mặc định admin123 (mật khẩu seed của demo)
+    DEMO_CUSTOMER_PASSWORD    mật khẩu chung cho khách test, mặc định Demo12345
+    CF_ACCESS_CLIENT_ID, CF_ACCESS_CLIENT_SECRET  chỉ cần khi gọi qua https://demo-badminton... (Cloudflare Access)
+
+Chỉ dùng thư viện chuẩn của Python. Mã thoát: 0 = xong, 1 = còn mục lỗi, 2 = không vào được demo.
 """
 from __future__ import annotations
 
@@ -28,18 +32,15 @@ import sys
 import urllib.error
 import urllib.request
 from pathlib import Path
+from urllib.parse import urlparse
 
-STAFF = [
-    # username, họ tên, vai trò, tên biến chứa mật khẩu
-    ("manager", "Demo Manager", "QUAN_LY", "STAFF_MANAGER_PASSWORD"),
-    ("cashier", "Demo Cashier", "THU_NGAN", "STAFF_CASHIER_PASSWORD"),
-]
+DEMO_STAFF = ["manager", "cashier"]
 
-# @resend.dev: Resend nhận gửi tới các địa chỉ này nên email xác thực không bị trả về (bounce).
+# Demo không có Resend và không gửi email thật, nên dùng tên miền giả.
 CUSTOMERS = [
-    ("delivered+test.khach1@resend.dev", "Khach Test Mot", "0900000001"),
-    ("delivered+test.khach2@resend.dev", "Khach Test Hai", "0900000002"),
-    ("delivered+test.khach3@resend.dev", "Khach Test Ba", "0900000003"),
+    ("khach.test1@demo.local", "Khach Test Mot", "0900000001"),
+    ("khach.test2@demo.local", "Khach Test Hai", "0900000002"),
+    ("khach.test3@demo.local", "Khach Test Ba", "0900000003"),
 ]
 
 
@@ -53,15 +54,23 @@ def load_env(path):
     return values
 
 
+def is_demo_target(url):
+    host = (urlparse(url).hostname or "").lower()
+    return host in ("127.0.0.1", "localhost", "::1") or host.startswith("demo-")
+
+
 class Api:
-    def __init__(self, base):
+    def __init__(self, base, extra_headers):
         self.base = base.rstrip("/")
+        self.extra_headers = extra_headers
 
     def call(self, method, path, body=None, token=None):
         request = urllib.request.Request(self.base + path, method=method,
                                          data=None if body is None else json.dumps(body).encode())
-        request.add_header("User-Agent", "BadmintonHub-restore-accounts/1.0")
+        request.add_header("User-Agent", "BadmintonHub-restore-demo-accounts/1.0")
         request.add_header("Accept", "application/json")
+        for name, value in self.extra_headers.items():
+            request.add_header(name, value)
         if body is not None:
             request.add_header("Content-Type", "application/json")
         if token:
@@ -87,27 +96,19 @@ def message(body):
     return (body.get("message") if isinstance(body, dict) else str(body)) or ""
 
 
-def restore_staff(api, token, get):
-    print("\n[1] Nhân viên")
+def restore_staff(api, token):
+    print("\n[1] Nhân viên demo")
     status, body = api.call("GET", "/api/v1/admin/nhanviens", token=token)
     if status != 200:
         print(f"  Không đọc được danh sách nhân viên ({status} {message(body)})")
         return 1
     existing = {row["username"]: row for row in payload(body) or []}
     failures = 0
-    for username, full_name, role, env_name in STAFF:
-        password = get(env_name)
+    for username in DEMO_STAFF:
         row = existing.get(username)
         if row is None:
-            if not password or len(password) < 12:
-                print(f"  {username}: chưa có, nhưng {env_name} trống hoặc ngắn hơn 12 ký tự -> bỏ qua")
-                failures += 1
-                continue
-            status, body = api.call("POST", "/api/v1/admin/nhanviens", token=token, body={
-                "fullName": full_name, "username": username, "password": password, "role": role, "status": "ACTIVE"})
-            ok = status in (200, 201)
-            print(f"  {username}: tạo mới -> {'OK' if ok else f'LỖI {status} {message(body)}'}")
-            failures += 0 if ok else 1
+            print(f"  {username}: không có trong DB demo (seed tắt?). Khởi động lại stack demo để seed tạo lại")
+            failures += 1
         elif row["status"] != "ACTIVE":
             status, body = api.call("PATCH", f"/api/v1/admin/nhanviens/{row['id']}/status", token=token,
                                     body={"status": "ACTIVE"})
@@ -115,16 +116,12 @@ def restore_staff(api, token, get):
             print(f"  {username}: đang {row['status']} -> bật lại ACTIVE -> {'OK' if ok else f'LỖI {status} {message(body)}'}")
             failures += 0 if ok else 1
         else:
-            print(f"  {username}: đã có và ACTIVE, giữ nguyên")
+            print(f"  {username}: ACTIVE")
     return failures
 
 
-def restore_customers(api, token, get):
+def restore_customers(api, token, password):
     print("\n[2] Khách test")
-    password = get("TEST_CUSTOMER_PASSWORD")
-    if not password:
-        print("  TEST_CUSTOMER_PASSWORD trống -> bỏ qua khách test")
-        return 0
     status, body = api.call("GET", "/api/v1/admin/customer-accounts", token=token)
     if status != 200:
         print(f"  Không đọc được danh sách khách ({status} {message(body)})")
@@ -145,9 +142,9 @@ def restore_customers(api, token, get):
         else:
             account_id = row["accountId"]
             if row["emailVerified"] and row["status"] == "ACTIVE":
-                print(f"  {email}: đã có, đã xác thực, giữ nguyên")
+                print(f"  {email}: đã có, đã xác thực")
                 continue
-            print(f"  {email}: đã có nhưng chưa xác thực / bị khóa ({row['status']})")
+            print(f"  {email}: đã có nhưng chưa xác thực hoặc bị khóa ({row['status']})")
         status, body = api.call("POST", f"/api/v1/admin/customer-accounts/{account_id}/verify-email", token=token)
         ok = status == 200
         print(f"  {email}: xác thực email -> {'OK' if ok else f'LỖI {status} {message(body)}'}")
@@ -157,28 +154,33 @@ def restore_customers(api, token, get):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--api", default="https://api-badminton.quangvinh.me")
+    parser.add_argument("--api", default="http://127.0.0.1:3001",
+                        help="địa chỉ stack demo; mặc định là demo-nginx trên loopback của VPS")
     parser.add_argument("--env-file", default=None)
     parser.add_argument("--admin-user", default="admin")
     args = parser.parse_args()
 
-    env = load_env(args.env_file)
-    get = lambda key: os.environ.get(key) or env.get(key) or ""  # noqa: E731
-    admin_password = get("ADMIN_PASSWORD") or get("STAFF_ADMIN_PASSWORD")
-    if not admin_password:
-        print("Thiếu STAFF_ADMIN_PASSWORD (trong --env-file hoặc biến môi trường)")
+    if not is_demo_target(args.api):
+        print(f"Từ chối: {args.api} không phải stack demo (chỉ nhận localhost hoặc tên miền bắt đầu bằng 'demo-').")
         return 2
 
-    api = Api(args.api)
-    status, body = api.call("POST", "/api/v1/auth/login", {"username": args.admin_user, "password": admin_password})
+    env = load_env(args.env_file)
+    get = lambda key, default="": os.environ.get(key) or env.get(key) or default  # noqa: E731
+    headers = {}
+    if get("CF_ACCESS_CLIENT_ID") and get("CF_ACCESS_CLIENT_SECRET"):
+        headers = {"CF-Access-Client-Id": get("CF_ACCESS_CLIENT_ID"),
+                   "CF-Access-Client-Secret": get("CF_ACCESS_CLIENT_SECRET")}
+
+    api = Api(args.api, headers)
+    status, body = api.call("POST", "/api/v1/auth/login",
+                            {"username": args.admin_user, "password": get("DEMO_ADMIN_PASSWORD", "admin123")})
     token = (payload(body) or {}).get("accessToken") if status == 200 else None
     if not token:
-        print(f"Không đăng nhập được ADMIN '{args.admin_user}' ({status} {message(body)}).")
-        print("Nếu admin cũng bị INACTIVE: đặt STAFF_ADMIN_PASSWORD (>= 12 ký tự) trong deploy/.env rồi chạy "
-              "'docker compose -f deploy/docker-compose.prod.yml up -d backend' để hardening bật lại.")
+        print(f"Không đăng nhập được ADMIN demo '{args.admin_user}' qua {args.api} ({status} {message(body)}).")
+        print("Stack demo đã bật chưa? (docker compose -f deploy/docker-compose.demo.yml ps)")
         return 2
 
-    failures = restore_staff(api, token, get) + restore_customers(api, token, get)
+    failures = restore_staff(api, token) + restore_customers(api, token, get("DEMO_CUSTOMER_PASSWORD", "Demo12345"))
     print("\nXong." if not failures else f"\nXong, còn {failures} mục lỗi (xem ở trên).")
     return 1 if failures else 0
 
