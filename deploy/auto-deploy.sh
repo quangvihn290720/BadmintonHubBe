@@ -17,6 +17,7 @@ main() {
     local be="$root/BadmintonHubBe"
     local fe="$root/BadmintonHubFe"
     local compose="$be/deploy/docker-compose.prod.yml"
+    local demo_compose="$be/deploy/docker-compose.demo.yml"
     local api="https://api-badminton.quangvinh.me"
 
     # Không cho hai lần chạy chồng nhau (một lần build có thể lâu hơn chu kỳ cron).
@@ -36,6 +37,8 @@ main() {
     done
 
     if [ "$changed" = 0 ] && [ "${FORCE_DEPLOY:-0}" != 1 ]; then
+        # Không có commit mới, nhưng stack demo có thể vừa được tạo lại (khởi động lại VPS): tmpfs mất tài khoản test.
+        restore_demo_accounts "$be" "$demo_compose" 0
         exit 0
     fi
 
@@ -50,6 +53,8 @@ main() {
     if [ -f "$demo" ] && [ -n "$(docker compose -f "$demo" ps -q demo-backend 2>/dev/null)" ]; then
         log "khởi động lại stack demo lỗ hổng với image mới"
         docker compose -f "$demo" up -d
+        # Postgres demo chạy trên tmpfs: tài khoản test do người dùng tạo sẽ mất khi stack được tạo lại -> tạo lại.
+        restore_demo_accounts "$be" "$demo" 150
     fi
     docker image prune -f >/dev/null
 
@@ -91,15 +96,33 @@ backup_database() {
         log "bỏ qua sao lưu: không đọc được POSTGRES_USER/POSTGRES_DB trong $env_file"
         return 0
     fi
-    mkdir -p "$dir"
+    # Bản sao lưu chứa hash mật khẩu của production: chỉ chủ tài khoản đọc được.
+    (umask 077 && mkdir -p "$dir") && chmod 700 "$dir"
     file="$dir/pre-deploy-$(date +%Y%m%d-%H%M%S).sql.gz"
-    if docker compose -f "$compose" exec -T postgres pg_dump -U "$db_user" "$db_name" | gzip > "$file" && [ -s "$file" ]; then
+    if (umask 077 && docker compose -f "$compose" exec -T postgres pg_dump -U "$db_user" "$db_name" | gzip > "$file") && [ -s "$file" ]; then
         log "đã sao lưu DB -> $file"
         ls -1t "$dir"/pre-deploy-*.sql.gz 2>/dev/null | tail -n +15 | xargs -r rm -f --
     else
         rm -f -- "$file"
         log "CẢNH BÁO: sao lưu DB thất bại, vẫn tiếp tục deploy"
     fi
+}
+
+# Chỉ stack DEMO (tmpfs, dữ liệu giả, mật khẩu công khai). Không đọc và không ghi gì vào production.
+# Gọi thẳng demo-nginx trên loopback nên không cần service token Cloudflare Access. Lỗi chỉ ghi log, không chặn deploy.
+restore_demo_accounts() {
+    local be="$1" demo="$2" wait_seconds="$3" waited=0 status=000
+    [ -n "$(docker compose -f "$demo" ps -q demo-backend 2>/dev/null)" ] || return 0
+    while :; do
+        status=$(curl -s -o /dev/null -w '%{http_code}' --max-time 5 "http://127.0.0.1:3001/api/v1/health" || true)
+        [ "$status" = 200 ] && break
+        [ "$waited" -ge "$wait_seconds" ] && return 0
+        sleep 5
+        waited=$((waited + 5))
+    done
+    python3 "$be/deploy/restore_test_accounts.py" --api http://127.0.0.1:3001 2>&1 \
+        | grep -E 'đã đăng ký|bật lại|xác thực email|LỖI|Từ chối|Không' \
+        | while IFS= read -r line; do log "demo: $line"; done || true
 }
 
 # File sinh ra trên VPS (ví dụ báo cáo của verify_prod.py / attack_demo.py trong deploy/reports) chưa được git theo dõi,

@@ -82,10 +82,13 @@ A push to `main` is therefore live within about five minutes plus build time. Ru
 `python3 deploy/verify_prod.py --env-file deploy/.env` (on the VPS, so the login-lockout group can reach the backend
 directly through Docker).
 
-Test accounts: `python3 deploy/restore_test_accounts.py --env-file deploy/.env` re-creates or re-activates `manager`/`cashier`
-and the test customers (idempotent, safe to rerun). `auto-deploy.sh` keeps the 14 latest pre-deploy `pg_dump` backups in
-`~/badmintonhub/backups` and warns when a `STAFF_*_PASSWORD` is missing, because `StaffCredentialHardening` disables staff
-accounts that still use the default password.
+Test accounts live on the vulnerability demo stack only (`demo-badminton.quangvinh.me`), never on production. Its Postgres is on
+tmpfs, so accounts registered by hand disappear whenever the demo stack is recreated. `auto-deploy.sh` re-creates the test
+customers after it restarts the demo stack (and when it finds the demo stack running without them), using
+`python3 deploy/restore_test_accounts.py`; it only accepts a localhost or `demo-*` target and reads no production secret.
+Before each deploy `auto-deploy.sh` also takes a `pg_dump` of production into `~/badmintonhub/backups` (chmod 700, 14 latest
+kept) and logs a warning when a `STAFF_*_PASSWORD` is missing, because `StaffCredentialHardening` disables staff accounts
+that still use the default password.
 
 ## Environment Variables
 
