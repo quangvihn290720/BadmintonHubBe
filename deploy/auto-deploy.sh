@@ -39,6 +39,9 @@ main() {
         exit 0
     fi
 
+    check_staff_passwords "$be/deploy/.env"
+    backup_database "$compose" "$be/deploy/.env" "$root/backups"
+
     log "build + khởi động lại (BE $(git -C "$be" rev-parse --short HEAD), FE $(git -C "$fe" rev-parse --short HEAD))"
     # Compose chỉ tạo lại container có image hoặc cấu hình thay đổi; Postgres, Redis, Kafka giữ nguyên.
     docker compose -f "$compose" up -d --build
@@ -64,6 +67,38 @@ main() {
 
     if [ "${VERIFY_AFTER_DEPLOY:-0}" = 1 ]; then
         (cd "$be" && python3 deploy/verify_prod.py --env-file deploy/.env | tail -3) || log "verify_prod.py có mục FAIL"
+    fi
+}
+
+# StaffCredentialHardening khóa (INACTIVE) tài khoản nào còn mật khẩu mặc định mà không có STAFF_*_PASSWORD (>= 12 ký tự).
+# Cảnh báo trước khi build để không bất ngờ "mất" manager/cashier sau mỗi lần deploy.
+check_staff_passwords() {
+    local env_file="$1" name value
+    for name in STAFF_ADMIN_PASSWORD STAFF_MANAGER_PASSWORD STAFF_CASHIER_PASSWORD; do
+        value="$(grep -E "^${name}=" "$env_file" 2>/dev/null | head -1 | cut -d= -f2- | tr -d '"'"'" || true)"
+        if [ "${#value}" -lt 12 ]; then
+            log "CẢNH BÁO: $name trong $env_file trống hoặc < 12 ký tự -> tài khoản tương ứng sẽ bị khóa khi backend khởi động"
+        fi
+    done
+}
+
+# Sao lưu Postgres trước mỗi lần deploy (giữ 14 bản gần nhất). Lỗi sao lưu chỉ ghi log, không chặn deploy.
+backup_database() {
+    local compose="$1" env_file="$2" dir="$3" db_user db_name file
+    db_user="$(grep -E '^POSTGRES_USER=' "$env_file" | head -1 | cut -d= -f2- | tr -d '"'"'" || true)"
+    db_name="$(grep -E '^POSTGRES_DB=' "$env_file" | head -1 | cut -d= -f2- | tr -d '"'"'" || true)"
+    if [ -z "$db_user" ] || [ -z "$db_name" ]; then
+        log "bỏ qua sao lưu: không đọc được POSTGRES_USER/POSTGRES_DB trong $env_file"
+        return 0
+    fi
+    mkdir -p "$dir"
+    file="$dir/pre-deploy-$(date +%Y%m%d-%H%M%S).sql.gz"
+    if docker compose -f "$compose" exec -T postgres pg_dump -U "$db_user" "$db_name" | gzip > "$file" && [ -s "$file" ]; then
+        log "đã sao lưu DB -> $file"
+        ls -1t "$dir"/pre-deploy-*.sql.gz 2>/dev/null | tail -n +15 | xargs -r rm -f --
+    else
+        rm -f -- "$file"
+        log "CẢNH BÁO: sao lưu DB thất bại, vẫn tiếp tục deploy"
     fi
 }
 

@@ -82,6 +82,11 @@ A push to `main` is therefore live within about five minutes plus build time. Ru
 `python3 deploy/verify_prod.py --env-file deploy/.env` (on the VPS, so the login-lockout group can reach the backend
 directly through Docker).
 
+Test accounts: `python3 deploy/restore_test_accounts.py --env-file deploy/.env` re-creates or re-activates `manager`/`cashier`
+and the test customers (idempotent, safe to rerun). `auto-deploy.sh` keeps the 14 latest pre-deploy `pg_dump` backups in
+`~/badmintonhub/backups` and warns when a `STAFF_*_PASSWORD` is missing, because `StaffCredentialHardening` disables staff
+accounts that still use the default password.
+
 ## Environment Variables
 
 Local (`dev` / `docker`):
