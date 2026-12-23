@@ -125,6 +125,10 @@ services:
       STAFF_CASHIER_PASSWORD: ${STAFF_CASHIER_PASSWORD:-}
       RESEND_API_KEY: ${RESEND_API_KEY:-}
       NOTIFICATION_EMAIL_FROM: ${NOTIFICATION_EMAIL_FROM:-}
+      # Báo chủ sân qua Telegram khi có đơn mới. Để trống token/chat ID thì backend bỏ qua, chỉ ghi log.
+      BADMINTONHUB_NOTIFICATION_TELEGRAM_ENABLED: "true"
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      TELEGRAM_CHAT_ID: ${TELEGRAM_CHAT_ID:-}
       SPRINGDOC_ENABLED: "false"
     networks: [backend]
     mem_limit: 768m
