@@ -10,6 +10,7 @@ import com.badmintonhub.domain.shared.BusinessException;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -24,8 +25,9 @@ class AdminManagementApplicationServiceTest {
     private final AdminManagementRepository repository = mock(AdminManagementRepository.class);
     private final PasswordHashPort passwordHashPort = mock(PasswordHashPort.class);
     private final AuditLogPort auditLogPort = mock(AuditLogPort.class);
+    private final List<UUID> revokedStaff = new ArrayList<>();
     private final AdminManagementApplicationService service =
-            new AdminManagementApplicationService(repository, passwordHashPort, auditLogPort);
+            new AdminManagementApplicationService(repository, passwordHashPort, auditLogPort, revokedStaff::add);
 
     @Test
     void duplicateLoaiSanCodeReturnsValidationError() {
@@ -193,6 +195,30 @@ class AdminManagementApplicationServiceTest {
 
         verify(repository, never()).findNhanVien(any());
         verify(repository, never()).lockActiveAdminIds();
+    }
+
+    @Test
+    void deactivatingStaffRevokesTheirSessions() {
+        final UUID cashierId = UUID.randomUUID();
+        when(repository.findNhanVien(cashierId)).thenReturn(Optional.of(
+                new AdminNhanVienResult(cashierId, "Cashier", "cashier", "THU_NGAN", "ACTIVE")));
+        when(repository.updateTrangThaiNhanVien(cashierId, "INACTIVE")).thenReturn(Optional.of(
+                new AdminNhanVienResult(cashierId, "Cashier", "cashier", "THU_NGAN", "INACTIVE")));
+
+        service.updateTrangThaiNhanVien(UUID.randomUUID(), cashierId, "INACTIVE");
+
+        assertEquals(List.of(cashierId), revokedStaff);
+    }
+
+    @Test
+    void activatingStaffKeepsTheirSessions() {
+        final UUID cashierId = UUID.randomUUID();
+        when(repository.updateTrangThaiNhanVien(cashierId, "ACTIVE")).thenReturn(Optional.of(
+                new AdminNhanVienResult(cashierId, "Cashier", "cashier", "THU_NGAN", "ACTIVE")));
+
+        service.updateTrangThaiNhanVien(UUID.randomUUID(), cashierId, "ACTIVE");
+
+        assertEquals(List.of(), revokedStaff);
     }
 
     private static AdminNhanVienResult activeAdmin(final UUID id) {

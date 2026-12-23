@@ -92,6 +92,15 @@ public class RefreshTokenService implements RefreshTokenUseCase {
                 .ifPresent(stored -> revokeSession(stored.familyId(), clock.instant()));
     }
 
+    /**
+     * Thu hồi mọi phiên của một tài khoản (ví dụ khi tài khoản bị khóa).
+     */
+    public void revokeAllSessions(final TokenSubject.SubjectType subjectType, final UUID subjectId) {
+        final Instant now = clock.instant();
+        repository.findActiveFamilyIds(subjectType, subjectId, now)
+                .forEach(familyId -> revokeSession(familyId, now));
+    }
+
     private void revokeSession(final UUID familyId, final Instant now) {
         repository.revokeFamily(familyId, now);
         revokedSessions.revoke(familyId, accessTtl);

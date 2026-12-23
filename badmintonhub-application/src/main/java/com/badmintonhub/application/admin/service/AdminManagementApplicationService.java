@@ -3,6 +3,7 @@ package com.badmintonhub.application.admin.service;
 import com.badmintonhub.application.admin.port.in.AdminManagementUseCase;
 import com.badmintonhub.application.admin.port.out.AdminManagementRepository;
 import com.badmintonhub.application.admin.port.out.PasswordHashPort;
+import com.badmintonhub.application.admin.port.out.StaffSessionRevocationPort;
 import com.badmintonhub.application.admin.result.AdminLoaiSanResult;
 import com.badmintonhub.application.admin.result.AdminNhanVienResult;
 import com.badmintonhub.application.admin.result.AdminKhuyenMaiResult;
@@ -42,13 +43,16 @@ public class AdminManagementApplicationService implements AdminManagementUseCase
     private final AdminManagementRepository repository;
     private final PasswordHashPort passwordHashPort;
     private final AuditLogPort auditLogPort;
+    private final StaffSessionRevocationPort staffSessions;
 
     public AdminManagementApplicationService(final AdminManagementRepository repository,
                                              final PasswordHashPort passwordHashPort,
-                                             final AuditLogPort auditLogPort) {
+                                             final AuditLogPort auditLogPort,
+                                             final StaffSessionRevocationPort staffSessions) {
         this.repository = repository;
         this.passwordHashPort = passwordHashPort;
         this.auditLogPort = auditLogPort;
+        this.staffSessions = staffSessions;
     }
 
     @Override
@@ -267,6 +271,9 @@ public class AdminManagementApplicationService implements AdminManagementUseCase
         guardLastActiveAdmin(nhanvienId, !ACTIVE.equals(newStatus));
         final AdminNhanVienResult result = repository.updateTrangThaiNhanVien(nhanvienId, newStatus)
                 .orElseThrow(() -> notFound("NhanVien not found"));
+        if (!ACTIVE.equals(newStatus)) {
+            staffSessions.revokeStaffSessions(nhanvienId);
+        }
         audit(actorId, "ADMIN_EMPLOYEE_STATUS_UPDATED", "EMPLOYEE", result.id(), result.toString());
         return result;
     }

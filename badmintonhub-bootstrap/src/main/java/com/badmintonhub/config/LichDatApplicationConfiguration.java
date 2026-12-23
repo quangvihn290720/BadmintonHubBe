@@ -7,6 +7,8 @@ import com.badmintonhub.domain.lichdat.DepositPolicy;
 import com.badmintonhub.application.lichdat.result.DepositQuoteResult;
 import com.badmintonhub.application.lichdat.port.in.QuoteDepositUseCase;
 import com.badmintonhub.application.admin.port.in.AdminManagementUseCase;
+import com.badmintonhub.application.auth.model.TokenSubject;
+import com.badmintonhub.application.auth.service.RefreshTokenService;
 import com.badmintonhub.application.admin.port.out.AdminManagementRepository;
 import com.badmintonhub.application.admin.port.out.PasswordHashPort;
 import com.badmintonhub.application.admin.result.AdminDichVuResult;
@@ -169,8 +171,10 @@ class LichDatApplicationConfiguration {
     @Bean
     AdminManagementApplicationService adminManagementApplicationService(final AdminManagementRepository repository,
                                                                         final PasswordHashPort passwordHashPort,
-                                                                        final AuditLogPort auditLogPort) {
-        return new AdminManagementApplicationService(repository, passwordHashPort, auditLogPort);
+                                                                        final AuditLogPort auditLogPort,
+                                                                        final RefreshTokenService refreshTokenService) {
+        return new AdminManagementApplicationService(repository, passwordHashPort, auditLogPort,
+                nhanvienId -> refreshTokenService.revokeAllSessions(TokenSubject.SubjectType.STAFF, nhanvienId));
     }
 
     @Bean

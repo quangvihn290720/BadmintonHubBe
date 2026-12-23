@@ -10,6 +10,7 @@ import org.springframework.stereotype.Component;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.time.OffsetDateTime;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -68,6 +69,20 @@ class RefreshTokenJdbcAdapter implements RefreshTokenRepository, TokenSubjectRes
     public void revokeFamily(final UUID familyId, final Instant now) {
         jdbc.update("update refresh_tokens set revoked_at = coalesce(revoked_at, :now) where family_id = :family",
                 new MapSqlParameterSource().addValue("family", familyId).addValue("now", Timestamp.from(now)));
+    }
+
+    @Override
+    public List<UUID> findActiveFamilyIds(final TokenSubject.SubjectType subjectType, final UUID subjectId,
+                                          final Instant now) {
+        return jdbc.query("""
+                        select distinct family_id from refresh_tokens
+                        where subject_type = :type and subject_id = :subject
+                          and revoked_at is null and expires_at > :now
+                        """, new MapSqlParameterSource()
+                        .addValue("type", subjectType.name())
+                        .addValue("subject", subjectId)
+                        .addValue("now", Timestamp.from(now)),
+                (rs, rowNum) -> rs.getObject("family_id", UUID.class));
     }
 
     @Override

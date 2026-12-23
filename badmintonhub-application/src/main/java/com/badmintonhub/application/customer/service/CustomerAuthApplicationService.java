@@ -29,10 +29,6 @@ import java.util.regex.Pattern;
 
 public class CustomerAuthApplicationService implements CustomerAuthUseCase {
 
-    /**
-     * Hash giả để so sánh khi email không tồn tại -> thời gian phản hồi đồng đều (chống dò tài khoản qua timing).
-     */
-    private static final String DUMMY_BCRYPT_HASH = "$2a$10$dDbEUaWK0E4E7xeTNuOKueql9Kuj4WpdV1smbE3r78w/ioDqjGKEG";
     private static final Pattern PHONE = Pattern.compile("^(\\+84|0)[0-9]{9,10}$");
     private static final Pattern NAME = Pattern.compile("^[\\p{L}\\p{M} .'-]{2,100}$");
 
@@ -45,6 +41,11 @@ public class CustomerAuthApplicationService implements CustomerAuthUseCase {
     private final DomainEventPublisher events;
     private final Duration verificationTtl;
     private final Clock clock;
+    /**
+     * Hash giả để so sánh khi email không tồn tại. Tạo bằng chính bộ băm của mật khẩu thật nên cùng chi phí,
+     * thời gian phản hồi không lộ email nào có tài khoản.
+     */
+    private final String dummyPasswordHash;
 
     public CustomerAuthApplicationService(final CustomerAccountRepository accounts,
                                           final EmailVerificationTokenRepository verificationTokens,
@@ -64,6 +65,7 @@ public class CustomerAuthApplicationService implements CustomerAuthUseCase {
         this.events = Objects.requireNonNull(events);
         this.verificationTtl = Objects.requireNonNull(verificationTtl);
         this.clock = Objects.requireNonNull(clock);
+        this.dummyPasswordHash = passwordHasher.hash(SecureTokens.newToken());
     }
 
     @Override
@@ -121,7 +123,7 @@ public class CustomerAuthApplicationService implements CustomerAuthUseCase {
         loginAttemptGuard.ensureNotLocked(guardKey, clientIp);
 
         final Optional<CustomerAccount> account = parseEmail(rawEmail).flatMap(accounts::findByEmail);
-        final String hash = account.map(CustomerAccount::getPasswordHash).orElse(DUMMY_BCRYPT_HASH);
+        final String hash = account.map(CustomerAccount::getPasswordHash).orElse(dummyPasswordHash);
         final boolean passwordOk = password != null && passwordVerifier.matches(password, hash);
 
         if (account.isEmpty() || !passwordOk) {

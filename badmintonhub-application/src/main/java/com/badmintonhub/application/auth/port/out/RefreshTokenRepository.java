@@ -3,6 +3,7 @@ package com.badmintonhub.application.auth.port.out;
 import com.badmintonhub.application.auth.model.TokenSubject;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -23,4 +24,9 @@ public interface RefreshTokenRepository {
     boolean revokeIfActive(String tokenHash, UUID replacedBy, Instant now);
 
     void revokeFamily(UUID familyId, Instant now);
+
+    /**
+     * Các phiên còn refresh token dùng được của một tài khoản.
+     */
+    List<UUID> findActiveFamilyIds(TokenSubject.SubjectType subjectType, UUID subjectId, Instant now);
 }

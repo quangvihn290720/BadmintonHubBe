@@ -56,6 +56,17 @@ class RefreshTokenServiceTest {
             byHash.replaceAll((h, t) -> t.familyId().equals(familyId) && t.revokedAt() == null ? revoked(t, now) : t);
         }
 
+        @Override
+        public List<UUID> findActiveFamilyIds(final TokenSubject.SubjectType subjectType, final UUID subjectId,
+                                              final Instant now) {
+            return byHash.values().stream()
+                    .filter(t -> t.subjectType() == subjectType && t.subjectId().equals(subjectId)
+                            && t.revokedAt() == null && t.expiresAt().isAfter(now))
+                    .map(StoredRefreshToken::familyId)
+                    .distinct()
+                    .toList();
+        }
+
         private static StoredRefreshToken revoked(final StoredRefreshToken t, final Instant now) {
             return new StoredRefreshToken(t.id(),
                     t.tokenHash(),
@@ -163,6 +174,18 @@ class RefreshTokenServiceTest {
         service.logout(laptop.refreshToken());
 
         assertFalse(revokedSessions.isRevoked(phoneSession));
+    }
+
+    @Test
+    void revokingAllSessionsOfAnAccountStopsEveryDevice() {
+        final TokenPair laptop = service.issue(subject);
+        final TokenPair phone = service.issue(subject);
+
+        service.revokeAllSessions(subject.type(), subject.id());
+
+        assertTrue(sessionIdsInAccessTokens.stream().allMatch(revokedSessions::isRevoked));
+        assertThrows(BusinessException.class, () -> service.refresh(laptop.refreshToken()));
+        assertThrows(BusinessException.class, () -> service.refresh(phone.refreshToken()));
     }
 
     @Test
